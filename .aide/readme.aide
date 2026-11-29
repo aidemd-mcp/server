@@ -8,7 +8,7 @@ intent: >
   The README serves both GitHub repository visitors and npm package page
   visitors. Its job is to convert a developer who lands on the package into
   an active user who has the MCP server running in their IDE within five
-  minutes. It must communicate what AIDE is as a framework, how to install
+  minutes. It must communicate what AIDEMD is as a framework, how to install
   it in every supported client, and what tools it provides — in that order,
   with no friction that sends the visitor elsewhere to get installed. It is
   not a methodology tutorial or a marketing page but a self-contained
@@ -24,8 +24,8 @@ outcomes:
       one-sentence description and a link to that tool's full reference page
       on aidemd.dev. The list is generated from those reference pages, so it
       cannot fall behind the server as tools are added, renamed or removed.
-    - A developer who has never heard of AIDE learns from the opening
-      paragraph, with no separate explainer section, that AIDE is an
+    - A developer who has never heard of AIDEMD learns from the opening
+      paragraph, with no separate explainer section, that AIDEMD is an
       open-source agentic SDLC framework for intent-driven development, not
       a single MCP server. The features list names the framework's parts,
       each linking to its aidemd.dev page instead of repeating the tools
@@ -48,8 +48,8 @@ outcomes:
       description that disagrees with that tool's reference page, or links
       to a page that does not exist. Any of these tells an evaluating
       developer the README cannot be trusted about what they are installing.
-    - "A README that misframes AIDE: teaching the full methodology instead
-      of getting the developer installed, or describing AIDE as only an MCP
+    - "A README that misframes AIDEMD: teaching the full methodology instead
+      of getting the developer installed, or describing AIDEMD as only an MCP
       server when it is a framework of methodology, skills, subagents, tools,
       brain and observer. The methodology docs arrive after install; the
       README's job is to get the user there and show them the whole framework."
@@ -73,7 +73,7 @@ package page after finding `@aidemd-mcp/server` in search results or a
 link — they see the README rendered by npm's markdown engine, which
 supports less than GitHub (no collapsible details for critical content, no
 relative links, degraded callout styling). Both audiences need the same
-core information: what AIDE is, how to install it in their specific
+core information: what AIDEMD is, how to install it in their specific
 client, and what tools it provides. Neither audience wants a methodology
 tutorial — that is what `aide_init` delivers after the install.
 
@@ -92,7 +92,7 @@ full reference page on aidemd.dev — parameters, returns, guarantees —
 kept current with the code. A tools list maintained by hand inside the
 README drifts from that roster within a few releases. The top of the
 page also carries more weight than the rest: answer engines and skimming
-visitors take their idea of what AIDE is from the opening, so an opening
+visitors take their idea of what AIDEMD is from the opening, so an opening
 that names one component as the whole defines the project wrongly
 everywhere it is quoted.
 
@@ -100,11 +100,11 @@ everywhere it is quoted.
 
 **Open with a plain definition of the framework, not a pitch for one
 package.** The H1 stays the package name; the first paragraph says what
-AIDE is — an open-source agentic SDLC framework for intent-driven,
+AIDEMD is — an open-source agentic SDLC framework for intent-driven,
 spec-driven development — and names its parts: skills, subagents, the MCP
 toolkit, the brain interface, the observer. ChatGPT draws 44% of its
 citations from the first 30% of a page, and for a repo that is the README
-opening (github-repo-discoverability research). Calling AIDE an MCP server
+opening (github-repo-discoverability research). Calling AIDEMD an MCP server
 there teaches every engine the wrong category.
 
 **Badges signal legitimacy and version currency.** Place npm version and
@@ -338,6 +338,6 @@ inaccessible on one of the two primary surfaces the README serves.
 - `research/mcp-readme/mcp-readme-tool-documentation` -- The one-sentence tool description convention. Its full-parameter recommendation for small servers is superseded by the user's 2026-11-28 decision (generated one-line list linking each tool's reference page).
 - `research/seo-aeo/2026-11-25-github-repo-discoverability` -- README first paragraph as the plain category definition; ChatGPT draws 44% of citations from the first 30% of a page, which for a repo is the README opening.
 - `research/seo-aeo/2026-11-28-mcp-directories-and-awesome-lists` -- The punkpeye awesome-MCP list requires a Glama backlink to merge a listing (keep the Glama badge); Smithery was acquired and its proxy shut down 2026-10-31, so no Smithery badge.
-- User decisions, relayed by the orchestrator 2026-11-28 -- Generated tools list over hand-written; AIDE framed as a framework of methodology, skills, subagents, MCP toolkit, brain interface and observer; the verbatim opening paragraph; features linking aidemd.dev pages and the Learn pages; pipeline steps called phases.
+- User decisions, relayed by the orchestrator 2026-11-28 -- Generated tools list over hand-written; AIDEMD framed as a framework of methodology, skills, subagents, MCP toolkit, brain interface and observer; the verbatim opening paragraph; features linking aidemd.dev pages and the Learn pages; pipeline steps called phases.
 - `research/mcp-readme/mcp-readme-npm-badges` -- Badge placement convention (below H1, before description), recommended badge stack (version + license minimum), npm rendering constraints (no details/summary, absolute URLs required, callout degradation acceptable).
 - `research/aidemd-dev/install-cta-mechanics` -- The MCP install friction map (config location confusion, reload requirement, PATH inheritance failure, cross-client ambiguity), the post-install "try it" block pattern from Stripe/shadcn precedent, and the v1 scope note confirming Claude Code as primary target.
