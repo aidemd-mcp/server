@@ -6,6 +6,8 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-11-29
+
 ### Changed
 
 - The npm package is now `@aidemd-mcp/aidemd`, and the repository is `github.com/aidemd-mcp/aidemd`. Install with `npm i -g @aidemd-mcp/aidemd`. The command stays `aidemd-mcp`, so `.mcp.json` entries keep working, and the package also installs the shorter `aidemd` command for the terminal. The MCP Registry entry is now `io.github.aidemd-mcp/aidemd`. `@aidemd-mcp/server` gets one last release, 0.20.6, that moves existing installs over, and is then deprecated.
