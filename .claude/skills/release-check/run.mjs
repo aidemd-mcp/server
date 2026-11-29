@@ -50,9 +50,11 @@ const LOGS = join(ROOT, "logs");
 const IS_WIN = process.platform === "win32";
 const REAL_PORT = 24680;
 const PKG = "@aidemd-mcp/aidemd";
-// The previous release may live under the package's former name: the first release under the new
-// name upgrades from @aidemd-mcp/server. AIDE_RC_PREVIOUS_PKG overrides it.
-const PREV_PKG = process.env.AIDE_RC_PREVIOUS_PKG?.trim() || "@aidemd-mcp/server";
+// The package the upgrade check installs as the previous release. AIDE_RC_PREVIOUS_PKG overrides it
+// (0.21.0, the first release under the new name, upgraded from @aidemd-mcp/server).
+const PREV_PKG = process.env.AIDE_RC_PREVIOUS_PKG?.trim() || PKG;
+// The package's former name, which still owns the shared `aidemd-mcp` command where it is installed.
+const FORMER_PKG = "@aidemd-mcp/server";
 const PKG_DIR = IS_WIN ? join(PREFIX, "node_modules", ...PKG.split("/")) : join(PREFIX, "lib", "node_modules", ...PKG.split("/"));
 const PREFIX_BIN = IS_WIN ? PREFIX : join(PREFIX, "bin");
 const ENTRY = join(PKG_DIR, "dist", "index.js");
@@ -1205,6 +1207,33 @@ await check("11.prev", "previous release installed into its own temp prefix", []
 	assert(installed === prev, `installed ${installed}, wanted ${prev}`);
 	state.prevVersion = prev;
 	return `${PREV_PKG}@${prev} in ${PREV_PKG_DIR} (packed is ${packedVersion}${prev === packedVersion ? "; same number, the packed content is newer" : ""})`;
+});
+// The former package alone owns the shared `aidemd-mcp` command, so npm would refuse
+// the packed package's global install (EEXIST). The packed init must stop before any
+// install or write and name the force install that keeps the former package in place.
+await check("11.former", "packed init with only the former package installed: refuses, writes nothing, installs nothing", ["2.resolve"], async () => {
+	const FORMER_PREFIX = join(ROOT, "former-prefix");
+	const FORMER_ENV = withPath(
+		{ ...ISO_ENV, npm_config_prefix: FORMER_PREFIX, NPM_CONFIG_PREFIX: FORMER_PREFIX },
+		[IS_WIN ? FORMER_PREFIX : join(FORMER_PREFIX, "bin"), getPath(BASE_ENV)].join(IS_WIN ? ";" : ":"),
+	);
+	mkdirSync(FORMER_PREFIX, { recursive: true });
+	const inst = await run("npm", ["install", "-g", FORMER_PKG, "--prefix", FORMER_PREFIX], { cwd: ROOT, env: BASE_ENV, timeout: 600_000, label: "install-former" });
+	if (inst.code !== 0) throw skip(`npm install ${FORMER_PKG} failed (offline?); see ${inst.log}`);
+	const project = join(ROOT, "rc-project-former");
+	seedProject(project);
+	const before = snapshot(FORMER_PREFIX);
+	const r = await run("node", [join(PKG_DIR, "dist", "index.js"), "init", "--brain", "obsidian"], { cwd: project, env: FORMER_ENV, label: "init-former", timeout: 180_000 });
+	writeFileSync(join(ROOT, "init-former.txt"), r.stdout + r.stderr);
+	assert(r.code === 1, `init exited ${r.code}, expected 1; see ${join(ROOT, "init-former.txt")}`);
+	assert(r.stderr.includes(`You still have ${FORMER_PKG} installed globally`), `no former-package refusal on stderr; see ${join(ROOT, "init-former.txt")}`);
+	assert(r.stderr.includes(`npm i -g --force ${PKG}`), "refusal does not name the force install");
+	assert(!/npm uninstall/.test(r.stdout + r.stderr), "refusal advises an uninstall");
+	assert(!r.stdout.includes(`Installing ${PKG} globally`), "init announced a global install");
+	for (const rel of [".mcp.json", ".aide", ".claude"]) assert(!existsSync(join(project, rel)), `init wrote ${rel}`);
+	const changed = diffSnapshots(before, snapshot(FORMER_PREFIX));
+	assert(changed.length === 0, `the former package's prefix changed: ${changed.slice(0, 5).join(", ")}`);
+	return `exit 1, refusal names ${FORMER_PKG} and the force install; project and prefix unchanged`;
 });
 await check("11.prev-init", "previous release's init sets up a project", ["11.prev"], async () => {
 	seedProject(UP_PROJECT);

@@ -62,6 +62,12 @@ What the harness (`run.mjs`) relies on, and what it took to find out.
 - Brain wiring without an agent: in `.aide/config/brain.aide`, replace the bare `-` (YAML null) last entry under `mcpServerConfig.args` with the vault path, then run `aidemd-mcp sync`. After that, `aide_info` reports `brain.status: ok`. The board needs the `kanban:` field's `  path:` filled too (the vault joined with `kanban`); the harness does that and seeds one task at `<vault>/kanban/release-check/backlog/release-check-task.md`. Sessions report no brain folder, and 8.page asserts `/api/projects/<key>/status` shows the board available with that task.
 - The hook needs only `session_id`, `hook_event_name` and `cwd` (or `CLAUDE_PROJECT_DIR`). A PostToolUse for any tool whose name ends in `__aide_observer_event` links the presence when `tool_response` contains `[observer-session <id>]`, whatever its shape. Each hook call takes about 300–400 ms through the `.cmd` shim.
 
+## Previous release and former name
+
+- The upgrade check (11.*) installs the newest version of `PREV_PKG`, which defaults to the current package. For 0.21.0, the first release under `@aidemd-mcp/aidemd`, it was `@aidemd-mcp/server`; set `AIDE_RC_PREVIOUS_PKG` (and `AIDE_RC_PREVIOUS`) to test an upgrade from a project made under the old name.
+- Never use `@aidemd-mcp/server@0.20.6` as the previous release: it was built from the 0.21.0 source, so its own `init` runs `npm i -g @aidemd-mcp/aidemd` and npm refuses (EEXIST), because 0.20.6 itself owns the `aidemd-mcp` and `aidemd` commands. Seen 2026-11-29; `AIDE_RC_PREVIOUS_PKG=@aidemd-mcp/server AIDE_RC_PREVIOUS=0.20.5` is the old-name upgrade that works.
+- 11.former installs `@aidemd-mcp/server` (newest) into its own prefix, only so the packed `init` finds the former package owning the command and refuses. The former package's own `init` is never run there.
+
 ## Simulated vs headless agent
 
 - Checks 6s/7s/8 drive the packed server over MCP stdio (newline-delimited JSON-RPC) and make the same hook calls Claude Code would make. They are deterministic and need no login, so they always run. The MCP server is launched as `node <prefix>/node_modules/@aidemd-mcp/aidemd/dist/index.js`, which is the same entry the shim runs. The shim itself is checked in 2.resolve. Launching through the shim would leave a `cmd.exe` wrapper that is harder to stop.
