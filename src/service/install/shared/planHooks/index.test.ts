@@ -15,7 +15,7 @@ import planHooks from "./index.js";
 const mockLocateEntry = locateEntry as ReturnType<typeof vi.fn>;
 const mockIgnoreLocal = ignoreLocal as ReturnType<typeof vi.fn>;
 
-const ENTRY = "C:/npm/node_modules/@aidemd-mcp/server/dist/index.js";
+const ENTRY = "C:/npm/node_modules/@aidemd-mcp/aidemd/dist/index.js";
 const OLD_ENTRIES = {
 	SessionStart: "aidemd-mcp hook",
 	UserPromptSubmit: "aidemd-mcp hook",

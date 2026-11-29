@@ -1,6 +1,8 @@
+import aidePackage from "../../../aidePackage/index.js";
+
 const HOOK_EVENTS: ReadonlySet<string> = new Set(["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SessionEnd"]);
 
-const PACKAGE_NAME = "@aidemd-mcp/server";
+const PACKAGE_NAMES: readonly string[] = [aidePackage.name, ...aidePackage.formerNames];
 
 /** Splits on unquoted whitespace; single and double quotes group and are stripped. */
 function tokenize(command: string): string[] {
@@ -42,14 +44,21 @@ function launchTokens(tokens: string[]): string[] | null {
 	return null;
 }
 
-/** Whether `spec` names the AIDE package, bare or with an `@version` suffix. */
-const isPackageSpec = (spec: string): boolean => spec === PACKAGE_NAME || spec.startsWith(`${PACKAGE_NAME}@`);
+/** Whether `spec` names the AIDE package under its current or a former name, bare or with an `@version` suffix. */
+const isPackageSpec = (spec: string): boolean => PACKAGE_NAMES.some((name) => spec === name || spec.startsWith(`${name}@`));
+
+/** Whether `path` lies inside the AIDE package folder under its current or a former name, either slash style. */
+function isPackagePath(path: string): boolean {
+	const normalized = path.replace(/\\/g, "/").toLowerCase();
+	return PACKAGE_NAMES.some((name) => normalized.includes(`/${name}/`));
+}
 
 /**
  * The single recognizer of an AIDE hook command, in any launch form, old or
- * current: a bare or path `aidemd-mcp[.cmd|.exe|.ps1]`, `npx [flags]
- * @aidemd-mcp/server[@version]`, or `node <path containing /@aidemd-mcp/server/>`,
- * the first two optionally behind `cmd /c`, then `hook` and optionally one hook
+ * current, and for AIDE's package under its current name or a former one: a bare
+ * or path `aidemd-mcp[.cmd|.exe|.ps1]`, `npx [flags] <package>[@version]`, or
+ * `node <path containing /<package>/>`, the first two optionally behind
+ * `cmd /c`, then `hook` and optionally one hook
  * event name. Everything else, including a user's own `my-tool hook`, is not AIDE's.
  * Install, upgrade and boot all decide "is this entry AIDE's" here, so they cannot disagree.
  */
@@ -69,7 +78,7 @@ export default function isAideHookCommand(command: string): boolean {
 			return firstSpec !== -1 && firstSpec === args.length - 1 && isPackageSpec(args[firstSpec]);
 		}
 		case "node":
-			return args.length === 1 && args[0].replace(/\\/g, "/").toLowerCase().includes(`/${PACKAGE_NAME}/`);
+			return args.length === 1 && isPackagePath(args[0]);
 		default:
 			return false;
 	}

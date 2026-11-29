@@ -47,7 +47,7 @@ describe("checkHooksConfig: framework gate", () => {
 
 describe("checkHooksConfig: stop states", () => {
 	it("no global install: one missing local result with globalPackage, instructions and no content", async () => {
-		const globalPackage = { name: "@aidemd-mcp/server", installed: false as const, installCommand: "npm i -g @aidemd-mcp/server" };
+		const globalPackage = { name: "@aidemd-mcp/aidemd", installed: false as const, installCommand: "npm i -g @aidemd-mcp/aidemd" };
 		plan({ state: "no-global-install", filePath: LOCAL_PATH, globalPackage });
 
 		expect(await check()).toEqual([
@@ -58,7 +58,7 @@ describe("checkHooksConfig: stop states", () => {
 				category: "hooks",
 				globalPackage,
 				instructions:
-					"The aide server is not installed globally, so AIDE's hooks have nothing to run and none were planned. Run `npm i -g @aidemd-mcp/server` via Bash, then apply the hooks category again. If the install fails, tell the user and write no hooks.",
+					"The aide server is not installed globally, so AIDE's hooks have nothing to run and none were planned. Run `npm i -g @aidemd-mcp/aidemd` via Bash, then apply the hooks category again. If the install fails, tell the user and write no hooks.",
 			},
 		]);
 	});

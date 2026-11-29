@@ -2,7 +2,7 @@
 scope: README.md
 alignment: misaligned
 description: >
-  Spec for the @aidemd-mcp/server README — the primary conversion surface
+  Spec for the @aidemd-mcp/aidemd README — the primary conversion surface
   on GitHub and npm that must turn visitors into installed users.
 intent: >
   The README serves both GitHub repository visitors and npm package page
@@ -37,7 +37,7 @@ outcomes:
       concrete first action to take inside their agent, closing the gap
       between install and first value.
     - "Every client's section shows the same global-install launch, framed
-      the same way: a one-time `npm i -g @aidemd-mcp/server`, then the bare
+      the same way: a one-time `npm i -g @aidemd-mcp/aidemd`, then the bare
       `aidemd-mcp` command. No client's section offers a launch the others
       omit."
   undesired:
@@ -69,7 +69,7 @@ outcomes:
 The README serves two overlapping audiences arriving from two surfaces.
 GitHub visitors are evaluating whether to adopt the tool — they scan the
 repo, read the README top-to-bottom, and decide. npm visitors land on the
-package page after finding `@aidemd-mcp/server` in search results or a
+package page after finding `@aidemd-mcp/aidemd` in search results or a
 link — they see the README rendered by npm's markdown engine, which
 supports less than GitHub (no collapsible details for critical content, no
 relative links, degraded callout styling). Both audiences need the same
@@ -136,7 +136,7 @@ Windsurf. This is the largest section of the README and the most visited
 (mcp-readme-config-blocks research, multi-client presentation finding).
 
 **Launch from a global install in every client section, framed the same
-way.** Each section shows a one-time `npm i -g @aidemd-mcp/server`, then
+way.** Each section shows a one-time `npm i -g @aidemd-mcp/aidemd`, then
 the bare `aidemd-mcp` command, and nothing else. The installed version
 stays put until the user upgrades it, and the client starts the server
 without an npx fetch at session start, which can overrun the 30-second
@@ -202,9 +202,9 @@ research, npm rendering finding).
 
 An opening that defines the framework and names its parts:
 
-> # @aidemd-mcp/server
+> # @aidemd-mcp/aidemd
 >
-> [![npm version](https://img.shields.io/npm/v/@aidemd-mcp/server.svg)](https://www.npmjs.com/package/@aidemd-mcp/server)
+> [![npm version](https://img.shields.io/npm/v/@aidemd-mcp/aidemd.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd)
 > [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 >
 > Open-source agentic SDLC framework for intent-driven, spec-driven development.
@@ -223,13 +223,13 @@ A per-client config block that eliminates translation friction:
 > Install once, then add the server:
 >
 > ```bash
-> npm i -g @aidemd-mcp/server
+> npm i -g @aidemd-mcp/aidemd
 > claude mcp add aide aidemd-mcp
 > ```
 >
 > ### VS Code / Copilot
 >
-> After `npm i -g @aidemd-mcp/server`, add to `.vscode/mcp.json`:
+> After `npm i -g @aidemd-mcp/aidemd`, add to `.vscode/mcp.json`:
 >
 > ```json
 > {
@@ -294,7 +294,7 @@ A single config block labeled "Add to your MCP client config" with the
 >   "mcpServers": {
 >     "aide": {
 >       "command": "npx",
->       "args": ["@aidemd-mcp/server"]
+>       "args": ["@aidemd-mcp/aidemd"]
 >     }
 >   }
 > }

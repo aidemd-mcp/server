@@ -38,13 +38,14 @@ writeFileSync(serverJsonPath, JSON.stringify(serverJson, null, 2) + "\n");
 // Sync README pinned-version examples (only real semver pins; `@<version>` and `@latest` are left alone)
 const readmePath = resolve(root, "README.md");
 const readme = readFileSync(readmePath, "utf-8");
-const pinPattern = /@aidemd-mcp\/server@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g;
+const escapedName = pkg.name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+const pinPattern = new RegExp(`${escapedName}@\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?`, "g");
 const pinCount = (readme.match(pinPattern) ?? []).length;
-writeFileSync(readmePath, readme.replace(pinPattern, `@aidemd-mcp/server@${version}`));
+writeFileSync(readmePath, readme.replace(pinPattern, `${pkg.name}@${version}`));
 console.log(`Updated ${pinCount} README version pin(s) to ${version}`);
-const latestCount = (readme.match(/@aidemd-mcp\/server@latest\b/g) ?? []).length;
+const latestCount = (readme.match(new RegExp(`${escapedName}@latest\\b`, "g")) ?? []).length;
 if (latestCount > 0) {
-	console.warn(`Warning: README.md contains ${latestCount} @aidemd-mcp/server@latest reference(s) — left unchanged`);
+	console.warn(`Warning: README.md contains ${latestCount} ${pkg.name}@latest reference(s) — left unchanged`);
 }
 
 // Commit, tag, push

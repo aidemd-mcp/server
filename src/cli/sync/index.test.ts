@@ -225,7 +225,7 @@ describe("3e — missing brain.aide", () => {
 		expect(code).toBe(1);
 		const stderr = errLines.join("\n");
 		expect(stderr).toContain("aidemd-mcp init");
-		expect(stderr).toContain("npx -y @aidemd-mcp/server@<version> init");
+		expect(stderr).toContain("npx -y @aidemd-mcp/aidemd@<version> init");
 		expect(stderr).not.toContain("@latest");
 
 		const after = await readFile(join(tempDir, ".mcp.json"), "utf-8");

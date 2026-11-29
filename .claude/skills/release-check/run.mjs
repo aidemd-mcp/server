@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pre-release end-to-end check for @aidemd-mcp/server.
+// Pre-release end-to-end check for @aidemd-mcp/aidemd.
 //
 // Packs exactly what `npm publish` would ship, installs it into a throwaway npm
 // prefix, and exercises it in a fresh project with every per-user AIDE runtime
@@ -49,7 +49,10 @@ const PROJECT = join(ROOT, "rc-project");
 const LOGS = join(ROOT, "logs");
 const IS_WIN = process.platform === "win32";
 const REAL_PORT = 24680;
-const PKG = "@aidemd-mcp/server";
+const PKG = "@aidemd-mcp/aidemd";
+// The previous release may live under the package's former name: the first release under the new
+// name upgrades from @aidemd-mcp/server. AIDE_RC_PREVIOUS_PKG overrides it.
+const PREV_PKG = process.env.AIDE_RC_PREVIOUS_PKG?.trim() || "@aidemd-mcp/server";
 const PKG_DIR = IS_WIN ? join(PREFIX, "node_modules", ...PKG.split("/")) : join(PREFIX, "lib", "node_modules", ...PKG.split("/"));
 const PREFIX_BIN = IS_WIN ? PREFIX : join(PREFIX, "bin");
 const ENTRY = join(PKG_DIR, "dist", "index.js");
@@ -211,7 +214,7 @@ class McpClient {
 	/** Launch the packed server exactly as the project's .mcp.json would, from the project dir. */
 	async start() {
 		// The .mcp.json entry is the bare `aidemd-mcp` command; on Windows that is a
-		// .cmd shim around `node <prefix>/node_modules/@aidemd-mcp/server/dist/index.js`.
+		// .cmd shim around `node <prefix>/node_modules/@aidemd-mcp/aidemd/dist/index.js`.
 		// The shim itself is checked in step 2; here the same entry script is run with
 		// node directly so the process can be stopped cleanly.
 		this.child = spawn(process.execPath, [ENTRY], { cwd: this.cwd, env: this.env, windowsHide: true });
@@ -662,7 +665,7 @@ await check("3.init", "aidemd-mcp init --brain obsidian", ["2.resolve"], async (
 	const r = await run("aidemd-mcp", ["init", "--brain", "obsidian"], { cwd: PROJECT, label: "init-1", timeout: 180_000 });
 	writeFileSync(join(ROOT, "init-1.txt"), r.stdout + r.stderr);
 	assert(r.code === 0, `init exited ${r.code}; see ${r.log}`);
-	assert(!/Installing @aidemd-mcp\/server globally/.test(r.stdout), "init tried a global install (temp prefix not seen as installed)");
+	assert(!r.stdout.includes(`Installing ${PKG} globally`), "init tried a global install (temp prefix not seen as installed)");
 	return `exit 0; log ${join(ROOT, "init-1.txt")}`;
 });
 await check("3.wire", "brain wired to temp vault + sync + kanban tag", ["3.init"], async () => {
@@ -1172,7 +1175,7 @@ await check("10.move", "Windows: start moves %LOCALAPPDATA%\\aidemd into <home>\
 console.log("\n[11] upgrade from the previous release");
 const PREV_PREFIX = join(ROOT, "prev-prefix");
 const PREV_BIN = IS_WIN ? PREV_PREFIX : join(PREV_PREFIX, "bin");
-const PREV_PKG_DIR = IS_WIN ? join(PREV_PREFIX, "node_modules", ...PKG.split("/")) : join(PREV_PREFIX, "lib", "node_modules", ...PKG.split("/"));
+const PREV_PKG_DIR = IS_WIN ? join(PREV_PREFIX, "node_modules", ...PREV_PKG.split("/")) : join(PREV_PREFIX, "lib", "node_modules", ...PREV_PKG.split("/"));
 const PREV_ENV = withPath(
 	{ ...ISO_ENV, npm_config_prefix: PREV_PREFIX, NPM_CONFIG_PREFIX: PREV_PREFIX },
 	[PREV_BIN, getPath(BASE_ENV)].join(IS_WIN ? ";" : ":"),
@@ -1191,17 +1194,17 @@ await check("11.prev", "previous release installed into its own temp prefix", []
 	const wanted = process.env.AIDE_RC_PREVIOUS?.trim();
 	let prev = wanted;
 	if (!prev) {
-		const view = await run("npm", ["view", PKG, "version"], { cwd: ROOT, env: BASE_ENV, label: "npm-view-prev" });
-		if (view.code !== 0) throw skip(`npm view ${PKG} failed (offline?): ${view.stderr.trim().slice(0, 120)}`);
+		const view = await run("npm", ["view", PREV_PKG, "version"], { cwd: ROOT, env: BASE_ENV, label: "npm-view-prev" });
+		if (view.code !== 0) throw skip(`npm view ${PREV_PKG} failed (offline?): ${view.stderr.trim().slice(0, 120)}`);
 		prev = view.stdout.trim();
 	}
 	mkdirSync(PREV_PREFIX, { recursive: true });
-	const r = await run("npm", ["install", "-g", `${PKG}@${prev}`, "--prefix", PREV_PREFIX], { cwd: ROOT, env: BASE_ENV, timeout: 600_000, label: "install-prev" });
-	assert(r.code === 0, `npm install ${PKG}@${prev} exited ${r.code}; see ${r.log}`);
+	const r = await run("npm", ["install", "-g", `${PREV_PKG}@${prev}`, "--prefix", PREV_PREFIX], { cwd: ROOT, env: BASE_ENV, timeout: 600_000, label: "install-prev" });
+	assert(r.code === 0, `npm install ${PREV_PKG}@${prev} exited ${r.code}; see ${r.log}`);
 	const installed = readJson(join(PREV_PKG_DIR, "package.json")).version;
 	assert(installed === prev, `installed ${installed}, wanted ${prev}`);
 	state.prevVersion = prev;
-	return `${PKG}@${prev} in ${PREV_PKG_DIR} (packed is ${packedVersion}${prev === packedVersion ? "; same number, the packed content is newer" : ""})`;
+	return `${PREV_PKG}@${prev} in ${PREV_PKG_DIR} (packed is ${packedVersion}${prev === packedVersion ? "; same number, the packed content is newer" : ""})`;
 });
 await check("11.prev-init", "previous release's init sets up a project", ["11.prev"], async () => {
 	seedProject(UP_PROJECT);
@@ -1286,7 +1289,7 @@ await check("11.after", "after the upgrade nothing is behind, new files are byte
 		const sharedPath = join(UP_PROJECT, ".claude", "settings.json");
 		const localPath = join(UP_PROJECT, ".claude", "settings.local.json");
 		const shared = existsSync(sharedPath) ? readFileSync(sharedPath, "utf8") : "";
-		assert(!/aidemd-mcp hook|@aidemd-mcp\/server/.test(shared), ".claude/settings.json still holds AIDE hooks after the upgrade");
+		assert(!/aidemd-mcp hook|@aidemd-mcp\/(server|aidemd)/.test(shared), ".claude/settings.json still holds AIDE hooks after the upgrade");
 		assert(existsSync(localPath) && /"SessionEnd"/.test(readFileSync(localPath, "utf8")), "no AIDE hooks in .claude/settings.local.json after the upgrade");
 		const touched = Object.entries(state.userFilesBefore).filter(([rel, h]) => sha(readFileSync(join(UP_PROJECT, rel), "utf8")) !== h).map(([rel]) => rel);
 		assert(touched.length === 0, `upgrade changed user-owned files: ${touched.join(", ")}`);

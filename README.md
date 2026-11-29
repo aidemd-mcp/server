@@ -1,13 +1,13 @@
-[![AIDE](https://img.shields.io/badge/AIDE-intent--driven-0D9488?style=flat&logo=markdown&logoColor=white)](https://github.com/aidemd-mcp/server)
-[![CI](https://github.com/aidemd-mcp/server/actions/workflows/ci.yml/badge.svg)](https://github.com/aidemd-mcp/server/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/@aidemd-mcp/server.svg)](https://www.npmjs.com/package/@aidemd-mcp/server)
+[![AIDE](https://img.shields.io/badge/AIDE-intent--driven-0D9488?style=flat&logo=markdown&logoColor=white)](https://github.com/aidemd-mcp/aidemd)
+[![CI](https://github.com/aidemd-mcp/aidemd/actions/workflows/ci.yml/badge.svg)](https://github.com/aidemd-mcp/aidemd/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/@aidemd-mcp/aidemd.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![aidemd-mcp/server MCP server](https://glama.ai/mcp/servers/aidemd-mcp/server/badges/score.svg)](https://glama.ai/mcp/servers/aidemd-mcp/server)
-[![npm downloads](https://img.shields.io/npm/dm/@aidemd-mcp/server.svg)](https://www.npmjs.com/package/@aidemd-mcp/server)
+[![npm downloads](https://img.shields.io/npm/dm/@aidemd-mcp/aidemd.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd)
 [![TypeScript](https://img.shields.io/badge/TypeScript-blue?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Discord](https://img.shields.io/discord/1496212051377262692?label=Discord&logo=discord)](https://discord.gg/N4NqMXuvTR)
 
-# @aidemd-mcp/server
+# @aidemd-mcp/aidemd
 
 Open-source agentic SDLC framework for intent-driven, spec-driven development.
 AIDEMD gives AI coding agents a production-grade software methodology
@@ -38,12 +38,12 @@ New to the ideas behind it? Read about [intent-driven engineering](https://aidem
 Run the installer from your project's root:
 
 ```bash
-npx -y @aidemd-mcp/server@0.20.5 init
+npx -y @aidemd-mcp/aidemd@0.20.5 init
 ```
 
 This command:
 
-- Installs the AIDE MCP server globally (`npm i -g @aidemd-mcp/server`); if the install fails, it says so and writes nothing
+- Installs the AIDE MCP server globally (`npm i -g @aidemd-mcp/aidemd`); if the install fails, it says so and writes nothing
 - Merges the AIDE MCP server entry into `.mcp.json`, launched by its global command `aidemd-mcp`
 - Writes the bundled brain config template to `.aide/config/brain.aide` (the brain location stays unset until `/aide:brain config` fills it and writes the brain MCP entry)
 - Writes every pipeline slash command to `.claude/commands/aide/`
@@ -88,7 +88,7 @@ If you use a client other than Claude Code, or prefer to configure manually, add
 Install once, then register:
 
 ```bash
-npm i -g @aidemd-mcp/server
+npm i -g @aidemd-mcp/aidemd
 claude mcp add aide -- aidemd-mcp
 ```
 
@@ -114,7 +114,7 @@ Config file locations:
 - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
 - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
 
-After `npm i -g @aidemd-mcp/server`:
+After `npm i -g @aidemd-mcp/aidemd`:
 
 ```json
 {
@@ -135,7 +135,7 @@ Claude Desktop requires a full quit-and-reopen after any config change.
 
 Add to `~/.cursor/mcp.json`:
 
-After `npm i -g @aidemd-mcp/server`:
+After `npm i -g @aidemd-mcp/aidemd`:
 
 ```json
 {
@@ -151,7 +151,7 @@ After `npm i -g @aidemd-mcp/server`:
 
 Add to `.vscode/mcp.json`:
 
-After `npm i -g @aidemd-mcp/server`:
+After `npm i -g @aidemd-mcp/aidemd`:
 
 ```json
 {
@@ -170,7 +170,7 @@ After `npm i -g @aidemd-mcp/server`:
 
 Add to `~/.windsurf/mcp.json`:
 
-After `npm i -g @aidemd-mcp/server`:
+After `npm i -g @aidemd-mcp/aidemd`:
 
 ```json
 {
@@ -217,4 +217,4 @@ npm test
 
 ## License
 
-[MIT](https://github.com/aidemd-mcp/server/blob/main/LICENSE)
+[MIT](https://github.com/aidemd-mcp/aidemd/blob/main/LICENSE)

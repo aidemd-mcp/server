@@ -158,7 +158,7 @@ If the `aide_init({ category: "brain" })` call in Step 2 throws or the scaffold 
 
 > Something went wrong scaffolding `.aide/config/brain.aide`: `<error message>`.
 >
-> Run `aidemd-mcp init` when the project's `aide` MCP entry runs the globally installed `aidemd-mcp`, or `npx -y @aidemd-mcp/server@<version> init` with the version that entry pins when it runs through npx, in this project's terminal to retry the setup with full per-file logging, then restart Claude Code and re-run `/aide`.
+> Run `aidemd-mcp init` when the project's `aide` MCP entry runs the globally installed `aidemd-mcp`, or `npx -y @aidemd-mcp/aidemd@<version> init` with the version that entry pins when it runs through npx, in this project's terminal to retry the setup with full per-file logging, then restart Claude Code and re-run `/aide`.
 
 Sync and brain-seeding failures inside Step 6 are owned by the config prose and its own error recovery.
 

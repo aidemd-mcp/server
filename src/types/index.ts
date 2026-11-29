@@ -125,7 +125,7 @@ export type GlobalPackageStatus = {
 /**
  * An npx-launched aide entry's switch to the global `aidemd-mcp` command, reported
  * by aide_upgrade's mcp step. `key` is the MCP key that holds the entry (never
- * renamed), `installed` whether `@aidemd-mcp/server` is installed globally, and
+ * renamed), `installed` whether `@aidemd-mcp/aidemd` is installed globally, and
  * `installCommand` what installs it. The tool writes the switch only once the
  * package is installed.
  */
@@ -213,7 +213,7 @@ export interface McpPrescription {
 /**
  * The aide entry's npx version pin moving to a version the caller named. `from`
  * is the version in the entry's package spec today, or null when the spec
- * carries none (`@aidemd-mcp/server` bare); it may be a non-exact tag or range
+ * carries none (`@aidemd-mcp/aidemd` bare); it may be a non-exact tag or range
  * such as `latest`. `to` is the exact `x.y.z` the caller named. Reported by
  * aide_upgrade's mcp step; it never carries MCP config text.
  */
@@ -410,7 +410,7 @@ export interface InitStep {
 	 * Present only on `would-create` steps (the IDE VS Code step and the
 	 * session record step) that pass through applySteps without being written
 	 * to disk.
-	 * Also present on the would-create aide MCP step when `@aidemd-mcp/server`
+	 * Also present on the would-create aide MCP step when `@aidemd-mcp/aidemd`
 	 * is not installed globally: it tells the agent to run the install via Bash
 	 * before merging the prescription, and not to merge if the install fails.
 	 * Absent on that step when the package is installed.

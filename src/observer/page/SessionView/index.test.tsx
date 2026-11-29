@@ -216,7 +216,7 @@ describe("SessionView", () => {
 
 		expect(text).toContain("AIDE isn't installed in this project yet");
 		expect(text).toContain("This session reported /work/app");
-		expect(html).toContain('<div class="av-cmd">npx -y @aidemd-mcp/server@latest init</div>');
+		expect(html).toContain('<div class="av-cmd">npx -y @aidemd-mcp/aidemd@latest init</div>');
 		expect(text).toContain("Sessions 1");
 		expect(html).not.toContain("av-now");
 		expect(html).not.toContain('role="tablist"');

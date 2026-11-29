@@ -24,12 +24,12 @@ const VALID_BODY = {
 describe("fetchPublishedVersions", () => {
 	it("returns latest and every version on an ok response, requesting the unencoded scoped URL with the abbreviated Accept header and a timeout signal", async () => {
 		mockFetch.mockResolvedValue(respond(true, VALID_BODY));
-		expect(await fetchPublishedVersions("@aidemd-mcp/server")).toEqual({
+		expect(await fetchPublishedVersions("@aidemd-mcp/aidemd")).toEqual({
 			latest: "0.13.1",
 			versions: ["0.12.0", "0.13.0", "0.13.1"],
 		});
 		expect(mockFetch).toHaveBeenCalledWith(
-			"https://registry.npmjs.org/@aidemd-mcp/server",
+			"https://registry.npmjs.org/@aidemd-mcp/aidemd",
 			expect.objectContaining({
 				headers: expect.objectContaining({ Accept: "application/vnd.npm.install-v1+json" }),
 				signal: expect.any(AbortSignal),
@@ -39,17 +39,17 @@ describe("fetchPublishedVersions", () => {
 
 	it("returns null on a non-2xx response", async () => {
 		mockFetch.mockResolvedValue(respond(false, VALID_BODY));
-		expect(await fetchPublishedVersions("@aidemd-mcp/server")).toBeNull();
+		expect(await fetchPublishedVersions("@aidemd-mcp/aidemd")).toBeNull();
 	});
 
 	it("returns null when fetch rejects (offline)", async () => {
 		mockFetch.mockRejectedValue(new Error("offline"));
-		expect(await fetchPublishedVersions("@aidemd-mcp/server")).toBeNull();
+		expect(await fetchPublishedVersions("@aidemd-mcp/aidemd")).toBeNull();
 	});
 
 	it("returns null when the request times out", async () => {
 		mockFetch.mockRejectedValue(new DOMException("timed out", "AbortError"));
-		expect(await fetchPublishedVersions("@aidemd-mcp/server")).toBeNull();
+		expect(await fetchPublishedVersions("@aidemd-mcp/aidemd")).toBeNull();
 	});
 
 	it("returns null when json() rejects", async () => {
@@ -59,7 +59,7 @@ describe("fetchPublishedVersions", () => {
 				throw new SyntaxError("bad json");
 			},
 		} as unknown as Response);
-		expect(await fetchPublishedVersions("@aidemd-mcp/server")).toBeNull();
+		expect(await fetchPublishedVersions("@aidemd-mcp/aidemd")).toBeNull();
 	});
 
 	it.each([
@@ -71,6 +71,6 @@ describe("fetchPublishedVersions", () => {
 		["a latest not among the version keys", { "dist-tags": { latest: "0.14.0" }, versions: { "0.13.1": {} } }],
 	])("returns null for a malformed document: %s", async (_label, body) => {
 		mockFetch.mockResolvedValue(respond(true, body));
-		expect(await fetchPublishedVersions("@aidemd-mcp/server")).toBeNull();
+		expect(await fetchPublishedVersions("@aidemd-mcp/aidemd")).toBeNull();
 	});
 });

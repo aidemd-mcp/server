@@ -109,7 +109,7 @@ describe("applyFiles", () => {
 
 	// ── MCP file: differs → pass through unchanged ────────────────────────────
 	it("passes through an mcp differs file unchanged with prescription intact", async () => {
-		const prescription = { key: "aide", entry: { command: "npx", args: ["@aidemd-mcp/server"] } };
+		const prescription = { key: "aide", entry: { command: "npx", args: ["@aidemd-mcp/aidemd"] } };
 		const file = makeFile({
 			status: "differs",
 			category: "mcp",
@@ -125,7 +125,7 @@ describe("applyFiles", () => {
 
 	// ── MCP file: missing → pass through unchanged ────────────────────────────
 	it("passes through an mcp missing file unchanged", async () => {
-		const prescription = { key: "aide", entry: { command: "npx", args: ["@aidemd-mcp/server"] } };
+		const prescription = { key: "aide", entry: { command: "npx", args: ["@aidemd-mcp/aidemd"] } };
 		const file = makeFile({
 			status: "missing",
 			category: "mcp",
@@ -176,9 +176,9 @@ describe("applyFiles", () => {
 	it("hands an mcp differs file carrying globalSwitch to switchToGlobal and uses its return", async () => {
 		const globalSwitch = {
 			key: "aide" as const,
-			name: "@aidemd-mcp/server",
+			name: "@aidemd-mcp/aidemd",
 			installed: true,
-			installCommand: "npm i -g @aidemd-mcp/server",
+			installCommand: "npm i -g @aidemd-mcp/aidemd",
 		};
 		const file = makeFile({
 			status: "differs",
@@ -204,9 +204,9 @@ describe("applyFiles", () => {
 			pinMove: { from: "0.12.0", to: "0.13.1" },
 			globalSwitch: {
 				key: "aide",
-				name: "@aidemd-mcp/server",
+				name: "@aidemd-mcp/aidemd",
 				installed: true,
-				installCommand: "npm i -g @aidemd-mcp/server",
+				installCommand: "npm i -g @aidemd-mcp/aidemd",
 			},
 			canonicalContent: undefined,
 		});
@@ -368,7 +368,7 @@ describe("applyFiles", () => {
 
 	// ── Hooks category: stop states pass through, writable results are written ──
 	it("passes a hooks missing result without content through unwritten, keeping instructions and globalPackage", async () => {
-		const globalPackage = { name: "@aidemd-mcp/server", installed: false as const, installCommand: "npm i -g @aidemd-mcp/server" };
+		const globalPackage = { name: "@aidemd-mcp/aidemd", installed: false as const, installCommand: "npm i -g @aidemd-mcp/aidemd" };
 		const file = makeFile({
 			name: "Claude Code hooks (.claude/settings.local.json)",
 			filePath: "/project/.claude/settings.local.json",
@@ -376,14 +376,14 @@ describe("applyFiles", () => {
 			category: "hooks",
 			canonicalContent: undefined,
 			globalPackage,
-			instructions: "Run npm i -g @aidemd-mcp/server via Bash, then apply the hooks category again.",
+			instructions: "Run npm i -g @aidemd-mcp/aidemd via Bash, then apply the hooks category again.",
 		});
 		const [result] = await applyFiles([file]);
 
 		expect(vi.mocked(writeFile)).not.toHaveBeenCalled();
 		expect(result.status).toBe("missing");
 		expect(result.globalPackage).toEqual(globalPackage);
-		expect(result.instructions).toBe("Run npm i -g @aidemd-mcp/server via Bash, then apply the hooks category again.");
+		expect(result.instructions).toBe("Run npm i -g @aidemd-mcp/aidemd via Bash, then apply the hooks category again.");
 	});
 
 	it("passes a hooks malformed result through unwritten", async () => {

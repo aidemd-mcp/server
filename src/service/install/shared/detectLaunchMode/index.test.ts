@@ -10,6 +10,7 @@ describe("detectLaunchMode", () => {
 		["cmd", ["/c", "npx", "@aidemd-mcp/server"]],
 		["cmd", ["/c", "npx", "-y", "@aidemd-mcp/server@latest"]],
 		["npx", ["-y", "@aidemd-mcp/server@0.9.0"]],
+		["npx", ["-y", "@aidemd-mcp/aidemd@0.21.0"]],
 	])("is local for %s %j", (command, args) => {
 		expect(detectLaunchMode({ command, args })).toBe("local");
 	});

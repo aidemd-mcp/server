@@ -181,6 +181,19 @@ describe("checkMcpConfig", () => {
 			expect(result.prescription).toBeUndefined();
 		});
 
+		it("reports a globalSwitch for a former-name npx entry and no pinMove", async () => {
+			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", "@aidemd-mcp/server@0.20.6"] }));
+			const result = await checkMcpConfig(MCP_PATH);
+			expect(result.status).toBe("differs");
+			expect(result.globalSwitch).toEqual({
+				key: "aide",
+				name: "@aidemd-mcp/aidemd",
+				installed: false,
+				installCommand: "npm i -g @aidemd-mcp/aidemd",
+			});
+			expect(result.pinMove).toBeUndefined();
+		});
+
 		it.each([true, false])("globalSwitch.installed mirrors the npm check (%s)", async (installed) => {
 			mockCheckGlobalPackage.mockResolvedValue(installed);
 			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", spec] }));
@@ -306,10 +319,10 @@ describe("checkMcpConfig", () => {
 
 		describe("npx entries behind the target", () => {
 			it.each([
-				["-y pinned old", ["-y", "@aidemd-mcp/server@0.0.1"], "0.0.1"],
-				["-y bare", ["-y", "@aidemd-mcp/server"], null],
-				["-y latest", ["-y", "@aidemd-mcp/server@latest"], "latest"],
-				["no -y", ["@aidemd-mcp/server@0.0.1"], "0.0.1"],
+				["-y pinned old", ["-y", "@aidemd-mcp/aidemd@0.0.1"], "0.0.1"],
+				["-y bare", ["-y", "@aidemd-mcp/aidemd"], null],
+				["-y latest", ["-y", "@aidemd-mcp/aidemd@latest"], "latest"],
+				["no -y", ["@aidemd-mcp/aidemd@0.0.1"], "0.0.1"],
 			])("%s reports a pinMove and no prescription or globalSwitch", async (_label, args, from) => {
 				for (const [, entry] of forms(args)) {
 					mockReadFile.mockResolvedValue(configWith(entry));
@@ -324,8 +337,8 @@ describe("checkMcpConfig", () => {
 
 		describe("npx entries pinned at the target", () => {
 			it.each([
-				["with -y", ["-y", `@aidemd-mcp/server@${TARGET}`]],
-				["without -y", [`@aidemd-mcp/server@${TARGET}`]],
+				["with -y", ["-y", `@aidemd-mcp/aidemd@${TARGET}`]],
+				["without -y", [`@aidemd-mcp/aidemd@${TARGET}`]],
 			])("%s matches with no pinMove", async (_label, args) => {
 				for (const [, entry] of forms(args)) {
 					mockReadFile.mockResolvedValue(configWith(entry));
@@ -338,7 +351,7 @@ describe("checkMcpConfig", () => {
 		});
 
 		it("matches a pin ahead of the target and does not move it", async () => {
-			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", "@aidemd-mcp/server@99.0.0"] }));
+			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", "@aidemd-mcp/aidemd@99.0.0"] }));
 			const result = await checkMcpConfig(MCP_PATH, TARGET);
 			expect(result.status).toBe("matches");
 			expect(result.pinMove).toBeUndefined();
@@ -346,7 +359,7 @@ describe("checkMcpConfig", () => {
 
 		it.each([
 			["another package", ["-y", "aidemd-mcp"]],
-			["a -p flag", ["-p", "@aidemd-mcp/server@0.0.1", "aidemd-mcp"]],
+			["a -p flag", ["-p", "@aidemd-mcp/aidemd@0.0.1", "aidemd-mcp"]],
 		])("reports instructions for an unlocatable pin (%s)", async (_label, args) => {
 			mockReadFile.mockResolvedValue(configWith({ command: "npx", args }));
 			const result = await checkMcpConfig(MCP_PATH, TARGET);
@@ -408,7 +421,7 @@ describe("checkMcpConfig", () => {
 
 		it("reports LEGACY_KEY_PIN for an npx entry under the aidemd-mcp key, with no pinMove", async () => {
 			mockReadFile.mockResolvedValue(
-				configWith({ command: "npx", args: ["-y", "@aidemd-mcp/server@0.0.1"] }, "aidemd-mcp"),
+				configWith({ command: "npx", args: ["-y", "@aidemd-mcp/aidemd@0.0.1"] }, "aidemd-mcp"),
 			);
 			const result = await checkMcpConfig(MCP_PATH, TARGET);
 			expect(result.status).toBe("differs");
@@ -419,7 +432,7 @@ describe("checkMcpConfig", () => {
 		});
 
 		it("does not run the npm check for an npx entry with a target", async () => {
-			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", "@aidemd-mcp/server@0.0.1"] }));
+			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", "@aidemd-mcp/aidemd@0.0.1"] }));
 			await checkMcpConfig(MCP_PATH, TARGET);
 			expect(mockCheckGlobalPackage).not.toHaveBeenCalled();
 		});

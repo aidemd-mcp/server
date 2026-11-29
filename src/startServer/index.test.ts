@@ -29,7 +29,7 @@ vi.mock("@/service/install/shared/checkGlobalPackage/index.js", () => ({
 
 // aide_init's summary runs the hooks planner; keep it from spawning npm or git.
 vi.mock("@/service/install/shared/planHooks/locateEntry/index.js", () => ({
-	default: vi.fn(async () => "/global/@aidemd-mcp/server/dist/index.js"),
+	default: vi.fn(async () => "/global/@aidemd-mcp/aidemd/dist/index.js"),
 }));
 vi.mock("@/service/install/shared/planHooks/ignoreLocal/index.js", () => ({
 	default: vi.fn(async () => null),
@@ -721,6 +721,22 @@ describe("tool descriptions stay backend-neutral", () => {
 		const { description } = await findTool(name);
 
 		expect(description).not.toMatch(/\bobsidian\b|vault|wikilink|\[\[|mcp__|kanban-plugin/i);
+	});
+});
+
+describe("aide_upgrade advertises the package name from the single source", () => {
+	it("names the install check with aidePackage.name", async () => {
+		const { description } = await findTool("aide_upgrade");
+
+		expect(description).toContain(`npx -y ${aidePackage.name}@{to} sync --help`);
+	});
+});
+
+describe("tool descriptions name no former package name", () => {
+	it.each(aidePackage.formerNames)("no listed tool description contains %s", async (formerName) => {
+		const { tools } = await handlers.get(ListToolsRequestSchema)!();
+
+		for (const tool of tools) expect(tool.description).not.toContain(formerName);
 	});
 });
 

@@ -2,22 +2,22 @@
 
 ## Supported versions
 
-Security fixes go into the latest published version of `@aidemd-mcp/server`. Upgrade to it before reporting, and check whether the problem still happens there:
+Security fixes go into the latest published version of `@aidemd-mcp/aidemd`. Upgrade to it before reporting, and check whether the problem still happens there:
 
 ```bash
-npm i -g @aidemd-mcp/server@latest
+npm i -g @aidemd-mcp/aidemd@latest
 ```
 
 ## Reporting a vulnerability
 
 Please report security problems privately. Do not open a public issue.
 
-- **Preferred:** [report a vulnerability](https://github.com/aidemd-mcp/server/security/advisories/new) through GitHub's private vulnerability reporting.
+- **Preferred:** [report a vulnerability](https://github.com/aidemd-mcp/aidemd/security/advisories/new) through GitHub's private vulnerability reporting.
 - **Email:** security@aidemd.dev
 
 Include what you can of:
 
-- the version (`npm ls -g @aidemd-mcp/server`, or the pinned version in your `.mcp.json`), your OS and Node version, and the MCP client you use;
+- the version (`npm ls -g @aidemd-mcp/aidemd`, or the pinned version in your `.mcp.json`), your OS and Node version, and the MCP client you use;
 - what an attacker can do, and the steps to reproduce it;
 - any proof-of-concept, logs or files involved, with secrets removed.
 

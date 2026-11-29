@@ -11,8 +11,8 @@ const NOT_BYTE_SAFE =
 	"The MCP config could not be edited byte-safely, so the aide entry's pin was not moved to 0.13.1 and nothing was written. Tell the user the entry is unchanged.";
 
 const PIN_MOVE: McpPinMove = { from: "0.12.0", to: "0.13.1" };
-const OLD = "@aidemd-mcp/server@0.12.0";
-const NEW = "@aidemd-mcp/server@0.13.1";
+const OLD = "@aidemd-mcp/aidemd@0.12.0";
+const NEW = "@aidemd-mcp/aidemd@0.13.1";
 
 let dir: string;
 let filePath: string;
@@ -66,11 +66,11 @@ describe("movePin — moves only the spec token", () => {
 		{ label: "wrapped cmd", command: "cmd", args: ["/c", "npx", "-y", OLD], from: "0.12.0" },
 		{ label: "--yes", command: "npx", args: ["--yes", OLD], from: "0.12.0" },
 		{ label: "no -y", command: "npx", args: [OLD], from: "0.12.0" },
-		{ label: "bare spec", command: "npx", args: ["-y", "@aidemd-mcp/server"], from: null },
+		{ label: "bare spec", command: "npx", args: ["-y", "@aidemd-mcp/aidemd"], from: null },
 	])("$label", async ({ command, args, from }) => {
 		const original = configWith({ command, args });
 		await writeFile(filePath, original, "utf-8");
-		const oldSpec = args.find((arg) => arg.startsWith("@aidemd-mcp/server"))!;
+		const oldSpec = args.find((arg) => arg.startsWith("@aidemd-mcp/aidemd"))!;
 
 		const pinMove = { from, to: "0.13.1" };
 		const result = await movePin(makeFile(pinMove));
@@ -119,7 +119,7 @@ describe("movePin — preserves every other byte", () => {
 
 describe("movePin — refusals leave the file byte-identical", () => {
 	it("refuses when the pin on disk is not pinMove.from", async () => {
-		const original = configWith({ args: ["-y", "@aidemd-mcp/server@0.11.0"] });
+		const original = configWith({ args: ["-y", "@aidemd-mcp/aidemd@0.11.0"] });
 		await writeFile(filePath, original, "utf-8");
 
 		const result = await movePin(makeFile());
@@ -167,7 +167,7 @@ describe("movePin — refusals leave the file byte-identical", () => {
 });
 
 describe("movePin — the written spec", () => {
-	it("is always @aidemd-mcp/server@<to>, never a rebuilt entry", async () => {
+	it("is always @aidemd-mcp/aidemd@<to>, never a rebuilt entry", async () => {
 		const original = configWith({ command: "cmd", args: ["/c", "npx", "-y", OLD] });
 		await writeFile(filePath, original, "utf-8");
 

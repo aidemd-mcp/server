@@ -59,6 +59,7 @@ The caller lists each approved change: a batch by entry, or a file with its valu
 - **Changed** — path, field, old → new value, verified.
 - **Refused** — path and the tool's refusal text verbatim.
 - **Not applied** — anything you found but the caller did not list.
+- **Follow-ups** — anything an applied entry's **Migrate** says to hand back to the caller because it needs the user's decision (for example, removing a package other projects may still use), quoted from the entry. You never carry out a follow-up yourself.
 
 ## What You Do NOT Do
 

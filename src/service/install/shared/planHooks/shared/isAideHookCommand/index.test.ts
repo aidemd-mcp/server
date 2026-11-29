@@ -21,6 +21,14 @@ describe("isAideHookCommand", () => {
 		"aidemd-mcp hook SessionEnd",
 		"npx -y @aidemd-mcp/server hook Stop",
 		"  aidemd-mcp   hook  ",
+		"npx -y @aidemd-mcp/aidemd@0.21.0 hook",
+		"npx @aidemd-mcp/aidemd hook",
+		"npx.cmd --yes -q @aidemd-mcp/aidemd@latest hook",
+		"cmd /c npx -y @aidemd-mcp/aidemd hook",
+		"node \"C:/Users/me/AppData/Roaming/npm/node_modules/@aidemd-mcp/aidemd/dist/index.js\" hook",
+		"node \"C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@aidemd-mcp\\aidemd\\dist\\index.js\" hook",
+		"node.exe '/usr/lib/node_modules/@aidemd-mcp/aidemd/dist/index.js' hook",
+		"npx -y @aidemd-mcp/aidemd hook Stop",
 	])("recognizes %j", (command) => {
 		expect(isAideHookCommand(command)).toBe(true);
 	});
@@ -37,6 +45,9 @@ describe("isAideHookCommand", () => {
 		"npx other-pkg hook",
 		"npx -y hook",
 		"npx @aidemd-mcp/server-extra hook",
+		"npx @aidemd-mcp/aidemd-extra hook",
+		"node \"C:/work/@aidemd-mcp/aidemd-extra/dist/index.js\" hook",
+		"aidemd hook",
 		"cmd /c my-tool hook",
 		"hook",
 		"",

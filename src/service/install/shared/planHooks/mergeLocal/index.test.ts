@@ -4,7 +4,7 @@ import mergeLocal from "./index.js";
 import aideHookEntries from "./aideHookEntries/index.js";
 import buildCommand from "./buildCommand/index.js";
 
-const ENTRY = "C:/Users/me/npm/node_modules/@aidemd-mcp/server/dist/index.js";
+const ENTRY = "C:/Users/me/npm/node_modules/@aidemd-mcp/aidemd/dist/index.js";
 const COMMAND = buildCommand(ENTRY);
 const ENTRIES = aideHookEntries(COMMAND);
 const EVENTS = ENTRIES.map((entry) => entry.event);
@@ -151,6 +151,38 @@ describe("mergeLocal: outdated", () => {
 		expect(result.events).toEqual(["Stop"]);
 		expect(result.merged).not.toContain("D:/old");
 		expect(parse(result.merged).hooks).toEqual(wiredHooks());
+	});
+
+	it("replaces every hook an earlier release wrote under the former package name, never duplicating", () => {
+		const former = 'node "D:/npm/node_modules/@aidemd-mcp/server/dist/index.js" hook';
+		const formerHook = (event: string) => ({
+			type: "command",
+			command: former,
+			...(event === "SessionEnd" ? { timeout: 10 } : {}),
+		});
+		const userHook = { type: "command", command: "my-tool hook" };
+		const input = JSON.stringify(
+			{
+				hooks: Object.fromEntries(
+					EVENTS.map((event) => [
+						event,
+						event === "Stop" ? [{ hooks: [formerHook(event), userHook] }] : [{ hooks: [formerHook(event)] }],
+					]),
+				),
+			},
+			null,
+			2,
+		);
+		const result = planOutdated(input);
+		expect(result.events).toEqual(EVENTS);
+		expect(result.merged).not.toContain("@aidemd-mcp/server");
+		const hooks = parse(result.merged).hooks;
+		for (const event of EVENTS) {
+			const commands = (hooks[event] as { hooks: { command: string }[] }[]).flatMap((group) => group.hooks.map((hook) => hook.command));
+			expect(commands.filter((command) => command === COMMAND)).toHaveLength(1);
+		}
+		expect(hooks.Stop).toContainEqual({ hooks: [userHook] });
+		expect(plan(result.merged)).toEqual({ state: "complete" });
 	});
 
 	it("a SessionEnd hook missing its timeout is rewritten", () => {

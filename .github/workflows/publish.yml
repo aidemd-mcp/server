@@ -8,6 +8,10 @@ on:
       tag:
         description: "Existing release tag to (re)finish, e.g. v0.10.0. Steps already done for that version are skipped."
         required: true
+      former_version:
+        description: "One-off: publish this tag's build under the former package name @aidemd-mcp/server at this version (e.g. 0.20.6). npm only — no MCP Registry entry, no GitHub Release. Leave empty for a normal release."
+        required: false
+        default: ""
 
 jobs:
   publish:
@@ -17,6 +21,9 @@ jobs:
       contents: write
     env:
       TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      FORMER_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.former_version || '' }}
+      FORMER_NAME: "@aidemd-mcp/server"
+      FORMER_MCP_NAME: "io.github.aidemd-mcp/server"
 
     steps:
       - name: Checkout code
@@ -34,46 +41,66 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Tests run on the real package. The former-name publish below changes
+      # package.json only after this step, because some tests require the
+      # package's name to match the code's package name.
       - name: Run tests
         run: npm test
 
-      - name: Sync server.json version
+      - name: Use the former package name for this publish
+        if: env.FORMER_VERSION != ''
         run: |
-          VERSION=${TAG#v}
+          jq --arg n "$FORMER_NAME" --arg m "$FORMER_MCP_NAME" --arg v "$FORMER_VERSION" \
+            '.name = $n | .mcpName = $m | .version = $v' package.json > package.tmp && mv package.tmp package.json
+
+      - name: Resolve package name and version
+        run: |
+          echo "PKG_NAME=$(jq -r .name package.json)" >> "$GITHUB_ENV"
+          if [ -n "$FORMER_VERSION" ]; then
+            echo "VERSION=$FORMER_VERSION" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Sync server.json version
+        if: env.FORMER_VERSION == ''
+        run: |
           jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.tmp && mv server.tmp server.json
 
       # Trusted publishing (OIDC) — no npm token. Skipped when this version is
       # already on npm, so a re-run can finish the later steps.
       - name: Publish to npm
         run: |
-          VERSION=${TAG#v}
-          if npm view "@aidemd-mcp/server@$VERSION" version >/dev/null 2>&1; then
-            echo "@aidemd-mcp/server@$VERSION is already on npm — skipping publish"
+          if npm view "$PKG_NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$PKG_NAME@$VERSION is already on npm — skipping publish"
           else
             npm publish --access public
           fi
 
       - name: Wait for the version to appear on npm
         run: |
-          VERSION=${TAG#v}
           for i in $(seq 1 30); do
-            npm view "@aidemd-mcp/server@$VERSION" version >/dev/null 2>&1 && exit 0
+            npm view "$PKG_NAME@$VERSION" version >/dev/null 2>&1 && exit 0
             sleep 10
           done
-          echo "@aidemd-mcp/server@$VERSION not visible on npm after 5 minutes" >&2
+          echo "$PKG_NAME@$VERSION not visible on npm after 5 minutes" >&2
           exit 1
 
       - name: Install mcp-publisher
+        if: env.FORMER_VERSION == ''
         run: |
           curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
 
       - name: Authenticate to MCP Registry
+        if: env.FORMER_VERSION == ''
         run: ./mcp-publisher login github-oidc
 
       - name: Publish to MCP Registry
+        if: env.FORMER_VERSION == ''
         run: ./mcp-publisher publish
 
       - name: Create GitHub Release
+        if: env.FORMER_VERSION == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

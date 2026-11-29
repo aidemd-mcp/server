@@ -207,6 +207,17 @@ describe("scaffoldReadme — README exists, badge already present (exists path)"
 
 		expect(result.status).toBe("exists");
 	});
+
+	it("leaves a README carrying the earlier badge (old repository link) untouched", async () => {
+		const earlierBadge = `[![AIDE](https://img.shields.io/badge/AIDE-intent--driven-0D9488?style=flat&logo=markdown&logoColor=white)](https://github.com/aidemd-mcp/server)`;
+		const content = `${earlierBadge}\n\n# My Project\n`;
+		await writeFile(join(tempDir, "README.md"), content, "utf-8");
+
+		const result = await scaffoldReadme(tempDir);
+
+		expect(result.status).toBe("exists");
+		expect(result.content).toBeUndefined();
+	});
 });
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import protocol from "@/service/observer/event/shared/protocol/index.js";
 import formatUsage from "./index.js";
 
@@ -27,7 +28,7 @@ describe("formatUsage", () => {
 		);
 	});
 
-	it("never contains the @latest launcher", () => {
-		expect(usage).not.toContain("@aidemd-mcp/server" + "@latest");
+	it.each([aidePackage.name, ...aidePackage.formerNames])("never contains the %s@latest launcher", (name) => {
+		expect(usage).not.toContain(`${name}@latest`);
 	});
 });

@@ -56,7 +56,7 @@ describe("detectStaleHooks", () => {
 		mockCheckHooksConfig.mockResolvedValue([
 			{
 				...makeResult("missing"),
-				globalPackage: { installCommand: "npm i -g @aidemd-mcp/server" },
+				globalPackage: { installCommand: "npm i -g @aidemd-mcp/aidemd" },
 				instructions: "The aide server is not installed globally.",
 			},
 		]);

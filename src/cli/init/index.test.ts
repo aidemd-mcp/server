@@ -1266,7 +1266,7 @@ describe("global install — ensureGlobalAide runs first", () => {
 	});
 
 	it("when it rejects, runInit rejects with the same error and nothing else runs", async () => {
-		const error = new Error("npm i -g @aidemd-mcp/server failed, so @aidemd-mcp/server is not installed globally.");
+		const error = new Error("npm i -g @aidemd-mcp/aidemd failed, so @aidemd-mcp/aidemd is not installed globally.");
 		mockEnsureGlobalAide.mockRejectedValue(error);
 
 		await expect(runInit(CWD, () => {})).rejects.toBe(error);
@@ -1402,7 +1402,7 @@ describe("hooks step", () => {
 	const HOOKS_MALFORMED_LINE =
 		"Claude Code hooks — .claude/settings.local.json is not valid JSON, so no hooks were written. Fix it, then open Claude Code and run /aide:upgrade and confirm the hooks category.";
 	const HOOKS_GLOBAL_LINE =
-		"Claude Code hooks — the aide server is not installed globally, so no hooks were written. Run npm i -g @aidemd-mcp/server, then open Claude Code and run /aide:upgrade and confirm the hooks category.";
+		"Claude Code hooks — the aide server is not installed globally, so no hooks were written. Run npm i -g @aidemd-mcp/aidemd, then open Claude Code and run /aide:upgrade and confirm the hooks category.";
 
 	function makeHooksStep(status: InitStep["status"], overrides: Partial<InitStep> = {}): InitStep {
 		return {
@@ -1502,7 +1502,7 @@ describe("hooks step", () => {
 	it("no global install: nothing applied, logged [deferred], the install line is printed", async () => {
 		mockInstallHooks.mockResolvedValue([
 			makeHooksStep("would-skip", {
-				globalPackage: { name: "@aidemd-mcp/server", installed: false, installCommand: "npm i -g @aidemd-mcp/server" },
+				globalPackage: { name: "@aidemd-mcp/aidemd", installed: false, installCommand: "npm i -g @aidemd-mcp/aidemd" },
 			}),
 		]);
 		const lines: string[] = [];

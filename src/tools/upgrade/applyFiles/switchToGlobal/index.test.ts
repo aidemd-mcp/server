@@ -14,7 +14,7 @@ import switchToGlobal from "./index.js";
 const mockCheck = checkGlobalPackage as ReturnType<typeof vi.fn>;
 
 const NOT_INSTALLED =
-	'@aidemd-mcp/server is not installed globally, so the aide entry was not switched and nothing was written. Run `npm i -g @aidemd-mcp/server`, confirm it succeeded, then call aide_upgrade with category "mcp" again.';
+	'@aidemd-mcp/aidemd is not installed globally, so the aide entry was not switched and nothing was written. Run `npm i -g @aidemd-mcp/aidemd`, confirm it succeeded, then call aide_upgrade with category "mcp" again.';
 const NOT_BYTE_SAFE =
 	"The MCP config could not be edited byte-safely, so the aide entry was not switched and nothing was written. Tell the user the entry is unchanged.";
 const CHANGED_SINCE_CHECK =
@@ -46,9 +46,9 @@ function makeFile(key: "aide" | "aidemd-mcp" = "aide", installed = false): Upgra
 		category: "mcp",
 		globalSwitch: {
 			key,
-			name: "@aidemd-mcp/server",
+			name: "@aidemd-mcp/aidemd",
 			installed,
-			installCommand: "npm i -g @aidemd-mcp/server",
+			installCommand: "npm i -g @aidemd-mcp/aidemd",
 		},
 	};
 }

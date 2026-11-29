@@ -3,7 +3,7 @@ import { parse } from "jsonc-parser";
 import removeAideHooks from "./index.js";
 
 const AIDE_COMMAND = "aidemd-mcp hook";
-const NODE_COMMAND = "node \"C:/npm/node_modules/@aidemd-mcp/server/dist/index.js\" hook";
+const NODE_COMMAND = "node \"C:/npm/node_modules/@aidemd-mcp/aidemd/dist/index.js\" hook";
 const USER_COMMAND = "prettier --write .";
 
 function run({ text, events }: { text: string; events?: ReadonlySet<string> }): string {
@@ -30,6 +30,16 @@ describe("removeAideHooks", () => {
 		expect(parse(run({ text }))).toEqual({
 			hooks: { Stop: [{ hooks: [{ type: "command", command: USER_COMMAND }] }] },
 		});
+	});
+
+	it("removes a former-name node hook and leaves the user's own hook in the same group byte-identical", () => {
+		const former = "node \"C:/npm/node_modules/@aidemd-mcp/server/dist/index.js\" hook";
+		const userHook = `{ "type": "command", "command": "${USER_COMMAND}" }`;
+		const text = `{\n  "hooks": {\n    "Stop": [{ "hooks": [ ${userHook}, { "type": "command", "command": ${JSON.stringify(former)} } ] }]\n  }\n}\n`;
+		const result = run({ text });
+		expect(result).not.toContain("@aidemd-mcp/server");
+		expect(result).toContain(userHook);
+		expect(parse(result)).toEqual({ hooks: { Stop: [{ hooks: [{ type: "command", command: USER_COMMAND }] }] } });
 	});
 
 	it("removes only AIDE's group when a user group sits beside it", () => {

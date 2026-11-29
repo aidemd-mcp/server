@@ -62,11 +62,11 @@ describe("wireMcp would-create", () => {
 		const result = await wireMcp(mcpPath);
 
 		expect(result.globalPackage).toEqual({
-			name: "@aidemd-mcp/server",
+			name: "@aidemd-mcp/aidemd",
 			installed: true,
-			installCommand: "npm i -g @aidemd-mcp/server",
+			installCommand: "npm i -g @aidemd-mcp/aidemd",
 		});
-		expect(mockCheckGlobalPackage).toHaveBeenCalledWith("@aidemd-mcp/server");
+		expect(mockCheckGlobalPackage).toHaveBeenCalledWith("@aidemd-mcp/aidemd");
 	});
 
 	it("a cold run reports installed false when the package is not installed globally", async () => {
@@ -101,7 +101,7 @@ describe("wireMcp would-create", () => {
 
 describe("wireMcp install-first instructions", () => {
 	const installInstruction =
-		"The aide server is not installed globally. Run `npm i -g @aidemd-mcp/server` via Bash before merging this prescription. If the install fails, tell the user and do not merge the entry.";
+		"The aide server is not installed globally. Run `npm i -g @aidemd-mcp/aidemd` via Bash before merging this prescription. If the install fails, tell the user and do not merge the entry.";
 
 	it("a cold run with the package not installed carries the install instruction", async () => {
 		const result = await wireMcp(mcpPath);

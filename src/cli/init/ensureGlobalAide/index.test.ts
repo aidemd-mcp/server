@@ -8,6 +8,7 @@ vi.mock("./installGlobalPackage/index.js", () => ({
 	default: vi.fn(),
 }));
 
+import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import wireMcp from "@/service/install/wireMcp/index.js";
 import installGlobalPackage from "./installGlobalPackage/index.js";
 import ensureGlobalAide from "./index.js";
@@ -17,8 +18,8 @@ const mockWireMcp = vi.mocked(wireMcp);
 const mockInstall = vi.mocked(installGlobalPackage);
 
 const CWD = "/project";
-const NAME = "@aidemd-mcp/server";
-const INSTALL_COMMAND = "npm i -g @aidemd-mcp/server";
+const NAME = aidePackage.name;
+const INSTALL_COMMAND = aidePackage.installCommand;
 
 function makeStep(overrides: Partial<InitStep> = {}): InitStep {
 	return {

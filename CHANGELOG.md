@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `@aidemd-mcp/server` are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+All notable changes to `@aidemd-mcp/aidemd` (published as `@aidemd-mcp/server` up to 0.20.6) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
 Bullets that change an AIDE file format start with `[migration]` and carry `Detect`, `Migrate` and `Confirm` lines. The `aide-upgrader` agent reads those bullets at the end of every `/aide:upgrade` to bring a project's own files up to date.
 
@@ -8,6 +8,12 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ### Changed
 
+- The npm package is now `@aidemd-mcp/aidemd`, and the repository is `github.com/aidemd-mcp/aidemd`. Install with `npm i -g @aidemd-mcp/aidemd`. The command stays `aidemd-mcp`, so `.mcp.json` entries keep working, and the package also installs the shorter `aidemd` command for the terminal. The MCP Registry entry is now `io.github.aidemd-mcp/aidemd`. `@aidemd-mcp/server` gets one last release, 0.20.6, that moves existing installs over, and is then deprecated.
+- [migration] A machine still running `@aidemd-mcp/server` switches to `@aidemd-mcp/aidemd`.
+  - Detect: `.claude/settings.local.json` holds an AIDE hook command that names the old package (`node "…/@aidemd-mcp/server/…" hook` or an `npx … @aidemd-mcp/server … hook` form). A project whose hooks name `@aidemd-mcp/aidemd`, or run the bare `aidemd-mcp hook`, does not match.
+  - Migrate: first run `npm i -g --force @aidemd-mcp/aidemd` via Bash. `--force` lets it take over the `aidemd-mcp` command from the old package; do not uninstall `@aidemd-mcp/server` here, because other projects on the machine may still run hooks from its folder. Then apply `aide_upgrade`'s `hooks` category, which rewrites AIDE's hooks to the new package; never edit the settings by hand. Follow-up for the caller: `@aidemd-mcp/server` is still installed. Ask the user whether any other project on this machine still uses it (a project where `/aide:upgrade` has not run since this release). Only when the user says none does, run `npm uninstall -g @aidemd-mcp/server && npm i -g @aidemd-mcp/aidemd`; the uninstall also deletes the shared `aidemd-mcp` command, so the reinstall must follow it.
+  - Confirm: once, as a batch.
+- The `aide-upgrader` agent hands back any follow-up a `[migration]` entry names for the caller, and `/aide:upgrade` asks the user before carrying it out.
 - The `/aide` orchestrator never starts an `/aide` session itself. The user opens every `/aide` session; when they say "let's start a new session", the agent makes sure the session record is current and everything is committed, then stops. Starting other kinds of sessions is unaffected.
 
 ## [0.20.5] - 2026-11-28

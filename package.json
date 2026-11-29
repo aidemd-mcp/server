@@ -1,13 +1,13 @@
 {
-	"name": "@aidemd-mcp/server",
+	"name": "@aidemd-mcp/aidemd",
 	"version": "0.20.5",
-	"mcpName": "io.github.aidemd-mcp/server",
+	"mcpName": "io.github.aidemd-mcp/aidemd",
 	"description": "Open-source agentic SDLC framework for intent-driven, spec-driven development, with an MCP toolkit",
 	"homepage": "https://aidemd.dev",
 	"type": "module",
 	"bin": {
-		"aidemd-mcp": "dist/index.js",
-		"server": "dist/index.js"
+		"aidemd": "dist/index.js",
+		"aidemd-mcp": "dist/index.js"
 	},
 	"main": "dist/index.js",
 	"scripts": {
@@ -38,7 +38,7 @@
 	"author": "Lowmeadow LLC",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/aidemd-mcp/server.git"
+		"url": "https://github.com/aidemd-mcp/aidemd.git"
 	},
 	"license": "MIT",
 	"files": [

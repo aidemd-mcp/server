@@ -122,7 +122,7 @@ describe("reportHooks", () => {
 
 	it("defers the no-global step and carries the install command", () => {
 		const step = local("would-skip", {
-			globalPackage: { name: "@aidemd-mcp/server", installed: false, installCommand: "npm i -g @aidemd-mcp/server" },
+			globalPackage: { name: "@aidemd-mcp/aidemd", installed: false, installCommand: "npm i -g @aidemd-mcp/aidemd" },
 		});
 
 		const report = reportHooks({ steps: [step], cwd: CWD });
@@ -131,7 +131,7 @@ describe("reportHooks", () => {
 		expect(report.results).toEqual([
 			{ status: "deferred", displayPath: ".claude/settings.local.json", message: "needs the global install — not written" },
 		]);
-		expect(report.followUp).toEqual({ kind: "global-install", installCommand: "npm i -g @aidemd-mcp/server" });
+		expect(report.followUp).toEqual({ kind: "global-install", installCommand: "npm i -g @aidemd-mcp/aidemd" });
 	});
 
 	it("throws on a would-skip step that is neither malformed nor without the global install", () => {

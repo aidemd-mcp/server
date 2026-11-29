@@ -11,6 +11,7 @@ import fetchPublishedVersions from "./fetchPublishedVersions/index.js";
 import isVersionBehind from "@/util/isVersionBehind/index.js";
 import listSkippedVersions from "./listSkippedVersions/index.js";
 import resolveHighlights from "./resolveHighlights/index.js";
+import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import resolveBehind from "./index.js";
 
 const mockLaunch = readAideLaunchMode as ReturnType<typeof vi.fn>;
@@ -40,13 +41,17 @@ describe("resolveBehind", () => {
 			versionsBehind: 2,
 			highlights: HIGHLIGHTS,
 		});
-		expect(mockPublished).toHaveBeenCalledWith("@aidemd-mcp/server");
+		expect(mockPublished).toHaveBeenCalledWith(aidePackage.name);
 		expect(mockBehind).toHaveBeenCalledWith("0.12.0", "0.13.1");
 		expect(mockSkipped).toHaveBeenCalledWith("0.12.0", "0.13.1", VERSIONS);
-		expect(mockHighlights).toHaveBeenCalledWith("@aidemd-mcp/server", "0.13.1", [
+		expect(mockHighlights).toHaveBeenCalledWith(aidePackage.name, "0.13.1", [
 			"0.13.1",
 			"0.13.0",
 		]);
+		for (const formerName of aidePackage.formerNames) {
+			expect(mockPublished).not.toHaveBeenCalledWith(formerName);
+			expect(mockHighlights).not.toHaveBeenCalledWith(formerName, expect.anything(), expect.anything());
+		}
 	});
 
 	it("judges a local (npx) launch on the running version", async () => {

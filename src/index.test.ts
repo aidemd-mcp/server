@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import aidePackage from "@/service/install/shared/aidePackage/index.js";
 
 // The entry runs at import time, so every test sets argv, resets the module
 // registry and imports it fresh. The flags flip when a factory is evaluated.
@@ -65,8 +66,13 @@ describe("entry routing", () => {
 });
 
 describe("remediation names the project's own launcher", () => {
-	const NPX_ONLY_REMEDIATION = /run `npx @aidemd-mcp\/server@latest (sync|init)`/i;
-	const LATEST_LAUNCHER = "@aidemd-mcp/server@latest";
+	const packageNames = [aidePackage.name, ...aidePackage.formerNames];
+	const LATEST_LAUNCHERS = packageNames.map((name) => `${name}@latest`);
+	const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+	const NPX_ONLY_REMEDIATION = new RegExp(
+		`run \`npx (${packageNames.map(escapeRegExp).join("|")})@latest (sync|init)\``,
+		"i",
+	);
 	const srcRoot = dirname(fileURLToPath(import.meta.url));
 
 	function findOffendingLines(): string[] {
@@ -78,21 +84,27 @@ describe("remediation names the project's own launcher", () => {
 			lines.forEach((line, index) => {
 				const trimmed = line.trimStart();
 				if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return;
-				if (line.includes(LATEST_LAUNCHER)) offenders.push(`${rel}:${index + 1}`);
+				if (LATEST_LAUNCHERS.some((launcher) => line.includes(launcher))) offenders.push(`${rel}:${index + 1}`);
 			});
 		}
 		return offenders;
 	}
 
-	it("has no non-test, non-comment source line that mentions @aidemd-mcp/server@latest", () => {
+	it("has no non-test, non-comment source line that mentions an npx @latest launcher of the package", () => {
 		expect(findOffendingLines()).toEqual([]);
 	});
 
-	it("the guard substring matches a bare usage line", () => {
-		expect("Usage: npx @aidemd-mcp/server@latest sync".includes(LATEST_LAUNCHER)).toBe(true);
-	});
+	it.each(["@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
+		"the guard substring matches a bare usage line for %s",
+		(name) => {
+			expect(LATEST_LAUNCHERS.some((launcher) => `Usage: npx ${name}@latest sync`.includes(launcher))).toBe(true);
+		},
+	);
 
-	it("the guard regex matches the old hardcoded remediation literal", () => {
-		expect(NPX_ONLY_REMEDIATION.test("Run `npx @aidemd-mcp/server@latest init` to scaffold it")).toBe(true);
-	});
+	it.each(["@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
+		"the guard regex matches the hardcoded remediation literal for %s",
+		(name) => {
+			expect(NPX_ONLY_REMEDIATION.test(`Run \`npx ${name}@latest init\` to scaffold it`)).toBe(true);
+		},
+	);
 });
