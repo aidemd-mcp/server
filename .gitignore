@@ -7,3 +7,6 @@ coverage/
 *.stackdump
 .aide/versions.json
 qa-artifacts/
+
+# Per-machine Claude Code settings (hooks with local paths, permission grants)
+.claude/settings.local.json
