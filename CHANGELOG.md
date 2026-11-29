@@ -6,6 +6,13 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+## [0.20.5] - 2026-11-28
+
+### Changed
+
+- The product is named AIDEMD (AIDE stays the methodology's name). The README opening says so, and the MCP Registry entry now carries the title AIDEMD and the Expo mascot as its icon.
+- The repository has a security policy (report privately through GitHub or security@aidemd.dev) and a contributing guide.
+
 ## [0.20.4] - 2026-11-28
 
 ### Changed
