@@ -10,7 +10,7 @@
 # @aidemd-mcp/server
 
 Open-source agentic SDLC framework for intent-driven, spec-driven development.
-AIDE (aidemd) gives AI coding agents a production-grade software methodology
+AIDEMD gives AI coding agents a production-grade software methodology
 to follow, with skills, subagents and an MCP server whose tools work with a
 cascading intent tree of `.aide` spec files. `brain.aide` is a
 backend-agnostic plugin interface that connects your AIDE projects to a

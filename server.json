@@ -1,9 +1,16 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.aidemd-mcp/server",
-  "title": "AIDE",
+  "title": "AIDEMD",
   "description": "Open-source agentic SDLC framework for intent-driven, spec-driven development, with an MCP toolkit",
   "websiteUrl": "https://aidemd.dev",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/aidemd-mcp/server/main/.github/assets/expo-avatar.png",
+      "mimeType": "image/png",
+      "sizes": ["1024x1024"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/aidemd-mcp/server",
     "source": "github"
