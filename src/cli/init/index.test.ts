@@ -1396,6 +1396,7 @@ describe("6d-xi — regression guard: cli/init does not import obsidianBrainAide
 describe("hooks step", () => {
 	const LOCAL_PATH = `${CWD}/.claude/settings.local.json`;
 	const PROJECT_PATH = `${CWD}/.claude/settings.json`;
+	const GITIGNORE_PATH = `${CWD}/.gitignore`;
 
 	const HOOKS_MERGE_LINE =
 		"Claude Code hooks — open Claude Code and run /aide:upgrade, then confirm the hooks category: it installs AIDE's hooks for this machine in .claude/settings.local.json, removes AIDE's old entries from .claude/settings.json and adds .claude/settings.local.json to .gitignore where needed.";
@@ -1419,6 +1420,14 @@ describe("hooks step", () => {
 		return makeHooksStep("would-overwrite", {
 			name: "AIDE hooks removed from shared settings (.claude/settings.json)",
 			filePath: PROJECT_PATH,
+		});
+	}
+
+	function makeGitignoreStep(): InitStep {
+		return makeHooksStep("would-overwrite", {
+			name: ".gitignore entry for .claude/settings.local.json",
+			filePath: GITIGNORE_PATH,
+			content: ".claude/settings.local.json\n",
 		});
 	}
 
@@ -1472,6 +1481,34 @@ describe("hooks step", () => {
 		const call = mockRenderWarning.mock.calls[0][0];
 		expect(call.deferredCategories).toEqual([...DEFERRED_CATEGORIES, HOOKS_MERGE_LINE]);
 		expect(call.skipped).toEqual([]);
+	});
+
+	it("local create + .gitignore append: both reach applySteps, logged [created] and [updated], no deferred hooks line", async () => {
+		mockInstallHooks.mockResolvedValue([makeHooksStep("would-create"), makeGitignoreStep()]);
+		const lines: string[] = [];
+
+		await runInit(CWD, (l) => lines.push(l));
+
+		expect(appliedPaths()).toContain(LOCAL_PATH);
+		expect(appliedPaths()).toContain(GITIGNORE_PATH);
+		expect(lines).toContain("[created] .claude/settings.local.json — Claude Code hooks (.claude/settings.local.json)");
+		expect(lines).toContain("[updated] .gitignore — .gitignore entry for .claude/settings.local.json");
+		expect(mockRenderWarning).toHaveBeenCalledWith(
+			expect.objectContaining({ deferredCategories: DEFERRED_CATEGORIES }),
+		);
+	});
+
+	it("local exists + .gitignore append: only the .gitignore reaches applySteps", async () => {
+		mockInstallHooks.mockResolvedValue([makeHooksStep("exists"), makeGitignoreStep()]);
+		const lines: string[] = [];
+
+		await runInit(CWD, (l) => lines.push(l));
+
+		expect(appliedPaths()).not.toContain(LOCAL_PATH);
+		expect(appliedPaths()).toContain(GITIGNORE_PATH);
+		expect(lines).toContain("[updated] .gitignore — .gitignore entry for .claude/settings.local.json");
+		const call = mockRenderWarning.mock.calls[0][0];
+		expect(call.deferredCategories).toEqual(DEFERRED_CATEGORIES);
 	});
 
 	it("exists: reports present and adds no deferred line", async () => {

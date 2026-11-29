@@ -14,7 +14,7 @@ import stripProject from "./stripProject/index.js";
  * `.claude/settings.local.json` (a direct `node "<entry>" hook` call on this
  * machine's global install), the removal of AIDE's old entries from the shared
  * `.claude/settings.json`, and the `.gitignore` line that keeps the local file out
- * of git. Reads only; never writes. Consumers map the result: `installHooks` to
+ * of git when the project's root `.gitignore` does not already cover it. Reads only; never writes. Consumers map the result: `installHooks` to
  * init steps, upgrade's `checkHooksConfig` to upgrade results.
  *
  * Without a global install nothing is planned and nothing is read. A settings file
@@ -49,7 +49,7 @@ export default async function planHooks({ projectRoot }: { projectRoot: string }
 	if (project.state === "malformed") malformed.push({ file: "project", filePath: projectPath, reason: project.reason });
 	if (malformed.length > 0) return { state: "malformed", files: malformed };
 
-	// 5. The .gitignore edit, when git does not already cover the local file.
+	// 5. The .gitignore edit, when the project's root .gitignore does not already cover the local file.
 	const ignore = await ignoreLocal({ projectRoot });
 
 	// 6. The local file always, then the project file and the .gitignore only when they change.

@@ -152,7 +152,7 @@ describe("planHooks", () => {
 		});
 	});
 
-	it("includes the gitignore edit and the tracked flag when git does not cover the local file", async () => {
+	it("includes the gitignore edit and the tracked flag when the project .gitignore does not cover the local file", async () => {
 		mockIgnoreLocal.mockResolvedValue({ tracked: true, edit: { change: "update", content: "dist\n.claude/settings.local.json\n" } });
 
 		const files = plannedFiles(await planHooks({ projectRoot }));

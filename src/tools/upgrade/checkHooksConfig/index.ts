@@ -36,8 +36,8 @@ function toResult(plan: HooksFilePlan): UpgradeFileResult {
  *   or lacks the session-end timeout) or `"matches"`; carries `tip` when git tracks it;
  * - the shared `.claude/settings.json` — `"differs"`, only while it still holds an
  *   AIDE hook entry; its content is the file with just those entries removed;
- * - `.gitignore` — `"missing"` (no file) or `"differs"`, only when git does not
- *   already ignore the local file.
+ * - `.gitignore` — `"missing"` (no file) or `"differs"`, only when the project's
+ *   root .gitignore does not already cover the local file.
  * Every writable result carries `canonicalContent`.
  *
  * Two stop states return results that carry no content, so no apply writes anything:

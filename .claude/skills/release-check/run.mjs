@@ -723,9 +723,10 @@ await check("3.assert", ".mcp.json, hooks and observer skill installed", ["3.ini
 	const wired = events.filter((ev) => aideHooks(ev).length === 1 && aideHooks(ev)[0].command === command);
 	assert(wired.length === 5, `hook events wired with ${command}: ${wired.join(", ")}; got ${JSON.stringify(settings.hooks)}`);
 	assert(aideHooks("SessionEnd")[0].timeout === 10, `SessionEnd timeout is ${aideHooks("SessionEnd")[0].timeout}, expected 10`);
-	// Kept out of git: the project's .gitignore lists it, unless git already ignored it (e.g. a global excludes file).
-	const ignored = spawnSync("git", ["check-ignore", "--no-index", "-q", "--", ".claude/settings.local.json"], { cwd: PROJECT, windowsHide: true }).status === 0;
-	assert(ignored, ".claude/settings.local.json is not ignored by git");
+	// Kept out of git by the project's own .gitignore, whatever this machine's global excludes say.
+	const gitignore = existsSync(join(PROJECT, ".gitignore")) ? readFileSync(join(PROJECT, ".gitignore"), "utf8") : "";
+	const listed = gitignore.split(/\r?\n/).filter((l) => l.trim() === ".claude/settings.local.json").length;
+	assert(listed === 1, `.claude/settings.local.json is listed ${listed} time(s) in the project .gitignore, expected 1`);
 	assert(existsSync(join(PROJECT, ".claude", "skills", "aide-observer", "SKILL.md")), "aide-observer skill missing");
 	return `aide=${JSON.stringify(mcp.mcpServers.aide)}; brain=${mcp.mcpServers.brain.command}; hooks (local, node, SessionEnd 10 s): ${wired.join(", ")}`;
 });

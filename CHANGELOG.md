@@ -6,6 +6,11 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+### Fixed
+
+- AIDE's hooks setup (`aidemd-mcp init`, `aide_init` and the `/aide:upgrade` hooks category) now adds `.claude/settings.local.json` to the project's own `.gitignore` even when this machine's global git excludes already ignore it. Before, a global rule such as `**/.claude/settings.local.json` meant no project line was written, so teammates, CI and fresh clones saw the file as untracked and could commit one machine's hook paths. The decision now reads only the project's root `.gitignore`. A line that already covers the file (`.claude/settings.local.json`, `/.claude/settings.local.json`, `**/.claude/settings.local.json`, `.claude/` or `/.claude/`) is kept and nothing is added. A later `!` line counts as un-ignoring it, so the line is appended at the end. A project that isn't a git repository still gets no `.gitignore` line. In a project whose hooks are otherwise current, `aide_info` lists `hooks` until the line is added.
+- `aidemd-mcp init` no longer defers AIDE's hooks to `/aide:upgrade` when the only change to an existing file is adding that one line to `.gitignore`. It applies the hooks in the same run and reports the `.gitignore` as updated.
+
 ## [0.21.1] - 2026-11-29
 
 ### Fixed

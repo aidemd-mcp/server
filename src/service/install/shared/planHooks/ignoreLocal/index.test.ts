@@ -36,20 +36,54 @@ describe("ignoreLocal", () => {
 		await expect(ignoreLocal({ projectRoot })).resolves.toBeNull();
 	});
 
-	it("plans no edit when git already ignores the file", async () => {
-		mockInspectGit.mockResolvedValue({ ignored: true, tracked: false });
+	it("plans no edit when the project .gitignore covers the file", async () => {
+		mockInspectGit.mockResolvedValue({ tracked: false });
+		await writeFile(join(projectRoot, ".gitignore"), ".claude/\n", "utf-8");
 
 		await expect(ignoreLocal({ projectRoot })).resolves.toEqual({ tracked: false, edit: null });
 	});
 
-	it("passes tracked through when the file is ignored but tracked", async () => {
-		mockInspectGit.mockResolvedValue({ ignored: true, tracked: true });
+	it("passes tracked through when covered but tracked", async () => {
+		mockInspectGit.mockResolvedValue({ tracked: true });
+		await writeFile(join(projectRoot, ".gitignore"), ".claude/\n", "utf-8");
 
 		await expect(ignoreLocal({ projectRoot })).resolves.toEqual({ tracked: true, edit: null });
 	});
 
+	it("appends when the .gitignore holds only a non-equivalent pattern", async () => {
+		mockInspectGit.mockResolvedValue({ tracked: false });
+		await writeFile(join(projectRoot, ".gitignore"), ".claude/*.local.json\n", "utf-8");
+
+		await expect(ignoreLocal({ projectRoot })).resolves.toEqual({
+			tracked: false,
+			edit: { change: "update", content: ".claude/*.local.json\n.claude/settings.local.json\n" },
+		});
+	});
+
+	it("appends at the end when a negation re-includes the file", async () => {
+		mockInspectGit.mockResolvedValue({ tracked: false });
+		await writeFile(join(projectRoot, ".gitignore"), ".claude/settings.local.json\n!.claude/settings.local.json\n", "utf-8");
+
+		await expect(ignoreLocal({ projectRoot })).resolves.toEqual({
+			tracked: false,
+			edit: {
+				change: "update",
+				content: ".claude/settings.local.json\n!.claude/settings.local.json\n.claude/settings.local.json\n",
+			},
+		});
+	});
+
+	it("plans no edit after its own append is applied", async () => {
+		mockInspectGit.mockResolvedValue({ tracked: false });
+		await writeFile(join(projectRoot, ".gitignore"), "node_modules\n", "utf-8");
+		const first = await ignoreLocal({ projectRoot });
+		await writeFile(join(projectRoot, ".gitignore"), first!.edit!.content, "utf-8");
+
+		await expect(ignoreLocal({ projectRoot })).resolves.toEqual({ tracked: false, edit: null });
+	});
+
 	it("creates .gitignore when none exists", async () => {
-		mockInspectGit.mockResolvedValue({ ignored: false, tracked: false });
+		mockInspectGit.mockResolvedValue({ tracked: false });
 
 		await expect(ignoreLocal({ projectRoot })).resolves.toEqual({
 			tracked: false,
@@ -58,7 +92,7 @@ describe("ignoreLocal", () => {
 	});
 
 	it("appends to an existing .gitignore, keeping its bytes and line endings", async () => {
-		mockInspectGit.mockResolvedValue({ ignored: false, tracked: true });
+		mockInspectGit.mockResolvedValue({ tracked: true });
 		await writeFile(join(projectRoot, ".gitignore"), "node_modules\r\ndist", "utf-8");
 
 		await expect(ignoreLocal({ projectRoot })).resolves.toEqual({

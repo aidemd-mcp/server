@@ -66,13 +66,57 @@ describe("reportHooks", () => {
 		expect(report.followUp).toBeNull();
 	});
 
-	it("holds the whole category when the .gitignore step is an overwrite", () => {
-		const report = reportHooks({ steps: [local("would-create"), gitignore("would-overwrite")], cwd: CWD });
+	it("applies a local create and a .gitignore append together", () => {
+		const steps = [local("would-create"), gitignore("would-overwrite")];
+
+		const report = reportHooks({ steps, cwd: CWD });
+
+		expect(report.toApply).toEqual(steps);
+		expect(report.results).toEqual([
+			{
+				status: "created",
+				displayPath: ".claude/settings.local.json",
+				message: "Claude Code hooks (.claude/settings.local.json)",
+			},
+			{ status: "updated", displayPath: ".gitignore", message: ".gitignore entry for .claude/settings.local.json" },
+		]);
+		expect(report.followUp).toBeNull();
+	});
+
+	it("applies a lone .gitignore append beside an already-wired local file", () => {
+		const append = gitignore("would-overwrite");
+
+		const report = reportHooks({ steps: [local("exists"), append], cwd: CWD });
+
+		expect(report.toApply).toEqual([append]);
+		expect(report.results.map((r) => [r.displayPath, r.status])).toEqual([
+			[".claude/settings.local.json", "exists"],
+			[".gitignore", "updated"],
+		]);
+		expect(report.followUp).toBeNull();
+	});
+
+	it("holds the .gitignore append with the rest when the local file must be overwritten", () => {
+		const report = reportHooks({ steps: [local("would-overwrite"), gitignore("would-overwrite")], cwd: CWD });
 
 		expect(report.toApply).toEqual([]);
 		expect(report.results).toEqual([
 			{ status: "deferred", displayPath: ".claude/settings.local.json", message: "waits for /aide:upgrade — hooks category" },
 			{ status: "deferred", displayPath: ".gitignore", message: "waits for /aide:upgrade — hooks category" },
+		]);
+		expect(report.followUp).toEqual({ kind: "merge" });
+	});
+
+	it("holds the .gitignore append when the shared file must be stripped", () => {
+		const steps = [local("would-create"), project("would-overwrite"), gitignore("would-overwrite")];
+
+		const report = reportHooks({ steps, cwd: CWD });
+
+		expect(report.toApply).toEqual([]);
+		expect(report.results.map((r) => [r.displayPath, r.status])).toEqual([
+			[".claude/settings.local.json", "deferred"],
+			[".claude/settings.json", "deferred"],
+			[".gitignore", "deferred"],
 		]);
 		expect(report.followUp).toEqual({ kind: "merge" });
 	});

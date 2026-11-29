@@ -36,54 +36,32 @@ beforeEach(() => {
 });
 
 describe("inspectGit", () => {
-	it("reports ignored and untracked", async () => {
-		state.outcomes["check-ignore"] = { stdout: "" };
-		state.outcomes["ls-files"] = { stdout: "\n" };
-
-		await expect(inspectGit({ projectRoot: "/p", path: PATH })).resolves.toEqual({ ignored: true, tracked: false });
-	});
-
-	it("reports not ignored and tracked", async () => {
-		state.outcomes["check-ignore"] = failure(1);
+	it("reports tracked when ls-files prints the path", async () => {
 		state.outcomes["ls-files"] = { stdout: `${PATH}\n` };
 
-		await expect(inspectGit({ projectRoot: "/p", path: PATH })).resolves.toEqual({ ignored: false, tracked: true });
+		await expect(inspectGit({ projectRoot: "/p", path: PATH })).resolves.toEqual({ tracked: true });
 	});
 
-	it("runs both git commands without a shell, in the project root, with a 5-second timeout", async () => {
-		state.outcomes["check-ignore"] = { stdout: "" };
+	it("reports untracked when ls-files prints nothing", async () => {
+		state.outcomes["ls-files"] = { stdout: "\n" };
+
+		await expect(inspectGit({ projectRoot: "/p", path: PATH })).resolves.toEqual({ tracked: false });
+	});
+
+	it("runs one git command without a shell, in the project root, with a 5-second timeout", async () => {
 		state.outcomes["ls-files"] = { stdout: "" };
 
 		await inspectGit({ projectRoot: "/p", path: PATH });
 
-		expect(state.calls).toEqual([
-			{ args: ["check-ignore", "--no-index", "-q", "--", PATH], options: { cwd: "/p", timeout: 5000 } },
-			{ args: ["ls-files", "--", PATH], options: { cwd: "/p", timeout: 5000 } },
-		]);
+		expect(state.calls).toEqual([{ args: ["ls-files", "--", PATH], options: { cwd: "/p", timeout: 5000 } }]);
 	});
 
-	it("resolves null outside a work tree (check-ignore exit 128)", async () => {
-		state.outcomes["check-ignore"] = failure(128);
-
-		await expect(inspectGit({ projectRoot: "/p", path: PATH })).resolves.toBeNull();
-		expect(state.calls).toHaveLength(1);
-	});
-
-	it("resolves null when git is missing", async () => {
-		state.outcomes["check-ignore"] = failure("ENOENT");
-
-		await expect(inspectGit({ projectRoot: "/p", path: PATH })).resolves.toBeNull();
-	});
-
-	it("resolves null when git times out", async () => {
-		state.outcomes["check-ignore"] = failure(null);
-
-		await expect(inspectGit({ projectRoot: "/p", path: PATH })).resolves.toBeNull();
-	});
-
-	it("resolves null when ls-files fails", async () => {
-		state.outcomes["check-ignore"] = failure(1);
-		state.outcomes["ls-files"] = failure(128);
+	it.each([
+		["outside a work tree (exit 128)", 128],
+		["when git is missing (ENOENT)", "ENOENT"],
+		["when git times out (null code)", null],
+	])("resolves null %s", async (_label, code) => {
+		state.outcomes["ls-files"] = failure(code);
 
 		await expect(inspectGit({ projectRoot: "/p", path: PATH })).resolves.toBeNull();
 	});

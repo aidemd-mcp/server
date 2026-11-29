@@ -288,16 +288,16 @@ export type ProjectHooksPlan =
 	| { state: "malformed"; reason: string };
 
 /**
- * Whether git ignores and tracks one path. Produced by `ignoreLocal/inspectGit`,
- * which returns `null` (not this type) outside a work tree; consumed by
- * `ignoreLocal` inside `planHooks`.
+ * Whether git tracks one path. Produced by `ignoreLocal/inspectGit`, which
+ * returns `null` (not this type) outside a work tree; consumed by `ignoreLocal`
+ * inside `planHooks`.
  */
-export type GitPathStatus = { ignored: boolean; tracked: boolean };
+export type GitPathStatus = { tracked: boolean };
 
 /**
- * The `.gitignore` plan for the local settings file. `edit` is null when git
- * already ignores that file; `content` is the whole new `.gitignore`. Produced
- * by `ignoreLocal`; consumed by `planHooks`.
+ * The `.gitignore` plan for the local settings file. `edit` is null when the
+ * project's root `.gitignore` already covers that file; `content` is the whole
+ * new `.gitignore`. Produced by `ignoreLocal`; consumed by `planHooks`.
  */
 export type LocalIgnorePlan = {
 	tracked: boolean;

@@ -31,8 +31,8 @@ function toStep(plan: HooksFilePlan): InitStep {
  *   (AIDE's entries added or rewritten to this machine's direct node call) or `exists`;
  * - the shared `.claude/settings.json` — `would-overwrite`, only when it still holds
  *   AIDE's old entries; `content` is the file with just those removed;
- * - `.gitignore` — `would-create` or `would-overwrite`, only when git does not already
- *   ignore the local file.
+ * - `.gitignore` — `would-create` or `would-overwrite`, only when the project's root
+ *   .gitignore does not already cover the local file.
  *
  * Two stop states plan nothing else: without a global install, one `would-skip` step
  * carries `globalPackage` and install-first `instructions`; a settings file that cannot

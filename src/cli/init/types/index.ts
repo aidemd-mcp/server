@@ -5,6 +5,9 @@
  * - `"exists"` — planner returned `exists` (file bytes match canonical) OR
  *   `writeMcpEntry` returned `exists`. File is already at canonical state;
  *   no write happened. Does NOT surface in the warning.
+ * - `"updated"` — `applySteps` wrote a `would-overwrite` step that only appends to
+ *   an existing file — today only the hooks category's `.gitignore` line. Every
+ *   existing byte is kept. Does NOT surface in the warning.
  * - `"skipped-drift"` — planner returned `would-overwrite` (file exists with
  *   bytes drifted from canonical). The CLI never overwrites, so the step is
  *   not sent to `applySteps`. Surfaces in the warning's skipped list.
@@ -24,6 +27,7 @@
 export type InstallStatus =
     | "created"
     | "exists"
+    | "updated"
     | "skipped-drift"
     | "skipped-missing-canonical"
     | "skipped-malformed"

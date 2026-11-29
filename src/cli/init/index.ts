@@ -81,11 +81,12 @@ function describeHooksFollowUp(followUp: HooksFollowUp): string {
  * the filesystem for IDE choice. Re-run with `--ide <choice>` to resolve.
  *
  * Claude Code hooks are one unit: the category is written only when every step
- * is a plain create (AIDE's entries into a new `.claude/settings.local.json`),
- * and otherwise nothing in it is written and one line names what to run first.
+ * is a plain create (AIDE's entries into a new `.claude/settings.local.json`)
+ * or the `.gitignore` append, and otherwise nothing in it is written and one
+ * line names what to run first.
  * `merge`: some step would overwrite a file (an existing local settings file,
- * AIDE's old entries in `.claude/settings.json`, an existing `.gitignore`
- * missing the line), which waits for the consent-gated `/aide:upgrade`.
+ * AIDE's old entries in `.claude/settings.json`), which waits for the
+ * consent-gated `/aide:upgrade`.
  * `malformed`: a settings file cannot be parsed, so the user fixes it first.
  * `global-install`: the aide server is not installed globally, so the hooks have
  * nothing to run.
@@ -123,7 +124,8 @@ function deferredCategories(followUp: HooksFollowUp | null): readonly string[] {
  * 4. **Planning helpers** collect `InitStep[]`. These planners never write
  *    to disk. `installHooks` plans AIDE's Claude Code hooks as one category
  *    (the local settings file, the shared-file strip, the `.gitignore` line);
- *    `reportHooks` applies it only when every step is a plain create, and
+ *    `reportHooks` applies it only when every step is a plain create or the
+ *    `.gitignore` append (a would-overwrite that only adds a line), and
  *    otherwise holds the whole category back with one `/aide:upgrade`, fix-the-file
  *    or global-install follow-up in the deferred list. `installReference` plans the tool and hook
  *    reference pages under `.aide/reference/`, a category of its own, applied
@@ -131,10 +133,12 @@ function deferredCategories(followUp: HooksFollowUp | null): readonly string[] {
  *
  * 5. **Partition** by status: `toApply` (`would-create` only — enforces
  *    skip-on-exists), `skipped` (`would-overwrite` | `would-skip`). The hooks
- *    steps are not partitioned here; `reportHooks` decides them as a unit and its
- *    results are logged where the hooks steps sit in the step order.
+ *    steps are not partitioned here; `reportHooks` decides them as a unit (its
+ *    `toApply` may include the `.gitignore` append besides would-create steps)
+ *    and its results are logged where the hooks steps sit in the step order.
  *
- * 6. **`applySteps(toApply)`** writes only the `would-create` steps.
+ * 6. **`applySteps(toApply)`** writes the `would-create` steps and, from the
+ *    hooks category, the `.gitignore` append.
  *
  * 7. **Session record** — the install service's `planSessionRecord` step is kept
  *    out of the planned steps and handled on its own. The CLI has no agent to
@@ -242,7 +246,8 @@ export async function runInit(
 		...(versionsBytesResult !== "would-skip" ? { content: versionsJson } : {}),
 	};
 
-	// The hooks category is decided as a unit (all plain creates, or nothing written).
+	// The hooks category is decided as a unit (all plain creates plus the
+	// `.gitignore` append, or nothing written).
 	const hooks = reportHooks({ steps: hooksSteps, cwd });
 
 	// Flatten the generic planning steps into ordered lists. Order mirrors the
@@ -265,15 +270,17 @@ export async function runInit(
 	// (skip-on-exists is the sole safe branch — there is no user to consent to
 	// an overwrite). `would-overwrite` and `would-skip` steps are never applied;
 	// they surface in the warning instead. The hooks steps skip this partition:
-	// reportHooks applies them all or none.
+	// reportHooks applies them all or none; its steps may include the
+	// `.gitignore` append, a would-overwrite that only adds a line.
 	const toApply = [
 		...stepsBeforeHooks.filter((s) => s.status === "would-create"),
 		...hooks.toApply,
 		...stepsAfterHooks.filter((s) => s.status === "would-create"),
 	];
 
-	// Step 6 — Apply only the would-create steps. applySteps returns the same
-	// steps with status flipped to "created" (for writes that succeeded).
+	// Step 6 — Apply the would-create steps and the hooks category's `.gitignore`
+	// append. applySteps returns the same steps with status flipped to "created"
+	// (for writes that succeeded).
 	await applySteps(toApply);
 
 	// Step 6b — Session record. The CLI has no agent to follow the step's
@@ -307,9 +314,10 @@ export async function runInit(
 			return { status: "skipped-missing-canonical", displayPath, message: "canonical content unavailable" };
 		}
 
-		// "overwritten" must not appear on the CLI path — the filter above ensures
-		// only would-create steps reach applySteps. If observed, it means the
-		// partition in step 4 broke.
+		// "overwritten" must not appear on the CLI path — the would-create filter on
+		// the non-hooks lists, and reportHooks for the hooks steps, ensure only
+		// would-create steps and the `.gitignore` append reach applySteps. If
+		// observed, it means the partition in step 4 broke.
 		throw new Error(
 			`Unexpected step status "${step.status}" for ${step.filePath} — the would-create filter is broken.`,
 		);
@@ -462,9 +470,10 @@ export async function runInitCli(): Promise<void> {
 				"  YAML null at the unwired slot), and the empty session record at\n" +
 				"  .aide/session.aide (from the same scaffold the aide_scaffold tool uses).\n" +
 				"  For a Claude Code project it also writes AIDE's hooks into a new\n" +
-				"  .claude/settings.local.json; when that needs any change to an existing file,\n" +
-				"  nothing in the hooks category is written and /aide:upgrade applies it with\n" +
-				"  your consent.\n" +
+				"  .claude/settings.local.json and lists that file in the project's .gitignore\n" +
+				"  (adding one line to an existing .gitignore when no line covers it yet). When\n" +
+				"  the hooks need any other change to an existing file, nothing in the hooks\n" +
+				"  category is written and /aide:upgrade applies it with your consent.\n" +
 				"  Never overwrites existing files.\n\n" +
 				"What it does NOT do:\n" +
 				"  Never writes a .mcp.json brain entry (sync owns that, after the null slot\n" +
