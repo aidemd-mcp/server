@@ -207,14 +207,14 @@ An opening that defines the framework and names its parts:
 > [![npm version](https://img.shields.io/npm/v/@aidemd-mcp/server.svg)](https://www.npmjs.com/package/@aidemd-mcp/server)
 > [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 >
-> Open-source agentic SDLC framework for intent-driven, spec-driven
-> development. AIDE (aidemd) gives AI coding agents a production-grade
-> software methodology to follow, with skills, subagents and an MCP server
-> whose tools work with a cascading intent tree of `.aide` spec files.
-> `brain.aide` is a backend-agnostic plugin interface that connects your
-> AIDE projects to a central task board and coding playbook, so every agent
-> follows your team's conventions. It ships with an observer to manage
-> running sessions and prevent collisions between them.
+> Open-source agentic SDLC framework for intent-driven, spec-driven development.
+> AIDEMD gives AI coding agents a production-grade software methodology
+> to follow, with skills, subagents and an MCP server whose tools work with a
+> cascading intent tree of `.aide` spec files. `brain.aide` is a
+> backend-agnostic plugin interface that connects your AIDE projects to a
+> central task board and coding playbook, so every agent follows your team's
+> conventions. It ships with an observer to manage running sessions and prevent
+> collisions between them.
 
 A per-client config block that eliminates translation friction:
 
