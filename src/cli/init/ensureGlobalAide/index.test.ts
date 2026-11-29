@@ -7,19 +7,26 @@ vi.mock("@/service/install/wireMcp/index.js", () => ({
 vi.mock("./installGlobalPackage/index.js", () => ({
 	default: vi.fn(),
 }));
+vi.mock("./findFormerPackage/index.js", () => ({
+	default: vi.fn(),
+}));
 
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import wireMcp from "@/service/install/wireMcp/index.js";
 import installGlobalPackage from "./installGlobalPackage/index.js";
+import findFormerPackage from "./findFormerPackage/index.js";
 import ensureGlobalAide from "./index.js";
 import type { InitStep } from "@/types/index.js";
 
 const mockWireMcp = vi.mocked(wireMcp);
 const mockInstall = vi.mocked(installGlobalPackage);
+const mockFindFormer = vi.mocked(findFormerPackage);
 
 const CWD = "/project";
 const NAME = aidePackage.name;
+const COMMAND = aidePackage.command;
 const INSTALL_COMMAND = aidePackage.installCommand;
+const FORMER = aidePackage.formerNames[0];
 
 function makeStep(overrides: Partial<InitStep> = {}): InitStep {
 	return {
@@ -34,6 +41,7 @@ function makeStep(overrides: Partial<InitStep> = {}): InitStep {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	mockFindFormer.mockResolvedValue(undefined);
 });
 
 describe("ensureGlobalAide", () => {
@@ -51,6 +59,7 @@ describe("ensureGlobalAide", () => {
 
 		await ensureGlobalAide(CWD, write);
 
+		expect(mockFindFormer).not.toHaveBeenCalled();
 		expect(mockInstall).not.toHaveBeenCalled();
 		expect(write).not.toHaveBeenCalled();
 	});
@@ -61,6 +70,7 @@ describe("ensureGlobalAide", () => {
 
 		await ensureGlobalAide(CWD, write);
 
+		expect(mockFindFormer).not.toHaveBeenCalled();
 		expect(mockInstall).not.toHaveBeenCalled();
 		expect(write).not.toHaveBeenCalled();
 	});
@@ -77,6 +87,36 @@ describe("ensureGlobalAide", () => {
 		expect(write).not.toHaveBeenCalled();
 	});
 
+	it("both packages installed — resolves without checking for the former package, installing or writing", async () => {
+		mockWireMcp.mockResolvedValue(
+			makeStep({ globalPackage: { name: NAME, installed: true, installCommand: INSTALL_COMMAND } }),
+		);
+		mockFindFormer.mockResolvedValue(FORMER);
+		const write = vi.fn();
+
+		await expect(ensureGlobalAide(CWD, write)).resolves.toBeUndefined();
+
+		expect(mockFindFormer).not.toHaveBeenCalled();
+		expect(mockInstall).not.toHaveBeenCalled();
+		expect(write).not.toHaveBeenCalled();
+	});
+
+	it("only the former package installed — rejects with the refusal, no install, no write line", async () => {
+		mockWireMcp.mockResolvedValue(makeStep());
+		mockFindFormer.mockResolvedValue(FORMER);
+		const write = vi.fn();
+
+		const rejection = ensureGlobalAide(CWD, write);
+
+		await expect(rejection).rejects.toThrow(
+			`You still have ${FORMER} installed globally. It owns the ${COMMAND} command, so npm would refuse to install ${NAME}. Nothing was written. Run \`npm i -g --force ${NAME}\` (this keeps ${FORMER} installed, so other projects keep working), then run init again.`,
+		);
+		await expect(rejection).rejects.toThrow(`npm i -g --force ${NAME}`);
+		await expect(rejection).rejects.not.toThrow("npm uninstall");
+		expect(mockInstall).not.toHaveBeenCalled();
+		expect(write).not.toHaveBeenCalled();
+	});
+
 	it("the package missing — writes one line naming the command, installs once, resolves", async () => {
 		mockWireMcp.mockResolvedValue(makeStep());
 		mockInstall.mockResolvedValue(true);
@@ -84,10 +124,14 @@ describe("ensureGlobalAide", () => {
 
 		await expect(ensureGlobalAide(CWD, write)).resolves.toBeUndefined();
 
+		expect(mockFindFormer).toHaveBeenCalledTimes(1);
 		expect(write).toHaveBeenCalledTimes(1);
 		expect(write).toHaveBeenCalledWith(`Installing ${NAME} globally: ${INSTALL_COMMAND}`);
 		expect(mockInstall).toHaveBeenCalledTimes(1);
 		expect(mockInstall).toHaveBeenCalledWith(INSTALL_COMMAND);
+		expect(mockFindFormer.mock.invocationCallOrder[0]).toBeLessThan(
+			write.mock.invocationCallOrder[0],
+		);
 	});
 
 	it("the install fails — rejects with the exact message, after the write line", async () => {
@@ -101,5 +145,21 @@ describe("ensureGlobalAide", () => {
 
 		expect(write).toHaveBeenCalledTimes(1);
 		expect(write).toHaveBeenCalledWith(`Installing ${NAME} globally: ${INSTALL_COMMAND}`);
+	});
+
+	it("the install fails without a former package — the message names no former package", async () => {
+		mockWireMcp.mockResolvedValue(makeStep());
+		mockFindFormer.mockResolvedValue(undefined);
+		mockInstall.mockResolvedValue(false);
+
+		const error = await ensureGlobalAide(CWD, () => {}).then(
+			() => undefined,
+			(thrown: Error) => thrown,
+		);
+
+		expect(error).toBeInstanceOf(Error);
+		for (const formerName of aidePackage.formerNames) {
+			expect(error?.message).not.toContain(formerName);
+		}
 	});
 });

@@ -448,6 +448,8 @@ export async function runInitCli(): Promise<void> {
 				"What it installs:\n" +
 				`  First, the aide MCP server globally (npm i -g ${aidePackage.name}) when it is\n` +
 				"  not installed yet; if that install fails, nothing is written and init exits 1.\n" +
+				`  If an older AIDE package still owns the ${aidePackage.command} command, init stops\n` +
+				"  before installing, writes nothing, and names the command that fixes it.\n" +
 				"  Then the complete methodology layer into the current project: the methodology\n" +
 				"  pointer stub, the methodology doc set under .aide/docs/, the tool and hook\n" +
 				"  reference under .aide/reference/, every pipeline\n" +

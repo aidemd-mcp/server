@@ -493,6 +493,24 @@ describe("7c-ix — a cold run with the aide package missing", () => {
 		await expect(readFile(join(tempDir, ".mcp.json"), "utf-8")).rejects.toThrow();
 		await expect(stat(join(tempDir, ".aide"))).rejects.toThrow();
 	});
+
+	it("a former package installed globally refuses: no install, no line written, no .mcp.json, no .aide/", async () => {
+		const former = aidePackage.formerNames[0];
+		mockCheckGlobalPackage.mockImplementation(async (name: string) => name === former);
+		mockInstallGlobalPackage.mockClear();
+		const { lines, write } = makeCapture();
+
+		const refusal =
+			`You still have ${former} installed globally. It owns the ${aidePackage.command} command, so npm would refuse to install ${aidePackage.name}. Nothing was written. Run \`npm i -g --force ${aidePackage.name}\` (this keeps ${former} installed, so other projects keep working), then run init again.`;
+		await expect(runInit(tempDir, write)).rejects.toThrow(refusal);
+
+		expect(refusal).toContain(`npm i -g --force ${aidePackage.name}`);
+		expect(refusal).not.toContain("npm uninstall");
+		expect(mockInstallGlobalPackage).not.toHaveBeenCalled();
+		expect(lines).toEqual([]);
+		await expect(stat(join(tempDir, ".mcp.json"))).rejects.toThrow();
+		await expect(stat(join(tempDir, ".aide"))).rejects.toThrow();
+	});
 });
 
 // ---------------------------------------------------------------------------

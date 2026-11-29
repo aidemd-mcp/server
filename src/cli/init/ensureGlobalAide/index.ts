@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import wireMcp from "@/service/install/wireMcp/index.js";
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
+import findFormerPackage from "./findFormerPackage/index.js";
 import installGlobalPackage from "./installGlobalPackage/index.js";
 
 /**
@@ -15,7 +16,8 @@ import installGlobalPackage from "./installGlobalPackage/index.js";
  * when the package is already installed.
  *
  * Running the installer is the consent to the global install: no prompt, no
- * flag, no terminal check.
+ * flag, no terminal check. When a former package is installed and the current
+ * one is not, it throws the refusal before announcing or running any install.
  *
  * @param cwd - Project root holding `.mcp.json`.
  * @param write - Line-writer for the "Installing …" notice.
@@ -30,7 +32,14 @@ export default async function ensureGlobalAide(
 	if (step.configMalformed) return;
 	if (step.globalPackage?.installed) return;
 
-	const { name, installCommand } = aidePackage;
+	const { name, command, installCommand } = aidePackage;
+	const former = await findFormerPackage();
+	if (former) {
+		throw new Error(
+			`You still have ${former} installed globally. It owns the ${command} command, so npm would refuse to install ${name}. Nothing was written. Run \`npm i -g --force ${name}\` (this keeps ${former} installed, so other projects keep working), then run init again.`,
+		);
+	}
+
 	write(`Installing ${name} globally: ${installCommand}`);
 	if (await installGlobalPackage(installCommand)) return;
 

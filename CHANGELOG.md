@@ -6,6 +6,10 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+### Fixed
+
+- `aidemd-mcp init` on a machine that still has `@aidemd-mcp/server` installed globally (and not `@aidemd-mcp/aidemd`) no longer fails with npm's "File exists" error and a hint about permissions or network. Init now checks for the old package before its global install, stops with nothing written, and says to run `npm i -g --force @aidemd-mcp/aidemd`, which keeps the old package in place so other projects' hooks keep working, then run init again. A machine with both packages installed is not affected.
+
 ## [0.21.0] - 2026-11-29
 
 ### Changed
