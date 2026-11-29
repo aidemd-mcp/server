@@ -6,6 +6,10 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+### Changed
+
+- The `/aide` orchestrator never starts an `/aide` session itself. The user opens every `/aide` session; when they say "let's start a new session", the agent makes sure the session record is current and everything is committed, then stops. Starting other kinds of sessions is unaffected.
+
 ## [0.20.5] - 2026-11-28
 
 ### Changed
