@@ -1,0 +1,52 @@
+---
+status: proposed
+intent: >
+  Replace the ranked-list Roadmap view with a read-only Jira-style timeline
+  of epics and their sprints, open a sprint's tasks in details, list each
+  epic's tasks in Epics, say the active sprint is on the board in Backlog,
+  and show sprint, epic, target and relations in the task drawer.
+---
+
+## Commitments
+
+Numbers 1 to 18 belonged to a superseded draft that was never approved; numbering starts at 19.
+
+19. **No new dependency.** Page markup, CSS and existing theme tokens, light and dark: no chart library, no Atlassian asset, works offline.
+20. **Dates.** Inclusive `YYYY-MM-DD` days; date-only arithmetic; today is the viewer's local date. Start and end columns use `formatSprintDay`, with the year added when it is not the current year.
+21. **Columns.** Title, Start, End, Status, then the axis: months on top, sprint labels beneath, today line. The four columns stay fixed horizontally, the axis header vertically. Every dated sprint has a label; overlapping ones take separate lanes; a label too narrow is truncated with the full name in `title` and the accessible name. Labels are not controls.
+22. **Rows.** Epic rows with a toggle (`aria-expanded`), title, `<done>/<total>`; sprint rows with name and `<done>/<total> done` for that epic. The last row `No epic` opens the same way and is absent when it has no sprints; it has no bar, dates or status of its own. Nothing deeper. No rank numbers, task rows, blocker lines or chips. An unreadable epic or sprint shows its slug or name with the reason.
+23. **No-bar wording.** Epic with nothing scheduled: `Not scheduled`; sprint without dates: `No dates`.
+24. **Status colour, always also worded.** Epic (`derived`): Backlog, In Progress, Done. Sprint: Planned, Active, Closed, `Unknown status`. The epic and sprint bars are told apart by shape as well as colour. `--wait` amber is never used. Bars clear 3:1 against the surface in both themes.
+25. **Controls.** Hierarchy `Epics` (default, all collapsed) or `Epics and sprints` (all opened); a single toggle overrides it until it is picked again. Filters by status, epic and sprint. The status filter starts with Done epics off (user), so done epics and their sprint rows are hidden until it is turned on; their sprints keep their axis labels. `<n> rows hidden` with `Show all` when any hide, the default included. Range `3M` (default, one month before today to two after), `1Y` (three before, nine after), `Fit` (first to last span and today, a week of padding; `3M` with no spans) or a from/to pair. A span cut by the range has a flat open edge; one wholly outside shows an edge arrow naming its dates.
+26. **Opening a sprint.** A sprint row or bar is one button (`<name>, <status>, <start> to <end>, <done> of <total> done`). It calls `openItem` with a new `DrawerItem`: `{ kind: "sprint"; name: string; epic: string | null | undefined }` (`null` No epic, absent none clicked). Link form `sprint:<name>`, `sprint:<name>/<epic>`, `sprint:<name>/` for No epic, through `parseItem` / `formatItem`; `describeItem`, `planDrawerFetch`, `loadDrawerSource`, `buildDrawer`, `pickKindIcon` and `titleCaption` each gain the case. Opening calls nothing that changes the view, its scroll or its open rows.
+27. **Sprint details content.** Name, status, dates, goal; one group per epic with `<done>/<total>`, clicked epic first, the rest in the read's order, No epic last; each task a button with title, slug, priority, folder status and marks. A task not in `done` or `archive` with an `open` or `missing` blocker shows one `Blocked by <slug>` per blocker, ` (missing)` for a missing one. An empty or missing sprint has a calm notice.
+28. **Sprint details need new drawer parts.** Today `Drawer` takes no `onOpen`, no `DrawerBlockModel` holds a control, and `useDrawerModel` fetches once per item. It needs `onOpen` (from `SessionView` and `SidePanel`), an interactive task-list block, interactive key/value rows, and, for the sprint item only, the 2 000 ms status-frame refresh of `usePlanningRead` (last data kept, focus and scroll kept).
+29. **Back to the sprint.** A task opened from a sprint's details shows `Back to <name>`. Browser Back also works, since `openItem` pushes history.
+30. **View state** (opened epics, hierarchy, filters, range, scroll) is held above the views, so a re-read, opening details, or going to Board and back keeps it. Not in the link, not in storage. On a phone full-screen details cover the view without unmounting it.
+31. **Phone** (`useNarrow`, 760px): fixed title column about 40% wide, status and dates as a second line; the axis scrolls inside the view, the page never does; opens scrolled to today at `3M`, at least 4px per day; controls in one `View` sheet showing how many filters are on; rows at least 44px.
+32. **Accessible structure.** A treegrid or table with title, dates and status as text; keyboard can expand, open and scroll. Reduced motion: no animated scroll or bar transitions.
+33. **Epics view.** Per epic: title, derived status badge, target, `<done>/<total> done`, goal, then its tasks as `PlanningRow`s with folder status and sprint (`No sprint` when none; `<name> (no such sprint)` when no note). Unreadable epics keep their reason and list tasks. Done epics are always listed (user). Note status `unknown` adds the chip `Unknown status in note`.
+34. **Backlog view.** The active group shows `On the board`, a control that opens Board, in place of its count; tasks tagged for it still in the backlog list below as `<n> still in the backlog`. Other groups unchanged. Rows come in the read's order, by `created`, newest first (direction proposed). Proposed, not confirmed: a view-only sort switch, `Created` (default) or `Priority` (ties by newest `updated`, then slug), held with the view state and stored nowhere. No drag or reorder control.
+35. **Task drawer fields.** A key/value block with each of sprint, epic, target, blocked-by, related that is set; the last two open their tasks. No extra request: they are on the one-task answer, whose `missingRefs` names the slugs shown muted, worded `<slug> (missing)`, and not a control.
+36. **Unused and to be removed.** `RoadmapView/RoadmapEntry`, `RoadmapView/buildRoadmapModel/buildRoadmapEntry`, the list layout of `RoadmapView`, types `RoadmapEntryModel`, `RoadmapSectionModel`, `RoadmapRelationModel`; the `above-blocker` and `unranked` words in `describeMarks` with its `aboveBlockers` parameter, and the same parameter of `buildPlanningTaskRow`; the `rank` and `children` props of `PlanningRow`; the `no-roadmap` case of `buildPlanningNotice`. `PlanningRow.state` stays, for Epics.
+37. **Refresh.** `usePlanningRead` unchanged for the views. Rows keyed by epic slug plus sprint name, since a sprint repeats under epics.
+38. **Empty roadmap.** With no rows and no sprints: `Nothing planned yet`. With dated sprints but no rows: the axis alone. With every row hidden by the default: the axis and the `<n> rows hidden` line.
+
+## Cross-module contracts
+
+- Consumes `AvailableRoadmap`, `AvailableEpics` and the new sprint read of `src/service/observer/kanban` (its brief, commitments 16 to 26) and the route `GET /api/projects/:project/sprint/:name`; a new `api/fetchSprint`. `BoardArea` tells answers apart by key and must be updated with the new keys.
+- `view=roadmap` links, `parseRoute` views and `buildHref` view handling unchanged.
+- `src/observer/seedFixtures`: closed, active, planned, dateless and empty dated sprints; a sprint shared by two epics and by no-epic tasks; an unscheduled epic; unreadable sprint and epic notes; blockers open, done and missing, inside and outside the sprint; a task naming a missing sprint and one naming a missing epic.
+
+## Open questions
+
+Each proposal below is built on in the body or commitments but NOT confirmed by the user; show them again with the plan.
+
+- Status filter: epics and sprints have different statuses. Proposed: one filter with two groups (epic status, sprint status); an epic hidden by its own status hides its sprints, and a sprint-status filter hides epics left with none.
+- The `No epic` row without a bar (commitment 22): proposed, since it has no status to colour one by.
+- Order of epic groups after the clicked one: proposed the roadmap's order, No epic last (commitment 27).
+- A missing blocker labelled `Blocked by <slug> (missing)`, and no label on a finished task (commitment 27).
+- A task naming an epic with no note shown under No epic with a label (commitment 27).
+- Equal priority ordered by newest `updated`, then slug.
+- An unreadable sprint note keeping its row with the reason and no bar (commitment 22).
+- Backlog direction newest first, and the view-only sort switch (commitment 34).

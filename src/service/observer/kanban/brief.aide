@@ -1,0 +1,49 @@
+---
+status: proposed
+intent: >
+  Derive the roadmap read from task fields, sprint notes and epic notes, add
+  a read of one sprint's tasks, give the epics read its tasks, and remove the
+  roadmap-note reader, inside the existing read budget.
+---
+
+## Commitments
+
+Numbers 1 to 14 belonged to a superseded draft that was never approved; numbering starts at 15.
+
+15. **Span.** `Span = { start: string; end: string }`, `YYYY-MM-DD`, inclusive of the end day. A sprint's span needs a readable note, both dates real calendar dates, and `start <= end`; any status counts. An epic's span is the minimum start and maximum end over the dated sprints its tasks name, archived included, else `null`. `readSprints` and `readEpicNotes` keep their shapes.
+16. **Proposed roadmap shape** (names are the architect's; facts are not). `AvailableRoadmap = { state: "available"; kanbanTag; rows: { epic: EpicEntry; span: Span | null; sprints: RoadmapSprint[] }[]; noEpic: RoadmapSprint[]; sprints: { name; status; start; end }[] }`, with `RoadmapSprint = { name; status: SprintStatus | "unknown"; span: Span | null; total; done; unreadable?: string }`. No `BoardTask`, slug or blocker anywhere in it. Replaces `sections` / `unplanned` / `unrankedUnplanned`. `RoadmapResult` loses `no-roadmap`.
+17. **Rows.** Every epic note has a row, unreadable ones by slug with the reason and done ones included (the page hides done epics by default, so the read never drops them). Sprint rows under an epic: every sprint note named by at least one readable task of that epic. A task naming a sprint with no note contributes nothing.
+18. **No-epic group.** Sprints of readable tasks that have no `epic` or name one with no note. Empty array when there are none.
+19. **Order.** Epics by `span.start`, then `span.end`, then slug; `null` spans after, by slug. Sprints by `start`, then name; no span after, by name. `sprints` (axis): every dated sprint, same order, tasks or none.
+20. **Counts.** `total` and `done` count only that epic's (or the no-epic group's) tasks in that sprint; `done` is folder `done` or `archive`. Duplicated slugs count once (`readAllTasks`).
+21. **Derived epic status.** `derived: "backlog" | "in-progress" | "done"` on `EpicEntry`, computed in `buildEpicEntries`: `done` when the note's `status` is `done`; else `in-progress` when any task naming it is in `in-progress`, `in-review`, `done` or `archive`; else `backlog`. The note's own `status` stays.
+22. **One sprint's tasks.** New read `sprint/read`, input adds `name`. Answer: `{ state: "available"; kanbanTag; sprint: name, goal, start, end, status; groups: { epic: EpicEntry | null; tasks: SprintTask[] }[] }`, or `{ state: "not-found"; name }`, `{ state: "refused"; name; detail }` (name fails `SEGMENT_PATTERN`), `KanbanNotSetUp`, `BoardUnavailable`. An unreadable sprint note is available with its reason. Groups in commitment 19's epic order, `null` (no epic) last; the page moves the clicked group first. `SprintTask = { task: BoardTask; blockers: { slug; state: "done" | "open" | "missing" }[] }`.
+23. **Task order inside a group.** `compareTasks`, unchanged: priority, then newest `updated`, then slug.
+24. **Blockers.** Every distinct `blockedBy` slug, resolved against all tasks of the board: `done` when its folder is `done` or `archive`, `open` in any other folder (unreadable notes included), `missing` when no note has it.
+25. **Epics read.** Each epic gains `tasks: BoardTask[]` (archived included; `total === tasks.length`), ordered by sprint start, then `compareTasks`, tasks in no dated sprint last. Epics in commitment 19's order, so the epics read now also reads sprint notes. `unknownEpic` stays.
+26. **Placement marks.** In the sprint read a task naming an unknown epic sits in the `null` group marked `unknown-epic`; `duplicated` stays. `unknown-sprint` stays a backlog and epics mark.
+27. **Unused and to be removed.** `shared/parseRoadmap`; `roadmap/read/buildRoadmap` (rewritten, not patched) and `roadmap/read/deriveBlocks`, with tests; the `roadmap.md` read and `no-roadmap` answer in `roadmap/read`; `readRoadmapOrder` in `epics/read` and the `order` parameter of `buildEpicEntries`; types `RoadmapEntry`, `RoadmapSection`, `ParsedRoadmap` and their re-exports in `src/types/index.ts`; `TaskMark` members `unranked` and `above-blocker`.
+28. **Budget.** Roadmap, epics and the new sprint read each stay under 500 ms for 1 000 archived notes plus a 20-task board (`AIDE_MEASURE_KANBAN=1`, fastest of three). Speed tests stop writing `roadmap.md`, write 50 sprint notes, and the sprint read gets its own. One `readAllTasks` walk per read, notes read in parallel with it, tasks through `readTaskHeads` / `parseTaskHead`.
+29. **Unchanged.** The board read (its columns, old-layout Backlog column included, stay in `compareTasks` order), `not-set-up` and `unavailable` answers, read-only and never-throw. Note bodies are never parsed for links.
+30. **One-task read.** Its found answer gains `missingRefs: string[]`: the `blockedBy` and `related` slugs with no note in any task folder of the layout, found with `findCopies` (one `lstat` per slug and folder, no note opened). `routes/getTask` picks its fields by name and must pass it on.
+31. **Backlog order.** Readable `BoardTask` gains `created?: string`, built in `buildBoardTask` with the coercion of `updated`. Each backlog list (`groups`, `unknownSprint`, `unassigned`) is ordered by `created` newest first (direction proposed), tasks without a usable `created` and unreadable notes last, ties by slug. `readBacklog` sorts after `readColumn`; `compareTasks` is untouched. No ordering field is read or written.
+32. **Archive-only tasks.** An archived task with no epic and no valid sprint appears in no planning view (accepted by the user); it stays openable by slug.
+
+## Cross-module contracts
+
+- `src/observer/routes`: `getRoadmap` and `getEpics` pass results through; a new `GET /api/projects/:project/sprint/:name` goes in `shared/routeTable`, `handleRequest/matchRoute` and a `routes/getSprint`. `sendPlanningRead` and its comment lose `no-roadmap`; the roadmap row's purpose text stops saying "ranked". `matchRoute` has no spec of its own: `src/observer` owns the route.
+- `src/observer/page` consumes the reshaped results; its planning answers must stay distinguishable (`rows` roadmap, `epics` epics, `groups` with a `sprint` key sprint, `groups` without it backlog; BoardArea tests keys today).
+- `src/observer/seedFixtures` (`FixtureBoardPlan.roadmap`, `writeBoard`, `sprintPlan`) stops writing `roadmap.md` and the link lists.
+- `MIGRATE_HINT` text stays.
+
+## Open questions
+
+Each proposal below is built on in the body or commitments but NOT confirmed by the user; show them again with the plan.
+
+- Proposed: a task naming an epic with no note sits under No epic, labelled (commitments 18, 26).
+- Proposed: a blocker naming no task counts as unfinished and is carried as missing (commitment 24).
+- Proposed: equal priority orders by newest `updated`, then slug (commitment 23).
+- Proposed: epic groups in an opened sprint follow the roadmap's order, No epic last, the clicked one moved first by the page (commitment 22).
+- Proposed: an unreadable sprint note keeps its row with the reason and no bar (commitments 15, 16); a status that is none of the three reads `Unknown status`.
+- Proposed: backlog direction, newest `created` first (commitment 31). Ordering by `created` itself is the user's.
+- Not a user rule, for the architect: Epics payload: an epic with 1 000 archived tasks sends them all every two seconds while Epics is open. Recommended: accept on loopback, measure in the speed test.

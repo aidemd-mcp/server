@@ -1,0 +1,32 @@
+---
+status: proposed
+intent: >
+  Take the roadmap note, ranking and every task link list out of the bundled
+  kanban seeds and the brain contract, so the roadmap is derived from task
+  fields and sprint notes.
+---
+
+## Commitments
+
+1. **Task note format unchanged.** Fields stay `project`, `priority`, `type`, `created`, `updated`, `sessions`, `sprint`, `epic`, `blocked-by`, `related`, `target`. No rank, order or roadmap field. `blocks` is never written.
+2. **Sprint note.** `sprints/<name>.md`: frontmatter `goal`, `start`, `end`, `status` (`planned` | `active` | `closed`); body is `# <name>` and nothing else. The name is the file name.
+3. **Epic note.** `epics/<slug>.md`: frontmatter `title`, `goal`, optional `target`, `status` (`open` | `done`); body is `# <title>` and nothing else.
+4. **Gone from the board folder.** `roadmap.md` is neither written nor read; no roadmap folder replaces it.
+5. **Rank guide removed.** `kanbanSeeds/guide/rank` is deleted with its import, its `aide-kanban-rank` block in `obsidianBrainAideTemplate/index.ts` and its header comment, the `kanban-rank` / `kanbanRank` row of `src/service/brainContract/index.ts`, and the marker in `brainContract/index.test.ts`, `parseBrainAide/index.test.ts`, `outdatedTemplateSections/index.test.ts` (drift pin) and `obsidianBrainAideTemplate/index.test.ts`. Twelve operation guides become eleven.
+6. **Hub seed (`kanbanSeeds/hub`).** Drop the Rank operation and the Roadmap section's note format; `roadmap.md` from the folder list and the tools table; "rank"/"roadmap position" from the approvals rule; the two "link to each of its tasks, for navigation only" sentences; the cleanup rules "Link to a missing task" and "Unranked task". The "One home per fact" rule ends at membership and details, with no link upkeep. A short Roadmap paragraph says it is derived: epics by earliest sprint, sprints by `start`, tasks by priority, dates from sprint notes only. The approvals rule names folder or column, sprint and epic. The header comment ("twelve per-operation guides") follows.
+7. **Guide seeds.** `create`: no roadmap position, no link-writing step, no `ROADMAP:` line or confirmation field. `planSprint`: backlog listed by `created`, newest first (direction proposed), not roadmap order; the sprint note is written before the tasks are tagged; no links. `closeSprint`: Steps 4 and 5 drop link moves and the roadmap sentence. `epic`: no roadmap section, no list moves, no blocker-order rule, no links; marking done sets `status` only. `startSprint`, `complete`, `manage`, `move`, `work`: any roadmap, rank or link wording goes. `manage` lists each backlog group by `created` the same way and reads `created`. Columns stay by priority. `planSprint` keeps naming a blocker that is not done and not in this or an earlier sprint (information, never a refusal).
+8. **Contract purposes.** `kanban-index` loses "and roadmap", `kanban-create` loses "sprint, epic and roadmap links".
+9. **Orientation section** (`obsidianBrainAideTemplate/index.ts` near line 115) drops "and roadmap notes".
+10. **Fingerprints.** The 744085a texts were never released and no brain or host config holds them, so they get NO entry in `outdatedTemplateSections` or `outdatedSeedNotes`. Only the drift pins move. The pre-sprint (released) fingerprints already recorded stay.
+11. **Task picking unchanged.** `work` still picks by priority from the board and backlog; creation order is how the backlog is listed, not how work is chosen.
+12. **No backlog ordering field and no hand reordering** (user): no guide writes a position, and no operation reorders the backlog.
+
+## Cross-module contracts
+
+- `brainContract` feeds `parseBrainAide`'s required sections, `aide_brain`'s `kind` list and `aide_upgrade`'s `brainChange` markers; removing the row removes it from all of them. No `.aide/reference` page or README section names `kanban-rank`.
+- Promises the observer's kanban reader: membership only in task fields, details only in sprint and epic notes, `sprints/` present means the sprint layout.
+- Prose the main agent edits outside this plan: `.claude/skills/kanban/SKILL.md`, `.claude/agents/kanban/kanban-maintainer.md` (rank write, `unranked` finding, link upkeep, roadmap position; its backlog groups sort by `created`, columns as today), `.claude/commands/aide/upgrade.md`, and `CHANGELOG.md` `[Unreleased]`: the Added bullets (ranked roadmap, five guides become four, page views), the Changed bullet, the brain-config entry's `Detect` (drop `kanban-rank`) and the board-migration entry's `Migrate` (no `roadmap.md`; the sprint note no longer links its tasks and is still written last, since it creates `sprints/`). No migration from `roadmap.md`.
+
+## Open questions
+
+- Backlog direction: newest first. The user ruled `created`; the direction is proposed, not confirmed. Show again with the plan.
