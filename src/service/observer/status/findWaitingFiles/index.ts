@@ -24,9 +24,9 @@ function resolvesWaiting({ waiting, resolved }: { waiting: ObserverEvent; resolv
 	return Date.parse(resolved.ts) > Date.parse(waiting.ts);
 }
 
-/** True when the tree entry still awaits the user: a proposed plan/todo/brief, or any intent spec that exists. */
+/** True when the tree entry still awaits the user: a proposed spec, plan, todo or brief. */
 function stillAwaitsApproval(entry: TreeFileEntry): boolean {
-	if (entry.kind === "intent") return true;
+	if (entry.kind === "intent") return entry.approval === "proposed";
 	if (entry.kind === "plan" || entry.kind === "todo" || entry.kind === "brief") {
 		return entry.read.state === "present" && entry.read.status === "proposed";
 	}

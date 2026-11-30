@@ -53,6 +53,17 @@ describe("parseLines", () => {
 		expect(result.skippedLines).toBe(2);
 	});
 
+	it("skips only a kind it does not know, keeping a folder_moved and a prompt in the same log", () => {
+		const moved = makeEvent({ v: 2, seq: 1, kind: "folder_moved", from: "src/a", to: "src/b", version: undefined });
+		const invented = { ...makeEvent({ v: 2, seq: 2 }), kind: "invented_kind" };
+		const prompt = makeEvent({ v: 2, seq: 3, kind: "prompt", text: "hello", version: undefined });
+
+		const result = parseLines({ content: toLines([moved, invented, prompt]), sessionId: SESSION_ID });
+
+		expect(result.events).toEqual([moved, prompt]);
+		expect(result.skippedLines).toBe(1);
+	});
+
 	it("ignores blank lines and a trailing newline without counting them", () => {
 		const events = [makeEvent({ seq: 1 }), makeEvent({ seq: 2 })];
 		const content = `\n${JSON.stringify(events[0])}\n   \n\t\n${JSON.stringify(events[1])}\n\n`;

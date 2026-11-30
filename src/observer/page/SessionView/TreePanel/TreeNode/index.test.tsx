@@ -81,6 +81,32 @@ describe("TreeNode", () => {
 		expect(html).not.toContain("n-desc");
 	});
 
+	it("draws Proposed right after the alignment badge, inside the same main button", () => {
+		const html = render({ alignment: "unreviewed", approval: "proposed" });
+		expect(html).toContain(
+			'<span class="av-badge warn"><span class="ic i-gate" aria-hidden="true"></span>Proposed</span>',
+		);
+		expect(stripMarkup(html)).toContain("src/tools/scoreUnreviewedProposed");
+		expect(html.indexOf("Unreviewed")).toBeLessThan(html.indexOf("Proposed"));
+		expect(html.indexOf("Proposed")).toBeLessThan(html.indexOf("n-desc"));
+	});
+
+	it("words an unreadable approval", () => {
+		expect(render({ approval: "unreadable" })).toContain(
+			'<span class="av-badge danger"><span class="ic i-fail" aria-hidden="true"></span>Approval unreadable</span>',
+		);
+	});
+
+	it.each([[null], [undefined]])("draws no approval badge for %s", (approval) => {
+		expect(render({ approval })).not.toContain("Proposed");
+		expect(render({ approval })).not.toContain("Approval unreadable");
+	});
+
+	it("holds no new button for a proposed spec: a module with only that spec is drawn like any other", () => {
+		const buttons = (html: string) => html.match(/<button/g)?.length ?? 0;
+		expect(buttons(render({ approval: "proposed", chips: [] }))).toBe(buttons(render({ chips: [] })));
+	});
+
 	it("lists the file chips under the node, each named by its file", () => {
 		const html = render({
 			chips: [

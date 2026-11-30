@@ -112,6 +112,38 @@ describe("buildStatus", () => {
 		expect(status.problems).toEqual([]);
 	});
 
+	describe("a gate on a proposed spec", () => {
+		const gate = (file: string) => makeEvent("gate_waiting", { gate: "spec approval", file }, { seq: 1 });
+		const PROPOSED_SPEC = "---\nalignment: aligned\napproval: proposed\nintent: x\n---\n";
+		const APPROVED_SPEC = "---\nalignment: aligned\napproval: approved\nintent: x\n---\n";
+
+		it.each([
+			["a module spec", "src/a/.aide"],
+			["the root spec", ".aide/intent.aide"],
+		])("is surfaced for %s while proposed and clears with no event once it records approved", async (_label, file) => {
+			await writeAide(file, PROPOSED_SPEC);
+			const events = [gate(file)];
+
+			const proposed = await run({ events });
+			expect(proposed.surfaced).toMatchObject({ file, kind: "intent" });
+			expect(proposed.waiting).toHaveLength(1);
+
+			await writeAide(file, APPROVED_SPEC);
+			const approved = await run({ events });
+			expect(approved.surfaced).toBeNull();
+			expect(approved.waiting).toEqual([]);
+		});
+
+		it("surfaces nothing when it names a moved folder's old spec path", async () => {
+			await writeAide("src/new/.aide", PROPOSED_SPEC);
+
+			const status = await run({ events: [gate("src/old/.aide")] });
+
+			expect(status.surfaced).toBeNull();
+			expect(status.waiting).toEqual([]);
+		});
+	});
+
 	it("drops a Build entry when the plan file is proposed, while history keeps the event", async () => {
 		await writeFullProject("proposed");
 		const events = [makeEvent("phase_started", { phase: "build", agent: "aide-implementor", module: "src/a" })];

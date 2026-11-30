@@ -21,6 +21,12 @@ import { SESSION_ID_PATTERN } from "@/util/runtimePaths/shared/isSessionId/index
  * `pipeline` is valid, a v2 one is not, and the three new kinds exist only in
  * v2. New events are always stamped with `SCHEMA_VERSION`.
  *
+ * A new kind does not bump the version: an older reader skips a kind it does
+ * not know on its own, and every other line must stay readable to it. Only a
+ * changed shape of an existing kind bumps `SCHEMA_VERSION`. `folder_moved` is
+ * such a kind, and it is stored only: a finished move records it through
+ * `movedInputSchema`, and `inputSchema` never accepts it.
+ *
  * The field length limits (`LABEL_MAX`, `PATH_MAX`, `TEXT_MAX`, `PROMPT_MAX`)
  * live in `../limits`, which imports no zod, so the contracts the hook reaches
  * can use them without loading this file.
@@ -146,6 +152,12 @@ const error = {
 	module: label.optional(),
 };
 
+const folderMoved = {
+	kind: z.literal("folder_moved"),
+	from: path,
+	to: path,
+};
+
 /**
  * The stored form of a kind that gained `pipeline` in v2: the field is
  * optional in the object so a v1 line still parses, and the refinement on
@@ -170,6 +182,7 @@ const V2_ONLY_KINDS: ReadonlySet<string> = new Set([
 	"pipeline_started",
 	"pipeline_finished",
 	"phase_skipped",
+	"folder_moved",
 ]);
 
 /** Server-stamped fields the agent never supplies (brief commitment #15). */
@@ -202,6 +215,13 @@ export const inputSchema = z.discriminatedUnion("kind", [
 ]);
 
 /**
+ * What a finished move records: `folder_moved` with project-relative POSIX
+ * folders. Only the move operation builds one; an agent's report of it is
+ * refused before it reaches this schema.
+ */
+export const movedInputSchema = z.object(folderMoved).strict();
+
+/**
  * A stored or posted event: the envelope plus the same per-kind shapes. The
  * two refinements carry the version rules: a v2 event of the six pipeline
  * kinds must name its pipeline, and a v1 event cannot be one of the three
@@ -225,6 +245,7 @@ export const schema = z
 		z.object({ ...envelope, ...commit }).strict(),
 		z.object({ ...envelope, ...release }).strict(),
 		z.object({ ...envelope, ...error }).strict(),
+		z.object({ ...envelope, ...folderMoved }).strict(),
 	])
 	.refine(
 		(event) =>
@@ -241,6 +262,9 @@ export const schema = z
 
 /** What the agent sends to record one event. */
 export type ObserverEventInput = z.infer<typeof inputSchema>;
+
+/** What a finished move records, before the server stamps it. */
+export type MovedEventInput = z.infer<typeof movedInputSchema>;
 
 /** One stored event: the server-stamped envelope plus the kind's fields. */
 export type ObserverEvent = z.infer<typeof schema>;

@@ -11,6 +11,10 @@ import cleanup, { CleanupInput } from "@/tools/cleanup/index.js";
 import formatReport from "@/tools/cleanup/formatReport/index.js";
 import frontmatter, { FrontmatterInput } from "@/tools/frontmatter/index.js";
 import formatFrontmatterResult from "@/tools/frontmatter/formatResult/index.js";
+import move, { MoveInput } from "@/tools/move/index.js";
+import formatMoveResult from "@/tools/move/formatResult/index.js";
+import discard, { DiscardInput } from "@/tools/discard/index.js";
+import formatDiscardResult from "@/tools/discard/formatResult/index.js";
 import validate, { ValidateInput } from "@/tools/validate/index.js";
 import init, { InitInput } from "@/service/install/index.js";
 import applySteps from "@/service/install/applySteps/index.js";
@@ -68,7 +72,7 @@ export default async function startServer(): Promise<void> {
 			{
 				name: "aide_discover",
 				description:
-					"Scan for .aide spec files in this project. Returns a tree map of where specs live, following progressive disclosure.\n\nWithout a path: returns a lightweight project-wide map — file locations, type tags and each spec's one-line description; a plan or todo tag carries its status, e.g. [plan: approved]. Only the head of each file is read. Use this once to understand the project's spec architecture.\n\nWith a path: the response opens with the ancestor chain — the cascading intent lineage from project root down to the target directory, with each ancestor showing its description and alignment status (aligned/misaligned when set). The ancestor chain gives you the full inherited context before you read a single spec body. After the ancestor chain comes the detailed subtree of the target directory — summaries extracted from file content and anomaly warnings. Use this to drill into the area you're working on.\n\n.aide files are progressive disclosure specs that live next to orchestrator code — they contain intent (strategy, implementation contracts, anti-patterns), research (sources, data, patterns), or QA checklists (todo). Read .aide files BEFORE reading code — they are the context layer between folder structure and implementation details.\n\nFile types (.aide, intent.aide, research.aide, plan.aide, todo.aide):\n- .aide — Intent spec (default). Strategy, contracts, anti-patterns.\n- intent.aide — Same as .aide, used only when research.aide exists in the same folder.\n- research.aide — Raw research. Sources, data points, pattern synthesis.\n- plan.aide -- Architect's implementation plan. Checkboxed steps for the implementor.\n- todo.aide — QA re-alignment document. Captures where implementation drifted from intent.\n\nNever have both .aide and intent.aide in the same folder.",
+					"Scan for .aide spec files in this project. Returns a tree map of where specs live, following progressive disclosure.\n\nWithout a path: returns a lightweight project-wide map — file locations, type tags and each spec's one-line description; a plan or todo tag carries its status, e.g. [plan: approved]. An intent spec whose approval is proposed is tagged [intent: proposed]. Only the head of each file is read. Use this once to understand the project's spec architecture.\n\nWith a path: the response opens with the ancestor chain — the cascading intent lineage from project root down to the target directory, with each ancestor showing its description and alignment status (aligned/misaligned when set); a proposed ancestor is marked [proposed]. The ancestor chain gives you the full inherited context before you read a single spec body. After the ancestor chain comes the detailed subtree of the target directory — summaries extracted from file content and anomaly warnings. Use this to drill into the area you're working on.\n\n.aide files are progressive disclosure specs that live next to orchestrator code — they contain intent (strategy, implementation contracts, anti-patterns), research (sources, data, patterns), or QA checklists (todo). Read .aide files BEFORE reading code — they are the context layer between folder structure and implementation details.\n\nFile types (.aide, intent.aide, research.aide, plan.aide, todo.aide):\n- .aide — Intent spec (default). Strategy, contracts, anti-patterns.\n- intent.aide — Same as .aide, used only when research.aide exists in the same folder.\n- research.aide — Raw research. Sources, data points, pattern synthesis.\n- plan.aide -- Architect's implementation plan. Checkboxed steps for the implementor.\n- todo.aide — QA re-alignment document. Captures where implementation drifted from intent.\n\nNever have both .aide and intent.aide in the same folder.",
 				inputSchema: {
 					type: "object" as const,
 					properties: {
@@ -98,7 +102,7 @@ export default async function startServer(): Promise<void> {
 			{
 				name: "aide_scaffold",
 				description:
-					"Create a new AIDE working file from its blank template, under its canonical name. It never overwrites: a request for a file that already exists, filled or empty, is a no-op reported as a skip line — remove a file first with aide_cleanup to replace it. New files start with their starting value: an intent spec alignment: unreviewed, a plan or todo list status: proposed. Handles the naming rules, so never pick a name yourself: in a module folder, intent specs are .aide by default, but become intent.aide when research.aide exists in the same folder. Creating a research.aide auto-renames any existing .aide to intent.aide. The project root intent spec always lands at .aide/intent.aide: pass directory \".aide\" or \".\" (both mean the project's .aide folder for intent, research and both). A bare .aide/.aide left by an older project, with no intent.aide beside it, is renamed to .aide/intent.aide with its content kept; if .aide/intent.aide exists, nothing changes. Folders are never treated as spec files. A plan needs an intent spec beside it: scaffolding a plan in a folder with no intent spec (.aide or intent.aide; a research.aide alone does not count) is refused and creates nothing — write the folder's intent spec first. For a root-level plan, pass directory \".aide\".\n\nTypes:\n- intent — Strategy, contracts, anti-patterns\n- research — Sources, data, patterns (triggers rename of existing .aide)\n- both — Creates research.aide + intent.aide pair\n- todo — QA re-alignment document for QA agents\n- plan — Architect's implementation plan; refused unless the folder already holds an intent spec\n- session — The project's session record, always at .aide/session.aide whatever directory you pass: the empty placeholder with every section heading. Its single source; never write the placeholder by hand.",
+					"Create a new AIDE working file from its blank template, under its canonical name. It never overwrites: a request for a file that already exists, filled or empty, is a no-op reported as a skip line — remove a file first with aide_cleanup to replace it. New files start with their starting value: an intent spec alignment: unreviewed and approval: proposed, a plan or todo list status: proposed. Proposed specs are how a planned structure is put on disk for the user to look at before approving it. Handles the naming rules, so never pick a name yourself: in a module folder, intent specs are .aide by default, but become intent.aide when research.aide exists in the same folder. Creating a research.aide auto-renames any existing .aide to intent.aide. The project root intent spec always lands at .aide/intent.aide: pass directory \".aide\" or \".\" (both mean the project's .aide folder for intent, research and both). A bare .aide/.aide left by an older project, with no intent.aide beside it, is renamed to .aide/intent.aide with its content kept; if .aide/intent.aide exists, nothing changes. Folders are never treated as spec files. A plan needs an approved intent spec beside it: scaffolding a plan is refused, as an error, and creates nothing unless the folder holds an intent spec (.aide or intent.aide; a research.aide alone does not count) that is approved. A spec recording no approval counts as approved; a proposed or unreadable one is refused — write the folder's intent spec first and have the user approve it. For a root-level plan, pass directory \".aide\".\n\nTypes:\n- intent — Strategy, contracts, anti-patterns\n- research — Sources, data, patterns (triggers rename of existing .aide)\n- both — Creates research.aide + intent.aide pair\n- todo — QA re-alignment document for QA agents\n- plan — Architect's implementation plan; refused, as an error, unless the folder already holds an intent spec that is approved (recording none counts as approved; proposed or unreadable is refused)\n- session — The project's session record, always at .aide/session.aide whatever directory you pass: the empty placeholder with every section heading. Its single source; never write the placeholder by hand.",
 				inputSchema: {
 					type: "object" as const,
 					properties: {
@@ -135,9 +139,53 @@ export default async function startServer(): Promise<void> {
 				},
 			},
 			{
+				name: "aide_move",
+				description:
+					"Move or rename a planned module folder: a folder that holds nothing but intent specs, its child folders included, whether they are proposed, approved or record no approval. Use it when the user wants a planned structure arranged differently. It never moves a built module or work begun on one.\n\nTwo calls. Without confirm it only previews: every file, every value it would reset, every scope it would rewrite, the scopes it leaves alone and the session record lines that name the old path. Nothing changes. Show the preview to the user; once they approve, call again with the same from and to and the confirm code the preview gave. The second call rechecks everything and refuses if the folder changed since the preview.\n\nAfter a move every spec in the folder that was approved or recorded no approval is proposed, and every spec's alignment is unreviewed, because they were approved and judged in another place; the user approves them again. Scopes equal to or under the old path name the new one. The session record is never edited; correct the listed lines yourself. A move never approves anything.\n\nThe whole call is refused, as an error naming what stopped it and with nothing moved, when the folder or any folder at any depth beneath it holds anything but intent specs (a plan, brief, todo or research file at any status, Markdown, code, a hidden file or folder, a build or dependency folder, a link, or anything that cannot be read), when a spec's approval cannot be read or a spec's values cannot be corrected, when the folder has no intent spec of its own, or when it is the project root or .aide. It is also refused when the destination exists, lies inside the folder, outside the project or in a hidden or build folder, or has no intent spec above it. To clear a plan, brief or todo list first, set it to abandoned with aide_frontmatter unless it is already completed or abandoned, then call aide_cleanup. A failed move leaves the project as it was, and names anything it could not put back. The observer is told of a finished move by this tool, when the session has reported its start; never report one yourself.",
+				inputSchema: {
+					type: "object" as const,
+					properties: {
+						from: {
+							type: "string",
+							description: "The module folder to move, relative to the project root",
+						},
+						to: {
+							type: "string",
+							description: "Where it goes, its new name included, relative to the project root",
+						},
+						confirm: {
+							type: "string",
+							description:
+								"The confirm code a preview returned. Omit it to preview; pass it only after the user approved that preview",
+						},
+					},
+					required: ["from", "to"],
+				},
+			},
+			{
+				name: "aide_discard",
+				description:
+					"Remove a planned module folder the user turned down: a folder that holds nothing but proposed intent specs, its child folders included. It cancels a planned module, never work begun on one. To remove a module's closed plan, brief and todo files use aide_cleanup, which never removes a spec.\n\nTwo calls. Without confirm it lists every intent spec it would remove and removes nothing. Show the list to the user; once they approve, call again with the same path and the confirm code the listing gave. It removes exactly what was listed and refuses if anything in the folder changed since.\n\nThe whole call is refused, as an error naming what stopped it and with nothing removed, when the folder or any child folder holds anything but intent specs (a plan, brief, todo or research file at any status, Markdown, code, a hidden file or folder, a link, or anything that cannot be read), when any spec in it is approved, records no approval or has one that cannot be read, when the folder has no intent spec of its own, or when it is the project root or .aide. To clear a plan, brief or todo list first, set it to abandoned with aide_frontmatter unless it is already completed or abandoned, then call aide_cleanup. It never changes a value to make a removal possible. Removal cannot be undone by this tool.",
+				inputSchema: {
+					type: "object" as const,
+					properties: {
+						path: {
+							type: "string",
+							description: "The proposed module folder to remove, relative to the project root",
+						},
+						confirm: {
+							type: "string",
+							description:
+								"The confirm code a listing returned. Omit it to list; pass it only after the user approved that listing",
+						},
+					},
+					required: ["path"],
+				},
+			},
+			{
 				name: "aide_frontmatter",
 				description:
-					"Read or change one governed frontmatter value of an AIDE file, leaving every other byte untouched. Intent specs carry alignment (unreviewed, aligned, misaligned). plan.aide, brief.aide and todo.aide carry one status lifecycle: proposed, approved, completed, abandoned. Only allowed moves are accepted, completed is refused while any item is unchecked or, for a brief, until its plan is completed, and a refusal names the allowed next values. Call with path alone to read a file's governed value without changing it. The session record, research specs and brain.aide carry no governed values. The tool never chooses a value; the caller decides.",
+					"Read or change one governed frontmatter value of an AIDE file, leaving every other byte untouched. Intent specs carry two values: alignment (unreviewed, aligned, misaligned) and approval (proposed, approved). A spec that records no approval reads as approved. Approval moves either way: approved is refused on a spec while any spec above it is not approved, and on a plan or brief while its own folder's spec is not approved; returning a spec to proposed changes nothing else. Set approval to approved only on the user's yes. plan.aide, brief.aide and todo.aide carry one status lifecycle: proposed, approved, completed, abandoned. Only allowed moves are accepted, completed is refused while any item is unchecked or, for a brief, until its plan is completed, and a refusal names the allowed next values. Call with path alone to read a file's governed values without changing them; reading an intent spec returns both its alignment and its approval. The session record, research specs and brain.aide carry no governed values. The tool never chooses a value; the caller decides.",
 				inputSchema: {
 					type: "object" as const,
 					properties: {
@@ -147,7 +195,7 @@ export default async function startServer(): Promise<void> {
 						},
 						field: {
 							type: "string",
-							description: "Governed field to change: alignment (intent specs) or status (plans, todo lists, briefs). Omit with value to read.",
+							description: "Governed field to change: alignment or approval (intent specs), or status (plans, todo lists, briefs). Omit with value to read.",
 						},
 						value: {
 							type: "string",
@@ -160,7 +208,7 @@ export default async function startServer(): Promise<void> {
 			{
 				name: "aide_validate",
 				description:
-					"Health check for .aide spec files in the project. Detects orphaned specs (a spec whose folder, subfolders included, holds no code — only AIDE files, Markdown and dot-files; the project root intent spec in .aide/ is never orphaned, and a plan's presence never decides it), plans with no intent spec beside them (plan-without-spec — write the folder's spec, never delete the plan), missing specs (orchestrators with 3+ helper imports but no .aide), naming conflicts (.aide + intent.aide in same folder), broken links, orphaned research (research.aide without intent spec), missing descriptions (specs with no description field in frontmatter), files whose frontmatter cannot be parsed, and intent specs whose alignment is missing (missing-alignment) or not one of unreviewed, aligned, misaligned (invalid-alignment).",
+					"Health check for .aide spec files in the project. A proposed spec with no code is healthy: it is a planned module. An approved spec whose folder holds no code yet is reported as approved-without-code (approved with no code yet, not stray). Detects orphaned specs (orphaned-spec: a spec whose approval cannot be read and whose folder, subfolders included, holds no code — only AIDE files, Markdown and dot-files; the project root intent spec in .aide/ is never reported as either, and a plan's presence never decides it), plans with no intent spec beside them (plan-without-spec — write the folder's spec, never delete the plan), missing specs (orchestrators with 3+ helper imports but no .aide), naming conflicts (.aide + intent.aide in same folder), broken links, orphaned research (research.aide without intent spec), missing descriptions (specs with no description field in frontmatter), files whose frontmatter cannot be parsed, and intent specs whose alignment is missing (missing-alignment) or not one of unreviewed, aligned, misaligned (invalid-alignment), and intent specs whose approval is missing (missing-approval) or not one of proposed, approved (invalid-approval).",
 				inputSchema: {
 					type: "object" as const,
 					properties: {
@@ -306,7 +354,7 @@ export default async function startServer(): Promise<void> {
 			{
 				name: "aide_observer_event",
 				description:
-					"Report one action of this session to the observer. Each report is written first to this session's own log outside the project, then shown live if an observer is running. Never retry a report and never wait on one. The server stamps time, session and order; send only `kind` and that kind's fields. Kinds: `session_started` (first, once per session, called on its own: projectRoot, kanbanTag; the observer finds the board from the `kanban` field of the project's brain config, so a brainPath is optional and informational only) · `prompt` (text: the user's message, in full) · `task` (slug, action picked|moved, title?, column?; `picked` when the session takes up a task, also one already In Progress that nothing moves) · `pipeline_started` (pipeline, phase: the phase it starts or resumes at) · `pipeline_finished` (pipeline, result completed|abandoned) · `phase_skipped` (pipeline, phase, reason; report every skip) · `phase_started` (pipeline, phase, agent, module) · `phase_finished` (pipeline, phase, agent, module, result?, summary?) · `gate_waiting` (pipeline, gate, file: the path of the file awaiting the user's approval) · `gate_resolved` (pipeline, gate, file, resolution?) · `plan_step_checked` (pipeline, module, step, total?) · `qa_verdict` (pipeline, module, verdict passed|issues, open?) · `file_written` (path, action created|updated) · `commit` (sha, message?) · `release` (version) · `error` (message, agent?, module?). A pipeline is one feature flow, named by its kanban task's slug, else a short name kept for the whole flow; hand work outside a pipeline names none. Phase is one of spec, research, synthesize, structure, plan, build, qa, fix, align, refactor, cleanup. The reply is one line ending with `[observer-session <id>]`, this session's id: `recorded`, `recorded; observer not running` (call aide_observer_start once; if that restart answers BLOCKED, stop and tell the user), or why it was not recorded. When this conversation had ended (closed, archived or ended, then resumed), the reply adds `; previously ended: run aide_observer_start before anything else` before the session tag: the report is still recorded, and the agent calls aide_observer_start next and acts on its REOPENED, HALT or STOPPED reply.",
+					"Report one action of this session to the observer. Each report is written first to this session's own log outside the project, then shown live if an observer is running. Never retry a report and never wait on one. A folder's move is recorded by aide_move itself; never report one. The server stamps time, session and order; send only `kind` and that kind's fields. Kinds: `session_started` (first, once per session, called on its own: projectRoot, kanbanTag; the observer finds the board from the `kanban` field of the project's brain config, so a brainPath is optional and informational only) · `prompt` (text: the user's message, in full) · `task` (slug, action picked|moved, title?, column?; `picked` when the session takes up a task, also one already In Progress that nothing moves) · `pipeline_started` (pipeline, phase: the phase it starts or resumes at) · `pipeline_finished` (pipeline, result completed|abandoned) · `phase_skipped` (pipeline, phase, reason; report every skip) · `phase_started` (pipeline, phase, agent, module) · `phase_finished` (pipeline, phase, agent, module, result?, summary?) · `gate_waiting` (pipeline, gate, file: the path of the file awaiting the user's approval) · `gate_resolved` (pipeline, gate, file, resolution?) · `plan_step_checked` (pipeline, module, step, total?) · `qa_verdict` (pipeline, module, verdict passed|issues, open?) · `file_written` (path, action created|updated) · `commit` (sha, message?) · `release` (version) · `error` (message, agent?, module?). A pipeline is one feature flow, named by its kanban task's slug, else a short name kept for the whole flow; hand work outside a pipeline names none. Phase is one of spec, research, synthesize, structure, plan, build, qa, fix, align, refactor, cleanup. The reply is one line ending with `[observer-session <id>]`, this session's id: `recorded`, `recorded; observer not running` (call aide_observer_start once; if that restart answers BLOCKED, stop and tell the user), or why it was not recorded. When this conversation had ended (closed, archived or ended, then resumed), the reply adds `; previously ended: run aide_observer_start before anything else` before the session tag: the report is still recorded, and the agent calls aide_observer_start next and acts on its REOPENED, HALT or STOPPED reply.",
 				inputSchema: {
 					type: "object" as const,
 					properties: { kind: { type: "string", enum: observerEventKinds } },
@@ -351,12 +399,24 @@ export default async function startServer(): Promise<void> {
 			case "aide_scaffold": {
 				const parsed = ScaffoldInput.parse(args);
 				const result = await scaffold(root, parsed.directory, parsed.type);
-				return { content: [{ type: "text", text: result }] };
+				return { content: [{ type: "text", text: result.text }], isError: result.isError };
 			}
 			case "aide_cleanup": {
 				const parsed = CleanupInput.parse(args);
 				const result = await cleanup(root, parsed);
 				const { text, isError } = formatReport(result);
+				return { content: [{ type: "text", text }], isError };
+			}
+			case "aide_move": {
+				const parsed = MoveInput.parse(args);
+				const result = await move(root, parsed);
+				const { text, isError } = formatMoveResult(result);
+				return { content: [{ type: "text", text }], isError };
+			}
+			case "aide_discard": {
+				const parsed = DiscardInput.parse(args);
+				const result = await discard(root, parsed);
+				const { text, isError } = formatDiscardResult(result);
 				return { content: [{ type: "text", text }], isError };
 			}
 			case "aide_frontmatter": {

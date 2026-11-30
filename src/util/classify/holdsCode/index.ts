@@ -9,6 +9,9 @@ const SKIPPED: readonly string[] = SKIP_DIRS;
  * True when `dir`, or any folder below it, holds a code file: any file but AIDE files,
  * Markdown and dot-files. Folders in SKIP_DIRS and dot-folders are not walked, symbolic
  * links are not followed, and an unreadable folder counts as holding no code.
+ *
+ * The answer only informs warnings. Those skips make it a hint, never a guard: do not use it to
+ * decide whether anything may be moved or removed.
  */
 export default async function holdsCode(dir: string): Promise<boolean> {
 	let entries;

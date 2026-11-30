@@ -1,7 +1,9 @@
 import type { DrawerBlockModel, DrawerContext, DrawerModel, DrawerSection, ModuleFileKind, ModuleFiles, TreeAlignment } from "@/observer/page/types/index.js";
 import findModuleRow from "@/observer/page/SessionView/Drawer/findModuleRow/index.js";
 import baseName from "@/util/baseName/index.js";
+import joinMeta from "@/observer/page/shared/joinMeta/index.js";
 import describeModule from "./describeModule/index.js";
+import wordApproval from "./wordApproval/index.js";
 import buildFileBlocks from "../buildFileBlocks/index.js";
 
 /** The module files in the order their accordion rows follow one another. */
@@ -9,7 +11,7 @@ const FILE_ORDER: ModuleFileKind[] = ["spec", "session", "brief", "plan", "todo"
 
 /**
  * A module's drawer: one accordion row per AIDE file the module has, labelled by its file name
- * (`.aide`, `brief.aide`, `plan.aide`, `todo.aide`, `research.aide`) with its status, holding the
+ * (`.aide`, `brief.aide`, `plan.aide`, `todo.aide`, `research.aide`) with its status (a spec's leads with its approval), holding the
  * whole file: every frontmatter field and every `##` section (see `buildFileBlocks`), so nothing in
  * a spec is hidden. `firstKind` is the file the user opened (a
  * chip, a waiting file); it is the row open first, else the spec. The title is the module; the meta
@@ -44,7 +46,7 @@ export default function buildModuleDrawer({
 		session: folder === "." ? ".aide/session.aide" : null,
 	};
 	const statusOf: Record<ModuleFileKind, string | null> = {
-		spec: row?.alignment ?? null,
+		spec: joinMeta([wordApproval({ approval: row?.approval }), row?.alignment]),
 		brief: null,
 		plan: row?.plan ? `${row.plan.status === "unset" ? "no status" : row.plan.status} · ${row.plan.done}/${row.plan.total}` : null,
 		todo: row?.todo ? `${row.todo.open} open of ${row.todo.total}` : null,

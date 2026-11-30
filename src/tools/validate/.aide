@@ -18,12 +18,13 @@ outcomes:
     - Findings separate the confidence class the agent acts on. Facts about the file system are surfaced as errors the agent can fix mechanically; inferred signals are surfaced as warnings the agent investigates before acting on.
     - Findings are reported as readable lines naming the issue class and offending path, not as a structured envelope the agent has to parse. A clean run returns a single explicit success line and nothing else.
     - Relative links inside spec bodies resolve against the spec's own directory. A link that does not resolve is a finding; wikilinks and external URLs are out of scope for this local, offline check.
-    - A plan with no intent spec beside it is surfaced as drift. No plan may exist without the intent it builds toward.
-    - A spec is reported as orphaned only when its folder holds no code for it to govern. Whether a plan is present never decides it, since plans are removed once QA passes.
+    - A plan with no intent spec beside it is surfaced as drift, since no plan may exist without the intent it builds toward. An intent spec recording no approval or an invalid one is flagged too, while a proposed spec is healthy.
+    - A spec is reported as orphaned only when it is not proposed and its folder holds no code for it to govern, and an approved one is reported as approved with no code yet, never as stray. Whether a plan is present never decides it, since plans are removed once QA passes.
   undesired:
     - One unreadable file aborts the whole scan. A single corrupt spec must not blind the agent to every other finding in the project.
     - Heuristic findings labeled with the same confidence as deterministic ones, so the agent acts on inferred signals with certainty they do not warrant.
     - A scoped run that emits findings outside the scope the caller passed. The whole point of scoping is keeping output focused on the module under review.
     - A clean project treated as a failure condition — empty output, an error, or a warning about nothing-to-validate. Silence on a clean project is the goal state, not a bug.
     - A legitimate spec on a planned module with no orchestrator — a shared types folder, a shared-helpers folder, a single-file module — reported as orphaned. That finding steers agents to delete intent the methodology requires.
+    - A proposed spec reported as a problem because no code exists yet, or an approved spec awaiting its build called stray. Equally, a missing or invalid approval passed over in silence.
 ---

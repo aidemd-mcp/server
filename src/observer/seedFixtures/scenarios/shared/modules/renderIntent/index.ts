@@ -13,7 +13,7 @@ function quote(value: string): string {
 }
 
 /**
- * Renders a module's intent spec: frontmatter with scope, alignment, description, intent and its
+ * Renders a module's intent spec: frontmatter with scope, alignment, the approval line when the module has one, description, intent and its
  * outcomes (the handoff's own spec for `src/tools/score`, a generic one for the rest), then the
  * body sections the handoff shows for that module.
  */
@@ -27,6 +27,7 @@ export default function renderIntent({ module }: { module: FixtureModule }): str
 		"---",
 		`scope: ${quote(module.path === "" ? "." : module.path)}`,
 		`alignment: ${module.alignment}`,
+		...(module.approval === undefined ? [] : [`approval: ${module.approval === "unset-value" ? "maybe" : module.approval}`]),
 		`description: ${quote(module.desc)}`,
 		`intent: ${quote(intent)}`,
 		"outcomes:",

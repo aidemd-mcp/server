@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import type { ModuleNode, TreeFileEntry } from "@/types/index.js";
+import type { ModuleNode, SpecApproval, TreeFileEntry } from "@/types/index.js";
 import buildModules from "./index.js";
 
 const progress = { done: 0, total: 0, open: 0 };
 
-function intent({ folder, file, alignment }: { folder: string; file: string; alignment: "aligned" | "unset" }): TreeFileEntry {
-	return { kind: "intent", file, folder, read: { state: "present", alignment, description: `about ${folder}`, progress } };
+function intent({
+	folder,
+	file,
+	alignment,
+	approval = "approved",
+}: {
+	folder: string;
+	file: string;
+	alignment: "aligned" | "unset";
+	approval?: SpecApproval;
+}): TreeFileEntry {
+	return { kind: "intent", file, folder, approval, read: { state: "present", alignment, description: `about ${folder}`, progress } };
 }
 
 function work({
@@ -72,6 +82,7 @@ describe("buildModules", () => {
 			label: "src/x",
 			description: "about src/x",
 			alignment: "aligned",
+			approval: "approved",
 			intentFile: "src/x/.aide",
 			brief: "src/x/brief.aide",
 			plan: { file: "src/x/plan.aide", status: "approved", done: 3, total: 9 },
@@ -86,6 +97,54 @@ describe("buildModules", () => {
 			tree: [node({ folder: "src/a", files: [intent({ folder: "src/a", file: "src/a/.aide", alignment: "unset" })] })],
 		});
 		expect(row?.alignment).toBeNull();
+	});
+
+	it.each(["proposed", "approved", "unreadable"] as const)("carries a %s intent spec's approval", (approval) => {
+		const [row] = buildModules({
+			tree: [node({ folder: "src/a", files: [intent({ folder: "src/a", file: "src/a/.aide", alignment: "aligned", approval })] })],
+		});
+		expect(row?.approval).toBe(approval);
+	});
+
+	it("carries an unreadable approval from a malformed intent spec", () => {
+		const [row] = buildModules({
+			tree: [
+				node({
+					folder: "src/a",
+					files: [{ kind: "intent", file: "src/a/.aide", folder: "src/a", approval: "unreadable", read: { state: "malformed", error: "bad yaml" } }],
+				}),
+			],
+		});
+		expect(row?.approval).toBe("unreadable");
+		expect(row?.malformed).toEqual(["src/a/.aide"]);
+	});
+
+	it("leaves approval absent on a module with no intent spec", () => {
+		const [row] = buildModules({
+			tree: [
+				node({
+					folder: "src/b",
+					files: [{ kind: "plan", file: "src/b/plan.aide", folder: "src/b", read: { state: "malformed", error: "bad yaml" } }],
+				}),
+			],
+		});
+		expect(row).toBeDefined();
+		expect(row?.approval).toBeUndefined();
+	});
+
+	it("takes the approval of the first intent file", () => {
+		const [row] = buildModules({
+			tree: [
+				node({
+					folder: "src/a",
+					files: [
+						intent({ folder: "src/a", file: "src/a/.aide", alignment: "aligned", approval: "proposed" }),
+						intent({ folder: "src/a", file: "src/a/other.aide", alignment: "aligned", approval: "approved" }),
+					],
+				}),
+			],
+		});
+		expect(row?.approval).toBe("proposed");
 	});
 
 	it("lists a malformed plan and gives plan null", () => {

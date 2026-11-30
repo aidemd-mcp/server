@@ -66,6 +66,41 @@ describe("TreePanel", () => {
 		expect(html).not.toContain("src/a");
 	});
 
+	it("starts open down to the proposed specs, drawing each with its badge and leaving the sibling closed", () => {
+		const modules = [
+			makeModule("."),
+			makeModule("src"),
+			makeModule("src/a"),
+			makeModule("src/a/deep", { approval: "proposed" }),
+			makeModule("src/b"),
+			makeModule("src/b/hidden"),
+			makeModule("lib", { approval: "proposed" }),
+		];
+		const html = render(modules);
+		expect(html).toContain("src/a/deep");
+		expect(html).toContain("lib");
+		expect(html).not.toContain("src/b/hidden");
+		expect(html.match(/Proposed/g)).toHaveLength(2);
+		expect(html).toContain('<span class="n-more">1 module hidden</span>');
+	});
+
+	it("collapses and expands everything from the opened state", () => {
+		const modules = [makeModule("."), makeModule("src"), makeModule("src/a", { approval: "proposed" })];
+		const tree = buildTreeModel({ modules, current: null, currentLabel: null });
+		const onChange = vi.fn();
+		const opened = initTreeView({ tree });
+		expect(opened.collapsed.size).toBe(0);
+		const toggle = (view: TreeView) =>
+			findElements({
+				node: TreePanel({ tree, view, onChange, onOpen: () => undefined }),
+				match: (element) => typeof element.props.className === "string" && element.props.className.startsWith("av-btn ghost"),
+			})[0]!;
+		(toggle(opened).props.onClick as () => void)();
+		expect(onChange).toHaveBeenLastCalledWith({ ...opened, collapsed: new Set([".", "src"]) });
+		(toggle({ ...opened, collapsed: new Set([".", "src"]) }).props.onClick as () => void)();
+		expect(onChange).toHaveBeenLastCalledWith({ ...opened, collapsed: new Set() });
+	});
+
 	it("names the toggle Collapse all while no folder is folded", () => {
 		const open = render([makeModule("."), makeModule("src"), makeModule("src/a")], null, { collapsed: new Set() });
 		expect(open).toContain("Collapse all");

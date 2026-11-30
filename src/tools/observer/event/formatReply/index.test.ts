@@ -17,6 +17,8 @@ describe("formatReply", () => {
 		["invalid", false, "kind: bad", `not recorded: invalid event (kind: bad) ${TAG}`],
 		["repeat-session-start", true, undefined, `session already started; nothing recorded ${TAG}`],
 		["repeat-session-start", false, undefined, `session already started; nothing recorded ${TAG}`],
+		["move-refused", true, undefined, `refused: a move is recorded by aide_move itself, never reported; nothing recorded ${TAG}`],
+		["move-refused", false, undefined, `refused: a move is recorded by aide_move itself, never reported; nothing recorded ${TAG}`],
 	] as const)("%s with delivered=%s renders the exact line without the flag", (logged, delivered, detail, expected) => {
 		const outcome: RecordOutcome = {
 			logged,
@@ -65,7 +67,7 @@ describe("formatReply", () => {
 		);
 	});
 
-	it.each(["written", "write-failed", "invalid", "repeat-session-start"] as const)(
+	it.each(["written", "write-failed", "invalid", "repeat-session-start", "move-refused"] as const)(
 		"%s reply ends with a tag the hook's parseSessionTag reads back, flagged or not",
 		(logged) => {
 			for (const previouslyEnded of [false, true]) {

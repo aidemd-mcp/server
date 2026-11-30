@@ -18,6 +18,7 @@
 ---
 scope: <module path this spec governs, e.g. service/<module-name>. One spec, one scope.>
 alignment: unreviewed
+approval: proposed
 description: <one-line purpose statement — used by aide_discover ancestor chains so agents understand what this spec governs without opening it>
 intent: >
   One paragraph, plain language, written so a human reading it cold understands

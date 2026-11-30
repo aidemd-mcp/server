@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import scan from "@/util/scan/index.js";
-import classifyAideFile from "@/tools/frontmatter/classifyAideFile/index.js";
-import readGovernedValue from "@/tools/frontmatter/readGovernedValue/index.js";
+import classifyAideFile from "@/util/governedValue/classifyAideFile/index.js";
+import readGovernedValue from "@/util/governedValue/read/index.js";
 
 /**
  * Guard for this repo's own intent specs. This repo dogfoods the alignment

@@ -60,10 +60,13 @@ function renderRow(
 				: intentFile?.alignment === "misaligned"
 					? { text: " [misaligned]", color: "red" as const }
 					: null;
+		// A collapsed folder row stands in for its spec, so a proposed spec is marked here too, after any alignment badge.
+		const dirProposedBadge = intentFile?.approval === "proposed" ? " [proposed]" : "";
 		const dirDescription = intentFile?.description ?? "";
 
 		// Truncate description to fit within available panel width.
-		const dirFixedLen = indent.length + expandIndicator.length + label.length + (dirStatusBadge?.text.length ?? 0);
+		const dirFixedLen =
+			indent.length + expandIndicator.length + label.length + (dirStatusBadge?.text.length ?? 0) + dirProposedBadge.length;
 		const dirRemaining = width - dirFixedLen;
 		let dirSummaryText = "";
 		if (dirDescription && dirRemaining > 10) {
@@ -78,6 +81,7 @@ function renderRow(
 					{expandIndicator}
 					{label}
 					{dirStatusBadge ? <Text color={dirStatusBadge.color}>{dirStatusBadge.text}</Text> : null}
+					{dirProposedBadge ? <Text color="yellow">{dirProposedBadge}</Text> : null}
 					{dirSummaryText ? <Text color="gray">{dirSummaryText}</Text> : null}
 				</Text>
 			</Box>
@@ -91,11 +95,13 @@ function renderRow(
 	const tag = TYPE_TAG[file.type] ?? file.type;
 	const tagColor = TYPE_COLOR[file.type] ?? "white";
 	const prefix = `${indent}${connector}${filename} `;
-	// Plan and todo rows carry their work status inside the tag, matching discover: [plan: approved].
+	// Plan and todo rows carry their work status inside the tag, and a proposed intent spec its approval, matching discover: [plan: approved], [intent: proposed].
 	const tagStr =
 		(file.type === "plan" || file.type === "todo") && file.workStatus
 			? `[${tag}: ${file.workStatus}]`
-			: `[${tag}]`;
+			: file.type === "intent" && file.approval === "proposed"
+				? `[${tag}: proposed]`
+				: `[${tag}]`;
 
 	// Determine status badge text and color when the spec is reviewed (aligned or misaligned; unreviewed shows no badge).
 	const statusBadge = file.alignment === "aligned" || file.alignment === "misaligned"

@@ -13,6 +13,7 @@ const BASE_TEXT: Record<RecordOutcome["logged"], (detail: string | undefined) =>
 	"write-failed": (detail) => (detail ? `not recorded (${detail})` : "not recorded"),
 	invalid: (detail) => (detail ? `not recorded: invalid event (${detail})` : "not recorded: invalid event"),
 	"repeat-session-start": () => "session already started; nothing recorded",
+	"move-refused": () => "refused: a move is recorded by aide_move itself, never reported; nothing recorded",
 };
 
 /** Outcomes whose event was meant for the observer, so a missed delivery is worth reporting. */

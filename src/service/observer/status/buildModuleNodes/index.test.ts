@@ -94,6 +94,51 @@ describe("buildModuleNodes", () => {
 		expect(nodes[0].files[0].read).toMatchObject({ state: "present", alignment: "misaligned" });
 	});
 
+	describe("approval on intent specs", () => {
+		const specWith = (line: string) => `---\nalignment: aligned\n${line}intent: x\n---\n`;
+
+		async function specEntry(file: string) {
+			const nodes = await buildModuleNodes({ projectRoot: root });
+			return nodes.flatMap((node) => node.files).find((entry) => entry.file === file);
+		}
+
+		it.each([
+			["proposed", "approval: proposed\n", "proposed"],
+			["approved", "approval: approved\n", "approved"],
+			["none recorded", "", "approved"],
+			["invalid", "approval: maybe\n", "unreadable"],
+		])("reads a spec with approval %s as %s", async (_label, line, expected) => {
+			await writeAide("src/a/.aide", specWith(line));
+			const entry = await specEntry("src/a/.aide");
+			expect(entry).toMatchObject({ kind: "intent", approval: expected, read: { state: "present" } });
+		});
+
+		it("keeps an invalid approval's spec present and unreadable, not malformed", async () => {
+			await writeAide("src/a/.aide", specWith("approval: maybe\n"));
+			expect(await specEntry("src/a/.aide")).toMatchObject({ approval: "unreadable", read: { state: "present", alignment: "aligned" } });
+		});
+
+		it("reads a spec with broken YAML as malformed and unreadable", async () => {
+			await writeAide("src/a/.aide", "---\napproval: [unclosed\n---\n");
+			expect(await specEntry("src/a/.aide")).toMatchObject({ approval: "unreadable", read: { state: "malformed" } });
+		});
+
+		it("reads a spec with no frontmatter as malformed and approved", async () => {
+			await writeAide("src/a/.aide", "just prose\n");
+			expect(await specEntry("src/a/.aide")).toMatchObject({ approval: "approved", read: { state: "malformed", error: "no frontmatter" } });
+		});
+
+		it("makes a folder holding only a proposed spec a node under its nearest parent", async () => {
+			await writeAide("src/.aide", SPEC);
+			await writeAide("src/solo/.aide", specWith("approval: proposed\n"));
+			const nodes = await buildModuleNodes({ projectRoot: root });
+			const solo = nodes.find((node) => node.folder === "src/solo");
+			expect(solo).toMatchObject({ parent: "src" });
+			expect(solo?.files).toHaveLength(1);
+			expect(solo?.files[0]).toMatchObject({ kind: "intent", approval: "proposed" });
+		});
+	});
+
 	it("leaves the project folder untouched", async () => {
 		await writeFullProject();
 		const before = await snapshot(root);

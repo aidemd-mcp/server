@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import readGovernedValue from "@/tools/frontmatter/readGovernedValue/index.js";
+import readGovernedValue from "@/util/governedValue/read/index.js";
 import type { CleanupEphemeral, CleanupRefusal, OpenCheckbox } from "@/types/index.js";
 import judgeEphemeral, { type EphemeralVerdict } from "../judgeEphemeral/index.js";
 

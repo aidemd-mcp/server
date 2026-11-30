@@ -31,6 +31,7 @@ function buildRow({ node }: { node: ModuleNode }): ModuleRow | null {
 		if (entry.kind === "intent") {
 			if (row.intentFile !== null) continue;
 			row.intentFile = entry.file;
+			row.approval = entry.approval;
 			if (entry.read.state === "present") {
 				row.description = entry.read.description;
 				row.alignment = entry.read.alignment === "unset" ? null : entry.read.alignment;
@@ -59,7 +60,7 @@ function buildRow({ node }: { node: ModuleNode }): ModuleRow | null {
 /**
  * One `ModuleRow` per tree node that holds an intent spec or any brief, plan, todo or research file,
  * the root first and the rest sorted by folder. Every value is what the observer reported: an `unset`
- * alignment becomes null (no chip), and a file the observer could not read is listed in `malformed`
+ * alignment becomes null (no chip), the intent spec's approval rides on the row, and a file the observer could not read is listed in `malformed`
  * and leaves its chip out.
  */
 export default function buildModules({ tree }: { tree: ModuleNode[] }): ModuleRow[] {

@@ -235,6 +235,19 @@ describe("buildRails — outside the pipeline", () => {
 		expect(rail.outside).toBe(true);
 	});
 
+	it("a move after a running phase leaves it running and changes no stage", () => {
+		const base = [pipelineStarted("p1", 1), phaseFinished("p1", "spec", 2), phaseStarted("p1", "build", 3)];
+		const running = [makeRunning()];
+		const move = makeEvent("folder_moved", { from: "src/old", to: "src/new" }, { seq: 4 });
+
+		const [before] = build({ events: base, running });
+		const [after] = build({ events: [...base, move], running });
+
+		expect(after.stages).toEqual(before.stages);
+		expect(states(after)).toMatchObject({ spec: "done", build: "running", qa: "pending" });
+		expect(after.outside).toBe(false);
+	});
+
 	it("is not outside while a stage runs", () => {
 		const events = [pipelineStarted("p1", 1), phaseStarted("p1", "build", 2), makeEvent("file_written", { path: "a.ts", action: "created" }, { seq: 3 })];
 

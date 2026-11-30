@@ -20,8 +20,8 @@ The map of the cascading intent tree. Agents use it instead of searching the fil
 
 ## What it returns
 
-- **Without `path`:** a light map of the whole project: every spec file's location, its type tag (intent, research, plan, todo; a plan or todo tag carries its status, e.g. `[plan: approved]`) and each spec's one-line description. Only the head of each file is read.
-- **With `path`:** first the ancestor chain, every spec from the project root down to that folder with its description and alignment (`aligned` or `misaligned` when set), then the folder's subtree with summaries and warnings, such as an orchestrator with several helpers and no spec.
+- **Without `path`:** a light map of the whole project: every spec file's location, its type tag (intent, research, plan, todo; a plan or todo tag carries its status, e.g. `[plan: approved]`, and a proposed spec reads `[intent: proposed]`) and each spec's one-line description. Only the head of each file is read.
+- **With `path`:** first the ancestor chain, every spec from the project root down to that folder with its description, its alignment (`aligned` or `misaligned` when set) and `[proposed]` when the user has not approved it, then the folder's subtree with summaries and warnings, such as an orchestrator with several helpers and no spec.
 
 ## File types it recognizes
 

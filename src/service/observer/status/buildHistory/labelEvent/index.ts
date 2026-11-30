@@ -75,6 +75,8 @@ export default function labelEvent({
 			if (event.message === undefined) return { label };
 			return { label, detail: { text: event.message } };
 		}
+		case "folder_moved":
+			return { label: `Moved ${event.from} → ${event.to}` };
 		case "release":
 			return { label: `Released ${event.version}` };
 		case "error":

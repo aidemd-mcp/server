@@ -27,12 +27,23 @@ function sortFiles(files: AideFile[]): AideFile[] {
 	});
 }
 
+/** Build the bracketed type tag; only a proposed intent spec, or a plan or todo with a workStatus, carries a status inside it. */
+function tagFor(file: AideFile): string {
+	if ((file.type === "plan" || file.type === "todo") && file.workStatus) {
+		return `[${file.type}: ${file.workStatus}]`;
+	}
+	if (file.type === "intent" && file.approval === "proposed") return "[intent: proposed]";
+	return `[${file.type}]`;
+}
+
 /**
  * Build a progressive disclosure tree string from discovered .aide files.
  * Collapses directories with no .aide files. Each entry shows:
  * - Relative path with tree-drawing characters
  * - File type tag in brackets: [intent], [research], [plan], [todo]; a plan or
- *   todo that carries a workStatus shows it inside the tag, e.g. [plan: approved]
+ *   todo that carries a workStatus shows it inside the tag, e.g. [plan: approved],
+ *   and an intent spec awaiting approval reads [intent: proposed] (approved,
+ *   unreadable and unknown approvals stay [intent])
  * - Truncated summary (~80 chars) from first paragraph
  */
 export default function buildTree(files: AideFile[], root: string): string {
@@ -55,10 +66,7 @@ export default function buildTree(files: AideFile[], root: string): string {
 			const isLastFile = f === dirFiles.length - 1;
 			const connector = isLastFile ? "└──" : "├──";
 			const name = basename(file.relativePath);
-			const tag =
-					(file.type === "plan" || file.type === "todo") && file.workStatus
-						? `[${file.type}: ${file.workStatus}]`
-						: `[${file.type}]`;
+			const tag = tagFor(file);
 			const label =
 				file.type === "intent" || file.type === "research"
 					? file.description || ""

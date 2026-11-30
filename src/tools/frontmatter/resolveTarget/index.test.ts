@@ -26,6 +26,7 @@ describe("resolveTarget", () => {
 	it("resolves a relative path inside the root with a POSIX rel", async () => {
 		expect(await resolveTarget({ root, path: "mod/plan.aide" })).toEqual({
 			kind: "ok",
+			root,
 			abs: join(root, "mod", "plan.aide"),
 			rel: "mod/plan.aide",
 		});
@@ -34,6 +35,7 @@ describe("resolveTarget", () => {
 	it("accepts an absolute path inside the root", async () => {
 		expect(await resolveTarget({ root, path: join(root, "mod", "plan.aide") })).toEqual({
 			kind: "ok",
+			root,
 			abs: join(root, "mod", "plan.aide"),
 			rel: "mod/plan.aide",
 		});

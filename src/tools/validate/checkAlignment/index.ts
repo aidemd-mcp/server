@@ -1,6 +1,6 @@
-import classifyAideFile from "@/tools/frontmatter/classifyAideFile/index.js";
-import { GOVERNED_FIELDS } from "@/tools/frontmatter/governedFields/index.js";
-import readGovernedValue from "@/tools/frontmatter/readGovernedValue/index.js";
+import classifyAideFile from "@/util/governedValue/classifyAideFile/index.js";
+import { GOVERNED_FIELDS } from "@/util/governedValue/fields/index.js";
+import readGovernedValue from "@/util/governedValue/read/index.js";
 import type { ValidationWarning } from "@/types/index.js";
 
 /**

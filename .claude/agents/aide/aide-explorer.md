@@ -26,7 +26,7 @@ When you investigate code, you are not looking at isolated files. You are lookin
 
 **Your very first tool call MUST be `aide_discover` with the target module's path.** This returns:
 
-- The **ancestor chain** — every `.aide` spec from root down to the target, with descriptions and alignment status. This is the cascading intent context.
+- The **ancestor chain** — every `.aide` spec from root down to the target, with descriptions, alignment status and `[proposed]` on any spec the user has not approved. This is the cascading intent context.
 - The **detailed subtree** — summaries of specs and files in the target directory, plus anomaly warnings.
 
 If the orchestrator already passed you rich discover output (with ancestor chain), you may skip this call. But if you only received a lightweight map (paths and types), you MUST call `aide_discover(path)` yourself before reading any code.

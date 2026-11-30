@@ -133,3 +133,85 @@ describe("discover", () => {
 		expect(result).not.toContain("Ancestor chain:");
 	});
 });
+
+describe("discover — proposed specs", () => {
+	const APPROVED_WITHOUT_CODE =
+		"Approved with no code yet: this folder and its subfolders hold no code (only AIDE files, Markdown and dot-files).";
+
+	/** Writes a spec with the given frontmatter lines at the folder, creating it. */
+	async function writeSpec(folder: string, frontmatter: string): Promise<void> {
+		await mkdir(join(tempDir, folder), { recursive: true });
+		await writeFile(join(tempDir, folder, ".aide"), `---\n${frontmatter}\n---\n`);
+	}
+
+	/** A frontmatter field long enough that the block runs past the 500-character shallow head, which still shows the approval line ahead of it. */
+	const LONG_INTENT = `intent: >\n  ${"A long statement of intent. ".repeat(30)}`;
+
+	it("tags a proposed spec in the project map", async () => {
+		await writeSpec("feature", "description: Draft spec\napproval: proposed");
+
+		const result = await discover(tempDir);
+
+		expect(result).toContain(".aide [intent: proposed] — Draft spec");
+	});
+
+	it("tags a proposed spec in a scoped subtree", async () => {
+		await writeSpec("feature", "description: Draft spec\napproval: proposed");
+
+		const result = await discover(tempDir, "feature");
+
+		expect(result).toContain(".aide [intent: proposed] — Draft spec");
+	});
+
+	it.each([[undefined], ["feature"]])(
+		"tags a proposed spec whose frontmatter runs past 500 characters (path %s)",
+		async (path) => {
+			await writeSpec("feature", `description: Draft spec\napproval: proposed\n${LONG_INTENT}`);
+
+			const result = await discover(tempDir, path);
+
+			expect(result).toContain(".aide [intent: proposed] — Draft spec");
+		},
+	);
+
+	it("leaves an approved spec tagged [intent]", async () => {
+		await writeSpec("feature", "description: Settled spec\napproval: approved");
+
+		const result = await discover(tempDir, "feature");
+
+		expect(result).toContain(".aide [intent] — Settled spec");
+		expect(result).not.toContain("[intent: proposed]");
+	});
+
+	it("shows the proposed parent in the ancestor chain of a child, with no approval badge on an approved one", async () => {
+		await writeSpec("parent", "description: Draft parent\napproval: proposed");
+		await writeSpec("settled", "description: Settled parent\napproval: approved");
+		await writeSpec("parent/child", "description: Child spec");
+		await writeSpec("settled/child", "description: Settled child");
+
+		const proposedChain = await discover(tempDir, "parent/child");
+		const approvedChain = await discover(tempDir, "settled/child");
+
+		expect(proposedChain).toContain("parent/.aide — Draft parent [proposed]");
+		expect(approvedChain).toContain("settled/.aide — Settled parent");
+		expect(approvedChain).not.toContain("[proposed]");
+		expect(approvedChain).not.toContain("[approved]");
+	});
+
+	it("draws no code-less warning for a proposed spec", async () => {
+		await writeSpec("feature", "description: Draft spec\napproval: proposed");
+
+		const result = await discover(tempDir, "feature");
+
+		expect(result).not.toContain(APPROVED_WITHOUT_CODE);
+		expect(result).not.toContain("⚠ Warnings:");
+	});
+
+	it("draws the approved-with-no-code-yet message for an approved code-less spec", async () => {
+		await writeSpec("feature", "description: Settled spec\napproval: approved");
+
+		const result = await discover(tempDir, "feature");
+
+		expect(result).toContain(APPROVED_WITHOUT_CODE);
+	});
+});

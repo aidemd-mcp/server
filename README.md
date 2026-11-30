@@ -191,8 +191,10 @@ After `npm i -g @aidemd-mcp/aidemd`:
 - [`aide_inspect`](https://aidemd.dev/docs/tools/aide_inspect/) — Returns a code symbol's documentation, signature and kind without opening the whole source file.
 - [`aide_validate`](https://aidemd.dev/docs/tools/aide_validate/) — Health check for the spec layout, reporting orphaned or missing specs, plans with no spec, naming conflicts, broken links and frontmatter problems.
 - [`aide_scaffold`](https://aidemd.dev/docs/tools/aide_scaffold/) — Creates a blank AIDE working file under its canonical name, from intent specs to plans, todo lists and the session record, never over an existing file.
-- [`aide_frontmatter`](https://aidemd.dev/docs/tools/aide_frontmatter/) — Reads or moves a governed frontmatter value, a spec's alignment or a plan, todo or brief's status, leaving every other byte of the file untouched.
+- [`aide_frontmatter`](https://aidemd.dev/docs/tools/aide_frontmatter/) — Reads or moves a governed frontmatter value, a spec's alignment or approval or a plan, todo or brief's status, leaving every other byte of the file untouched.
 - [`aide_cleanup`](https://aidemd.dev/docs/tools/aide_cleanup/) — Removes a closed module's pipeline files (plan.aide, todo.aide, brief.aide), refusing while any of them is still open.
+- [`aide_move`](https://aidemd.dev/docs/tools/aide_move/) — Previews, then on confirmation moves or renames a planned module folder that holds only intent specs, correcting their scopes and returning them to proposed.
+- [`aide_discard`](https://aidemd.dev/docs/tools/aide_discard/) — Lists, then on confirmation removes a planned module folder the user turned down, refusing unless it holds nothing but proposed intent specs at any depth.
 - [`aide_brain`](https://aidemd.dev/docs/tools/aide_brain/) — Read-only entry point to the brain config, returning one section of the host's config or the bundled template, the section contract, or a structural check of a draft config.
 - [`aide_init`](https://aidemd.dev/docs/tools/aide_init/) — Installs AIDE into a project one category at a time, writing new files itself and asking before anything is overwritten.
 - [`aide_upgrade`](https://aidemd.dev/docs/tools/aide_upgrade/) — Finds where the project's AIDE files have drifted from the version it runs and applies, one category at a time, only what the user confirms.

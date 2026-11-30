@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
 	inputSchema,
+	movedInputSchema,
 	schema,
 	SCHEMA_VERSION,
 } from "@/service/observer/event/shared/schema/index.js";
@@ -202,5 +203,57 @@ describe("shared/schema", () => {
 
 	it("rejects a commit sha of XYZ", () => {
 		expect(inputSchema.safeParse({ kind: "commit", sha: "XYZ" }).success).toBe(false);
+	});
+
+	describe("folder_moved (stored only)", () => {
+		const MOVED = { kind: "folder_moved", from: "src/old", to: "src/new" };
+		const TOO_LONG = "x".repeat(1025);
+
+		it("a stored v2 folder_moved parses", () => {
+			expect(schema.safeParse({ ...ENVELOPE, v: 2, ...MOVED }).success).toBe(true);
+		});
+
+		it("a v1 folder_moved is rejected", () => {
+			expect(schema.safeParse({ ...ENVELOPE, v: 1, ...MOVED }).success).toBe(false);
+		});
+
+		it("movedInputSchema accepts the three fields", () => {
+			expect(movedInputSchema.safeParse(MOVED).success).toBe(true);
+		});
+
+		it.each(["from", "to"])("a missing %s is rejected in schema and movedInputSchema", (field) => {
+			const { [field]: _dropped, ...rest } = MOVED as Record<string, unknown>;
+			expect(movedInputSchema.safeParse(rest).success).toBe(false);
+			expect(schema.safeParse({ ...ENVELOPE, ...rest }).success).toBe(false);
+		});
+
+		it.each(["from", "to"])("an empty %s is rejected in schema and movedInputSchema", (field) => {
+			const bad = { ...MOVED, [field]: "" };
+			expect(movedInputSchema.safeParse(bad).success).toBe(false);
+			expect(schema.safeParse({ ...ENVELOPE, ...bad }).success).toBe(false);
+		});
+
+		it.each(["from", "to"])("an over-long %s is rejected in schema and movedInputSchema", (field) => {
+			const bad = { ...MOVED, [field]: TOO_LONG };
+			expect(movedInputSchema.safeParse(bad).success).toBe(false);
+			expect(schema.safeParse({ ...ENVELOPE, ...bad }).success).toBe(false);
+		});
+
+		it("an unknown field is rejected in schema and movedInputSchema", () => {
+			const bad = { ...MOVED, extra: 1 };
+			expect(movedInputSchema.safeParse(bad).success).toBe(false);
+			expect(schema.safeParse({ ...ENVELOPE, ...bad }).success).toBe(false);
+		});
+
+		it("inputSchema rejects it and does not list it among its kinds", () => {
+			const kinds = inputSchema.options.map((option) => option.shape.kind.value);
+
+			expect(inputSchema.safeParse(MOVED).success).toBe(false);
+			expect(kinds).not.toContain("folder_moved");
+		});
+
+		it("SCHEMA_VERSION is still 2", () => {
+			expect(SCHEMA_VERSION).toBe(2);
+		});
 	});
 });

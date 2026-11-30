@@ -25,7 +25,10 @@ export default async function buildModuleNodes({ projectRoot }: { projectRoot: s
 			try {
 				return await readTreeFile({ file, kind });
 			} catch (error) {
-				return { file: file.relativePath, folder: toNodeFolder(file.relativePath), kind, read: { state: "malformed", error: describeError({ error }) } };
+				const base = { file: file.relativePath, folder: toNodeFolder(file.relativePath) };
+				const read = { state: "malformed" as const, error: describeError({ error }) };
+				if (kind === "intent") return { ...base, kind, approval: file.approval ?? "unreadable", read };
+				return { ...base, kind, read };
 			}
 		}),
 	);

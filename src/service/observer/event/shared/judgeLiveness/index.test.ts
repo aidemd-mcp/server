@@ -235,6 +235,35 @@ describe("judgeLiveness: last activity", () => {
 		expect(liveness.lastActivityAt).toBe(msBefore(MINUTE));
 	});
 
+	it("a move newer than every report sets last activity and clears maybe stuck, with no presence", () => {
+		const reportAt = msBefore(SESSION_QUIET_LIMIT_MS + 5 * MINUTE);
+		const moveAt = msBefore(MINUTE);
+
+		const liveness = judgeLiveness({
+			...NONE,
+			events: [
+				makeEvent({ seq: 1, ts: reportAt }),
+				makeEvent({ seq: 2, ts: moveAt, kind: "folder_moved", from: "src/a", to: "src/b" } as Partial<ObserverEvent>),
+			],
+		});
+
+		expect(liveness.lastActivityAt).toBe(moveAt);
+		expect(liveness.maybeStuck).toBe(false);
+	});
+
+	it.each([
+		{ name: "the move", presenceAt: msBefore(8 * MINUTE), moveAt: msBefore(3 * MINUTE), expected: msBefore(3 * MINUTE) },
+		{ name: "the presence", presenceAt: msBefore(MINUTE), moveAt: msBefore(6 * MINUTE), expected: msBefore(MINUTE) },
+	])("with a presence, $name wins when it is the newest", ({ presenceAt, moveAt, expected }) => {
+		const liveness = judgeLiveness({
+			...NONE,
+			presence: makePresence({ at: presenceAt }),
+			events: [makeEvent({ ts: moveAt, kind: "folder_moved", from: "src/a", to: "src/b" } as Partial<ObserverEvent>)],
+		});
+
+		expect(liveness.lastActivityAt).toBe(expected);
+	});
+
 	it("uses only the sources that exist", () => {
 		const liveness = judgeLiveness({ ...NONE, transcriptActivityAt: transcriptAt });
 

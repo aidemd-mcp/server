@@ -13,6 +13,7 @@ import type {
 	RailPhase,
 	SessionLiveness,
 	SessionRecord,
+	SpecApproval,
 	Status,
 	WaitingFile,
 	WorkStatus,
@@ -182,6 +183,8 @@ export type ModuleRow = {
 	label: string;
 	description: string | null;
 	alignment: AlignmentValue | null;
+	/** The intent spec's approval, malformed or not; absent when the module has no intent spec. */
+	approval?: SpecApproval;
 	intentFile: string | null;
 	brief: string | null;
 	plan: { file: string; status: WorkStatus | "unset"; done: number; total: number } | null;
@@ -216,6 +219,8 @@ export type TreeNodeModel = {
 	depth: 0 | 1 | 2 | 3 | 4;
 	description: string | null;
 	alignment: TreeAlignment | null;
+	/** `proposed` or `unreadable` draws a badge; approved, absent or null draws nothing. */
+	approval?: "proposed" | "unreadable" | null;
 	chips: FileChipModel[];
 	/** `Working now · Build`, `Waiting on you` or `Last worked on` on the current module, else null. */
 	current: string | null;
@@ -572,12 +577,13 @@ export type HistoryKind =
 	| "pass"
 	| "commit"
 	| "release"
+	| "move"
 	| "error"
 	| "files"
 	| "sub";
 
-/** The groups the history's type filters count and keep; `sessions` is counted but has no filter. */
-export type HistoryCategory = "phases" | "gates" | "qa" | "tasks" | "files" | "commits" | "prompts" | "errors" | "sessions";
+/** The groups the history's type filters count and keep; `sessions` and `moves` are counted but have no filter. */
+export type HistoryCategory = "phases" | "gates" | "qa" | "tasks" | "files" | "commits" | "prompts" | "errors" | "sessions" | "moves";
 
 /** One history row as drawn, every field already worded; `files` holds the group of file writes folded under it (a `files` row holds its `sub` rows). */
 export type HistoryRowModel = {
@@ -613,7 +619,7 @@ export type HistoryModel = {
 export type HistoryListItem = { kind: "day"; key: string; text: string } | { kind: "row"; row: HistoryRowModel };
 
 /** The history panel's type filter: every row, or one category. */
-export type HistoryTypeFilter = "all" | Exclude<HistoryCategory, "sessions">;
+export type HistoryTypeFilter = "all" | Exclude<HistoryCategory, "sessions" | "moves">;
 
 /** One live session in the header switcher: its start, what it is doing now, and whether the view follows it. */
 export type SwitcherOption = { id: string; start: string; now: string; pressed: boolean };

@@ -157,6 +157,10 @@ export default function labelEvent({
 			};
 		case "release":
 			return { kind: "release", label: "Release", mono: event.version, meta: null, target: eventItem };
+		case "folder_moved": {
+			const to = relative(event.to);
+			return { kind: "move", label: "Moved", mono: `${relative(event.from)} → ${to}`, meta: null, target: { kind: "module", folder: to } };
+		}
 		case "error":
 			return {
 				kind: "error",

@@ -4,12 +4,13 @@ import pickInitialCollapsed from "@/observer/page/SessionView/pickInitialCollaps
 import buildChips from "./buildChips/index.js";
 import flattenModules from "./flattenModules/index.js";
 import pickAlignment from "./pickAlignment/index.js";
+import pickApproval from "./pickApproval/index.js";
 import pickDepth from "./pickDepth/index.js";
 
 /**
  * The intent tree's data from the modules the observer reported: every node in tree order with its
- * alignment, chips, indent and descendant count, the totals the count line states, and the folders
- * that start collapsed (`pickInitialCollapsed`, which keeps the current module's ancestors open).
+ * alignment, approval mark, chips, indent and descendant count, the totals the count line states, and the folders
+ * that start collapsed (`pickInitialCollapsed`, which opens the ancestors of every proposed spec).
  * `current` is the working module's folder and `currentLabel` what its node says about it.
  */
 export default function buildTreeModel({
@@ -29,6 +30,7 @@ export default function buildTreeModel({
 			depth: pickDepth({ folder: module.folder }),
 			description: module.description,
 			alignment,
+			approval: pickApproval({ module }),
 			chips: buildChips({ module }),
 			current: module.folder === current ? currentLabel : null,
 			misaligned: alignment === "misaligned",

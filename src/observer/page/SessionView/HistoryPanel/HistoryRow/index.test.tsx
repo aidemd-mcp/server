@@ -61,6 +61,15 @@ describe("HistoryRow", () => {
 		expect(html).toContain(`class="ic i-${KIND_FACTS[kind].icon}"`);
 	});
 
+	it("prints the old and new path of a move and speaks its kind word", () => {
+		const html = renderToStaticMarkup(
+			<HistoryRow row={row({ kind: "move", label: "Moved", mono: "src/old → src/new", item: { kind: "module", folder: "src/new" } })} showSession={false} onOpen={() => undefined} />,
+		);
+		expect(html).toContain('class="av-hrow k-move"');
+		expect(html).toContain('<span class="ic i-folder" aria-hidden="true"></span><span class="sr">folder moved: </span>');
+		expect(html).toContain('Moved <span class="mono">src/old → src/new</span>');
+	});
+
 	it("draws a sub row as `av-hrow sub` with no time and the file glyph", () => {
 		const html = renderToStaticMarkup(
 			<HistoryRow row={row({ kind: "sub", time: "", label: "src/tools/score/weights.ts", kindWord: "created: " })} showSession={false} onOpen={() => undefined} />,

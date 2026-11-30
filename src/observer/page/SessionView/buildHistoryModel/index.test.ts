@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ObserverEvent } from "@/types/index.js";
 import type { SessionRowModel } from "@/observer/page/types/index.js";
 import buildHistoryModel from "./index.js";
+import buildTypeChips from "@/observer/page/SessionView/HistoryPanel/buildTypeChips/index.js";
 import makeLiveness from "@/observer/page/__fixtures__/makeLiveness/index.js";
 
 const NOW = new Date(2026, 0, 1, 16, 0, 0);
@@ -119,6 +120,26 @@ describe("buildHistoryModel", () => {
 			["pipeline", "phases", "loop", "pipeline: ", "Pipeline p1 abandoned", null],
 		]);
 		expect(counts).toEqual({ phases: 4 });
+	});
+
+	it("stands a move at its place between two rows, counts it under moves, adds no type chip and does not fold it into the writes before it", () => {
+		const events = [
+			event({ kind: "phase_started", seq: 1, phase: "build", agent: "a", module: "src/a", ts: local({ hour: 14, minute: 1 }) }),
+			event({ kind: "file_written", seq: 2, path: "src/a/x.ts", action: "created", ts: local({ hour: 14, minute: 2 }) }),
+			event({ kind: "folder_moved", seq: 3, from: "src/a", to: "src/b", ts: local({ hour: 14, minute: 3 }) }),
+			event({ kind: "plan_step_checked", seq: 4, module: "src/b", step: "1", ts: local({ hour: 14, minute: 4 }) }),
+		];
+		const { rows, counts } = modelOf({ events });
+
+		expect(rows.map((row) => [row.kind, row.label])).toEqual([
+			["phase", "Build started"],
+			["move", "Moved"],
+			["step", "Plan step checked · 1"],
+		]);
+		expect(rows[0]!.files).toHaveLength(1);
+		expect(rows[1]).toMatchObject({ category: "moves", icon: "folder", kindWord: "folder moved: ", mono: "src/a → src/b", files: [] });
+		expect(counts).toEqual({ phases: 2, files: 1, moves: 1 });
+		expect(buildTypeChips({ counts }).map((chip) => chip.id)).toEqual(["all", "phases", "files"]);
 	});
 
 	it("is empty with no event", () => {

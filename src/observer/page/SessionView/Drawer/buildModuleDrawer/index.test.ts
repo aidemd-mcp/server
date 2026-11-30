@@ -3,6 +3,7 @@ import type { ModuleFiles } from "@/observer/page/types/index.js";
 import makeContext from "@/observer/page/__fixtures__/makeContext/index.js";
 import makeStatus from "@/observer/page/__fixtures__/makeStatus/index.js";
 import makeWork from "@/observer/page/__fixtures__/makeWork/index.js";
+import makeSpec from "@/observer/page/__fixtures__/makeSpec/index.js";
 import SCORE_NODE from "@/observer/page/__fixtures__/SCORE_NODE/index.js";
 import buildModuleDrawer from "./index.js";
 
@@ -20,14 +21,42 @@ const kindsOf = (drawer: ReturnType<typeof buildModuleDrawer>) => drawer.section
 describe("buildModuleDrawer", () => {
 	it("is a Module titled by its folder, with the observer's facts as meta", () => {
 		const drawer = buildModuleDrawer({ folder: "src/tools/score", firstKind: null, files: FILES, context: CONTEXT });
-		expect(drawer).toMatchObject({ kind: "Module", title: "src/tools/score", titleMono: true, meta: "aligned · plan approved 3/9 · working now", alignment: "aligned" });
+		expect(drawer).toMatchObject({ kind: "Module", title: "src/tools/score", titleMono: true, meta: "approved · aligned · plan approved 3/9 · working now", alignment: "aligned" });
+	});
+
+	it("leads the spec section status with a proposed approval, before the alignment", () => {
+		const proposed = { ...SCORE_NODE, files: [makeSpec({ folder: "src/tools/score", file: "src/tools/score/.aide", approval: "proposed" })] };
+		const context = makeContext({ status: makeStatus({ tree: [proposed] }) });
+		const drawer = buildModuleDrawer({ folder: "src/tools/score", firstKind: null, files: FILES, context });
+		expect(drawer.sections?.list.find((section) => section.kind === "spec")?.status).toBe("proposed · aligned");
+		expect(drawer.alignment).toBe("aligned");
+	});
+
+	it("states an unreadable approval in the spec section status", () => {
+		const unreadable = { ...SCORE_NODE, files: [makeSpec({ folder: "src/tools/score", file: "src/tools/score/.aide", approval: "unreadable" })] };
+		const context = makeContext({ status: makeStatus({ tree: [unreadable] }) });
+		const drawer = buildModuleDrawer({ folder: "src/tools/score", firstKind: null, files: FILES, context });
+		expect(drawer.sections?.list.find((section) => section.kind === "spec")?.status).toBe("approval unreadable · aligned");
+	});
+
+	it("gives a module with no spec neither an approval word nor an alignment", () => {
+		const drawer = buildModuleDrawer({ folder: "src/none", firstKind: null, files: { ...NONE, plan: FILES.plan }, context: makeContext({ status: null }) });
+		expect(drawer.meta).toBeNull();
+		expect(drawer.sections?.list.find((section) => section.kind === "plan")?.status).toBeNull();
+	});
+
+	it("still lists approval among the spec's frontmatter fields", () => {
+		const files: ModuleFiles = { ...NONE, spec: "---\nintent: Rank modules.\napproval: proposed\n---\n" };
+		const drawer = buildModuleDrawer({ folder: "src/tools/score", firstKind: null, files, context: CONTEXT });
+		const frontmatter = drawer.sections?.list.find((section) => section.kind === "spec")?.blocks[0];
+		expect(JSON.stringify(frontmatter)).toContain("approval");
 	});
 
 	it("holds one section per file the module has, in spec, session, brief, plan, todo, research order, each labelled by its file name", () => {
 		const files: ModuleFiles = { ...FILES, brief: "1. Commitment", research: "# Findings" };
 		const drawer = buildModuleDrawer({ folder: "src/tools/score", firstKind: null, files, context: CONTEXT });
 		expect(kindsOf(drawer)).toEqual(["spec", "brief", "plan", "todo", "research"]);
-		expect(drawer.sections?.list.find((section) => section.kind === "spec")).toMatchObject({ path: "src/tools/score/.aide", label: ".aide", status: "aligned" });
+		expect(drawer.sections?.list.find((section) => section.kind === "spec")).toMatchObject({ path: "src/tools/score/.aide", label: ".aide", status: "approved · aligned" });
 		expect(drawer.sections?.list.find((section) => section.kind === "plan")).toMatchObject({ path: "src/tools/score/plan.aide", label: "plan.aide", status: "approved · 3/9" });
 		expect(drawer.sections?.list.find((section) => section.kind === "todo")).toMatchObject({ path: "src/tools/score/todo.aide", label: "todo.aide", status: "2 open of 5" });
 	});

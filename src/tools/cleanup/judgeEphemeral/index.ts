@@ -1,6 +1,6 @@
-import readGovernedValue from "@/tools/frontmatter/readGovernedValue/index.js";
 import type { CleanupEphemeral, OpenCheckbox } from "@/types/index.js";
 import countCheckboxes from "@/util/countCheckboxes/index.js";
+import readGovernedValue from "@/util/governedValue/read/index.js";
 
 /** What one ephemeral's own recorded status says about its cycle, with the open items the refusal needs to name. */
 export type EphemeralVerdict =

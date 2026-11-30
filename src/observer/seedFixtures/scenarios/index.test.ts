@@ -3,14 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import read from "@/service/observer/event/read/index.js";
-import { inputSchema } from "@/service/observer/event/shared/schema/index.js";
+import { inputSchema, movedInputSchema } from "@/service/observer/event/shared/schema/index.js";
 import rebuildStatus from "@/observer/rebuildStatus/index.js";
 import resolveRoot from "@/util/runtimePaths/resolveRoot/index.js";
 import seedFixtures from "@/observer/seedFixtures/index.js";
 import type { FixtureSet, SeededFixtures } from "@/observer/seedFixtures/types/index.js";
 import scenarios from "./index.js";
 
-/** Seeding all ten scenarios (about a hundred files and a dozen child processes) takes a few seconds. */
+/** Seeding all eleven scenarios (about a hundred files and a dozen child processes) takes a few seconds. */
 const SEED_TIMEOUT_MS = 120_000;
 
 const EXPECTED_LABELS = [
@@ -24,6 +24,7 @@ const EXPECTED_LABELS = [
 	"s-large",
 	"s-qa-fix",
 	"s-no-folder",
+	"s-proposed",
 ];
 
 const EXPECTED_IDS = [
@@ -37,6 +38,7 @@ const EXPECTED_IDS = [
 	"large",
 	"qaFixRound",
 	"noRoot",
+	"proposed",
 ];
 
 /** The catalog scenario with this id. */
@@ -52,7 +54,7 @@ function countSpecs(files: Record<string, string>): number {
 }
 
 describe("scenarios catalog", () => {
-	it("holds the ten scenarios, in the handoff's order, labelled with its state names and with unique ids", () => {
+	it("holds the eleven scenarios, in the handoff's order, labelled with its state names and with unique ids", () => {
 		const ids = scenarios({ set: "sessions" }).map((scenario) => scenario.id);
 
 		expect(ids).toEqual(EXPECTED_IDS);
@@ -67,7 +69,7 @@ describe("scenarios catalog", () => {
 
 				let previous = Number.POSITIVE_INFINITY;
 				for (const { offsetMin, ...input } of session.events) {
-					expect(inputSchema.safeParse(input).success, `${id} ${input.kind}`).toBe(true);
+					expect(inputSchema.safeParse(input).success || movedInputSchema.safeParse(input).success, `${id} ${input.kind}`).toBe(true);
 					expect(offsetMin, `${id} ${input.kind} offset`).toBeGreaterThanOrEqual(0);
 					expect(offsetMin, `${id} ${input.kind} order`).toBeLessThanOrEqual(previous);
 					previous = offsetMin;
@@ -236,6 +238,49 @@ describe("scenarios as the observer reads them", () => {
 		expect(status.running[0]).toMatchObject({ phase: "fix", qaFixRound: 2 });
 		const todo = status.workFiles.find((file) => file.file === "src/tools/score/todo.aide");
 		expect(todo?.read).toMatchObject({ state: "present", steps: { done: 3, total: 5 } });
+	});
+
+	it("reads the proposed scenario with its new specs proposed, the invalid one unreadable and the rest approved", () => {
+		const status = statuses.get("proposed")!;
+		const approvals = Object.fromEntries(
+			status.tree.flatMap((node) => node.files.filter((file) => file.kind === "intent").map((file) => [file.folder, "approval" in file ? file.approval : undefined])),
+		);
+
+		expect(approvals).toEqual({
+			".": "approved",
+			src: "approved",
+			"src/tools": "approved",
+			"src/tools/score": "approved",
+			"src/billing": "proposed",
+			"src/billing/invoices": "proposed",
+			"src/billing/invoices/render": "proposed",
+			"src/billing/refunds": "proposed",
+			"src/billing/ledger": "unreadable",
+		});
+		expect(status.surfaced).toMatchObject({ file: "src/billing/.aide" });
+	});
+
+	it("shows the proposed scenario’s move as one history row", () => {
+		const rows = statuses.get("proposed")!.history.filter((row) => row.kind === "folder_moved");
+
+		expect(rows.map((row) => row.label)).toEqual(["Moved src/refunds → src/billing/refunds"]);
+	});
+
+	it("records the proposed scenario’s single move from src/refunds to src/billing/refunds", () => {
+		const moves = scenarioOf("proposed").project.sessions[0]!.events.filter((event) => event.kind === "folder_moved");
+
+		expect(moves).toMatchObject([{ kind: "folder_moved", from: "src/refunds", to: "src/billing/refunds" }]);
+	});
+
+	it("reads every spec of every other scenario as approved", () => {
+		for (const [id, status] of statuses) {
+			if (id === "proposed") continue;
+			for (const node of status.tree) {
+				for (const file of node.files) {
+					if (file.kind === "intent") expect(file.approval, `${id} ${file.file}`).toBe("approved");
+				}
+			}
+		}
 	});
 
 	it("reads notInstalled as a project with no AIDE files", () => {

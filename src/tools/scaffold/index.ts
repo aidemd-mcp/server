@@ -5,7 +5,8 @@ import sessionTemplate from "./sessionTemplate/index.js";
 import writeIfAbsent from "./writeIfAbsent/index.js";
 import resolveSpecFolder from "./resolveSpecFolder/index.js";
 import placeRootIntent from "./placeRootIntent/index.js";
-import hasIntentSpec from "./hasIntentSpec/index.js";
+import checkPlanSpec from "./checkPlanSpec/index.js";
+import type { ScaffoldResult } from "@/types/index.js";
 
 export const ScaffoldInput = z.object({
 	directory: z.string().describe("Directory where the .aide file(s) will be created"),
@@ -19,6 +20,7 @@ export const ScaffoldInput = z.object({
 const INTENT_TEMPLATE = `---
 scope: <module path>
 alignment: unreviewed
+approval: proposed
 description: <one-line purpose statement>
 intent: >
   <what this module does and the conditions of success>
@@ -107,7 +109,10 @@ function skippedLine(name: string): string {
  * Create new .aide files with correct naming conventions.
  * No type ever overwrites or deletes: an existing target is reported as a
  * Skipped line and left untouched.
- * New files start with their kind's starting value, and scaffold never changes a value afterwards.
+ * Returns { text, isError }: text holds the report lines, isError is true only for a plan
+ * refusal, never for a created, renamed or skipped line.
+ * New files start with their kind's starting value (an intent spec also starts with
+ * approval proposed), and scaffold never changes a value afterwards.
  * Handles auto-rename logic:
  * - type=intent + no research.aide → creates .aide
  * - type=intent + research.aide exists → creates intent.aide
@@ -120,7 +125,8 @@ function skippedLine(name: string): string {
  * - type=both → creates research.aide + intent.aide
  * - type=todo → creates todo.aide
  * - type=plan → creates plan.aide
- * - type=plan with no .aide or intent.aide in the folder → refused, nothing created
+ * - type=plan with no .aide or intent.aide in the folder, or whose spec is still
+ *   proposed or has an unreadable approval → refused, nothing created
  * - type=session → creates .aide/session.aide at the project root, ignoring directory
  * - type=intent, research and both treat "." as the project's .aide folder
  */
@@ -128,22 +134,23 @@ export default async function scaffold(
 	root: string,
 	directory: string,
 	type: z.infer<typeof ScaffoldInput>["type"],
-): Promise<string> {
+): Promise<ScaffoldResult> {
 	if (type === "session") {
 		// The session record has one fixed location, so the passed directory is never created, listed or touched.
 		await mkdir(join(root, ".aide"), { recursive: true });
 		const outcome = await writeIfAbsent(join(root, ".aide", "session.aide"), sessionTemplate);
-		if (outcome === "exists") return skippedLine(".aide/session.aide");
-		return "Created .aide/session.aide";
+		if (outcome === "exists") return { text: skippedLine(".aide/session.aide"), isError: false };
+		return { text: "Created .aide/session.aide", isError: false };
 	}
 
 	const usesSpecFolder = type === "intent" || type === "research" || type === "both";
 	const { folder, holdsRootSpec } = resolveSpecFolder({ root, directory });
 	const dir = usesSpecFolder ? folder : isAbsolute(directory) ? directory : join(root, directory);
 
-	// A plan implements a spec, so the gate runs before mkdir: a refusal creates nothing, not even the folder.
-	if (type === "plan" && !hasIntentSpec(await existingAideFiles(dir))) {
-		return `Refused plan.aide — ${directory} holds no intent spec (.aide or intent.aide); write the folder's intent spec first, then scaffold the plan`;
+	// A plan implements an approved spec, so the gate runs before mkdir: a refusal creates nothing, not even the folder.
+	if (type === "plan") {
+		const refusal = await checkPlanSpec({ folder: dir, directory, existing: await existingAideFiles(dir) });
+		if (refusal !== null) return { text: refusal, isError: true };
 	}
 
 	// Ensure directory exists
@@ -215,6 +222,6 @@ export default async function scaffold(
 		}
 	}
 
-	if (actions.length === 0) return "No changes needed — files already exist.";
-	return actions.join("\n");
+	if (actions.length === 0) return { text: "No changes needed — files already exist.", isError: false };
+	return { text: actions.join("\n"), isError: false };
 }

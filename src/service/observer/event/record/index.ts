@@ -1,10 +1,8 @@
-import { inputSchema, SCHEMA_VERSION } from "@/service/observer/event/shared/schema/index.js";
-import type { ObserverEvent } from "@/service/observer/event/shared/schema/index.js";
+import { inputSchema } from "@/service/observer/event/shared/schema/index.js";
 import type { RecordOutcome } from "@/service/observer/event/types/index.js";
 import getSession from "@/service/observer/event/record/session/index.js";
 import readPreviouslyEnded from "@/service/observer/event/record/readPreviouslyEnded/index.js";
-import appendLine from "@/service/observer/event/record/appendLine/index.js";
-import postToObserver from "@/service/observer/event/record/postToObserver/index.js";
+import store from "@/service/observer/event/record/store/index.js";
 
 /**
  * Record one pipeline event: validate it, stamp it, append it to this session's
@@ -13,6 +11,9 @@ import postToObserver from "@/service/observer/event/record/postToObserver/index
  * (the caller's conversation holds an ended mark) so the tool can tell the agent
  * to run the start check; recording never reopens (brief #121, #135). Every
  * outcome names the session id, so the tool can tag its reply (brief #90).
+ *
+ * A `folder_moved` report is refused as `move-refused`: only a finished move
+ * records one, through `move`.
  *
  * It never throws: recording must never fail or slow the pipeline, so every
  * outcome is a value. The log comes first: the line is on disk before the
@@ -35,6 +36,8 @@ export default async function record({
 	// 2. Validate. Nothing is written or posted for an invalid input.
 	const parsed = inputSchema.safeParse(input);
 	if (!parsed.success) {
+		// A move records itself when it finishes; an agent's report of one is refused.
+		if (isFolderMovedInput(input)) return { logged: "move-refused", delivered: false, sessionId, previouslyEnded: false };
 		const detail = parsed.error.issues
 			.map((issue) => `${issue.path.join(".")}: ${issue.message}`)
 			.join("; ");
@@ -53,24 +56,15 @@ export default async function record({
 		session.startedRecorded = true;
 	}
 
-	// 5. Stamp. A seq is consumed even if the append then fails: a gap is
-	// harmless, reusing a number is not.
-	const stamped: ObserverEvent = {
-		v: SCHEMA_VERSION,
-		ts: new Date().toISOString(),
-		sessionId: session.sessionId,
-		seq: session.nextSeq(),
-		pid: session.pid,
-		...event,
-	};
+	// 5. Stamp, append, then notify the observer.
+	const stored = await store({ projectRoot, event });
 
-	// 6. Append first, one at a time in seq order.
-	const appended = await session.enqueue(() => appendLine({ projectRoot, event: stamped }));
+	// 6. Report.
+	if (stored.written) return { logged: "written", delivered: stored.delivered, sessionId, previouslyEnded: await previouslyEnded };
+	return { logged: "write-failed", delivered: stored.delivered, sessionId, previouslyEnded: await previouslyEnded, detail: stored.detail };
+}
 
-	// 7. Then notify the observer, whether or not the append succeeded.
-	const delivered = await postToObserver({ projectRoot, event: stamped });
-
-	// 8. Report.
-	if (appended.written) return { logged: "written", delivered, sessionId, previouslyEnded: await previouslyEnded };
-	return { logged: "write-failed", delivered, sessionId, previouslyEnded: await previouslyEnded, detail: appended.detail };
+/** True when the input names the `folder_moved` kind, whatever its other fields. */
+function isFolderMovedInput(input: unknown): boolean {
+	return typeof input === "object" && input !== null && (input as { kind?: unknown }).kind === "folder_moved";
 }

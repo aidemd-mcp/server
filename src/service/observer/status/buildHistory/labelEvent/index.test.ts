@@ -38,6 +38,7 @@ describe("labelEvent — one label per kind", () => {
 		["qa_verdict issues without open", { kind: "qa_verdict", module: "src/a", verdict: "issues" }, "QA: issues → todo.aide"],
 		["file_written", { kind: "file_written", path: "src/a/plan.aide", action: "created" }, "plan.aide created"],
 		["commit", { kind: "commit", sha: "abcdef0123456789" }, "Committed abcdef0"],
+		["folder_moved", { kind: "folder_moved", from: "src/old", to: "src/new" }, "Moved src/old → src/new"],
 		["release", { kind: "release", version: "0.16.0" }, "Released 0.16.0"],
 		["error with agent", { kind: "error", message: "boom", agent: "aide-implementor" }, "aide-implementor failed"],
 		["error without agent", { kind: "error", message: "boom" }, "Error"],
@@ -120,6 +121,9 @@ describe("labelEvent — detail", () => {
 			text: "msg",
 		});
 		expect(labelEvent({ event: makeEvent({ kind: "error", message: "boom" }) }).detail).toEqual({ text: "boom" });
+		expect(
+			labelEvent({ event: makeEvent({ kind: "folder_moved", from: "src/old", to: "src/new" }) }).detail,
+		).toBeUndefined();
 		expect(
 			labelEvent({ event: makeEvent({ kind: "qa_verdict", module: "src/a", verdict: "issues" }) }).detail,
 		).toEqual({ file: "src/a/todo.aide" });

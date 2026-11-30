@@ -1,4 +1,4 @@
-import type { AlignmentValue, WorkStatus, ObserverEvent, BoardResult, SessionLiveness } from "@/types/index.js";
+import type { AlignmentValue, WorkStatus, SpecApproval, ObserverEvent, BoardResult, SessionLiveness } from "@/types/index.js";
 
 /** The closed list of pipeline phases, derived from the event schema's `phase_started` event. */
 export type Phase = Extract<ObserverEvent, { kind: "phase_started" }>["phase"];
@@ -43,6 +43,12 @@ export type TreeFileEntry =
 			file: string;
 			/** Node folder of the file, `"."` for the root. */
 			folder: string;
+			/**
+			 * The spec's approval: `proposed`, `approved` (also when none is recorded) or
+			 * `unreadable`. Set beside `read`, present or malformed, so a spec with broken
+			 * YAML is never taken for approved.
+			 */
+			approval: SpecApproval;
 			read:
 				| {
 						state: "present";
@@ -143,7 +149,7 @@ export type RunningWork = {
 	qaFixRound?: number;
 };
 
-/** One file named by an open `gate_waiting` event that still awaits approval. */
+/** One file named by an open `gate_waiting` event that still awaits approval: a proposed spec, plan, todo or brief. */
 export type WaitingFile = {
 	/** Project-relative POSIX path. */
 	file: string;
@@ -183,7 +189,7 @@ export type PipelineRail = {
 	sessionId: string;
 	pipeline: string | null;
 	pipelineState: "running" | "finished" | "none";
-	/** True when no stage is running and the session's latest events are file writes or commits. */
+	/** True when no stage is running and the session's latest events are file writes, commits or folder moves. */
 	outside: boolean;
 	stages: RailPhase[];
 };

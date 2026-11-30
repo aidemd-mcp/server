@@ -1,10 +1,10 @@
 import type { BrainSectionContractEntry, BrainSectionField, BrainSectionMarker } from "@/service/brainContract/index.js";
 
-import type { AlignmentValue, WorkStatus } from "@/tools/frontmatter/types/index.js";
+import type { AlignmentValue, WorkStatus, SpecApproval } from "@/util/governedValue/types/index.js";
 import type { HookEventName } from "@/service/observer/event/types/index.js";
 
 export type { BrainSectionContractEntry, BrainSectionField, BrainSectionMarker } from "@/service/brainContract/index.js";
-export type { GovernedKind, GovernedField, AlignmentValue, WorkStatus } from "@/tools/frontmatter/types/index.js";
+export type { GovernedKind, GovernedField, AlignmentValue, WorkStatus, ApprovalValue, SpecApproval } from "@/util/governedValue/types/index.js";
 export type { ObserverEventInput, ObserverEvent, SessionStartedEvent } from "@/service/observer/event/shared/schema/index.js";
 export type { ObserverRecord } from "@/service/observer/event/shared/observerRecord/index.js";
 export type { EndedMark } from "@/service/observer/event/shared/endedMark/index.js";
@@ -57,6 +57,8 @@ export interface AideFile {
 	alignment?: AlignmentValue;
 	/** Work status from frontmatter — set only for plan.aide and todo.aide. */
 	workStatus?: WorkStatus;
+	/** Approval from frontmatter — set only for intent specs; a spec recording none is approved, an invalid or unreadable one is neither; absent when a shallow scan's head does not show it. */
+	approval?: SpecApproval;
 	/** YAML parse error message — present only when frontmatter failed to parse. */
 	parseError?: string;
 }
@@ -82,7 +84,10 @@ export interface ValidationWarning {
 		| "parse-error"
 		| "missing-alignment"
 		| "invalid-alignment"
-		| "plan-without-spec";
+		| "plan-without-spec"
+		| "approved-without-code"
+		| "missing-approval"
+		| "invalid-approval";
 	/** Path relative to project root where the issue was found. */
 	path: string;
 	/** Human-readable description of the issue. */
@@ -96,6 +101,13 @@ export interface ValidationResult {
 	/** All warnings found. */
 	warnings: ValidationWarning[];
 }
+
+/** What aide_scaffold returns: the message text, and whether it is a refusal. */
+export type ScaffoldResult = {
+	text: string;
+	/** True only for a refusal. */
+	isError: boolean;
+};
 
 /** Context returned alongside a read .aide file. */
 export interface ReadResult {

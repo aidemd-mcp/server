@@ -284,4 +284,45 @@ describe("buildAncestorChain", () => {
 		expect(result).toContain("src/intent.aide");
 		expect(result).toContain("Src via intent.aide");
 	});
+
+	describe("approval badge", () => {
+		/** Writes a root spec with the given frontmatter lines and returns the chain for a child folder. */
+		async function chainFor(frontmatter: string): Promise<string> {
+			await mkdir(join(tempDir, ".aide"), { recursive: true });
+			await writeFile(join(tempDir, ".aide", "intent.aide"), `---\n${frontmatter}\n---\n`);
+			await mkdir(join(tempDir, "sub"), { recursive: true });
+			return buildAncestorChain(tempDir, join(tempDir, "sub"));
+		}
+
+		it("adds [proposed] after the description when the spec awaits approval", async () => {
+			const result = await chainFor("description: Draft spec\napproval: proposed");
+
+			expect(result).toContain(".aide/intent.aide — Draft spec [proposed]");
+		});
+
+		it("puts [proposed] after the alignment badge on a misaligned proposed spec", async () => {
+			const result = await chainFor("description: Draft spec\nalignment: misaligned\napproval: proposed");
+
+			expect(result).toContain("Draft spec [misaligned] [proposed]");
+		});
+
+		it("shows [proposed] on a spec with no description", async () => {
+			const result = await chainFor("scope: some-scope\napproval: proposed");
+
+			expect(result).toContain("[proposed]");
+			expect(result).not.toContain(" — ");
+		});
+
+		it.each([
+			["approved", "description: Settled spec\napproval: approved"],
+			["missing", "description: Settled spec"],
+			["invalid", "description: Settled spec\napproval: maybe"],
+		])("shows no approval badge when the approval is %s", async (_label, frontmatter) => {
+			const result = await chainFor(frontmatter);
+
+			expect(result).toContain("Settled spec");
+			expect(result).not.toContain("[proposed]");
+			expect(result).not.toContain("[approved]");
+		});
+	});
 });
