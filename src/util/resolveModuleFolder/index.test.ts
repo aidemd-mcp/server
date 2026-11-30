@@ -97,8 +97,16 @@ describe("resolveModuleFolder", () => {
 		expect(await resolveModuleFolder({ root, path })).toEqual({ kind: "project-root" });
 	});
 
-	it.each([".aide", ".AIDE", ".aide/config", "a/../.aide"])("answers aide-folder for %s", async (path) => {
-		await mkdir(join(root, ".aide", "config"), { recursive: true });
+	// The folder is created under the spelling asked for (`.AIDE` is a real `.AIDE` folder), so the case fold in the judgement
+	// is what answers on a case-sensitive disk as well as on a case-insensitive one.
+	it.each([
+		[".aide", ".aide/config"],
+		[".AIDE", ".AIDE/config"],
+		[".Aide", ".Aide/config"],
+		[".aide/config", ".aide/config"],
+		["a/../.aide", ".aide/config"],
+	])("answers aide-folder for %s", async (path, created) => {
+		await mkdir(join(root, ...created.split("/")), { recursive: true });
 		expect(await resolveModuleFolder({ root, path })).toEqual({ kind: "aide-folder" });
 	});
 

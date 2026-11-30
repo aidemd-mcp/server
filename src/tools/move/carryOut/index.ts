@@ -65,6 +65,10 @@ async function requireGone({ plan }: { plan: MovePlan }): Promise<void> {
  * only once replaced. Any failure or difference undoes every step through `rollBack`; the failure
  * carries what could not be put back, empty when the project is as it was. A staging folder that cannot be
  * removed after a finished move is reported as `stagingLeft`, not as a failure.
+ *
+ * Accepted limit off Windows: a program that opened a spec before the move and writes to it
+ * through that same handle after its corrected bytes took its place writes to no file on disk.
+ * Windows refuses the rename while such a handle is open, and the move is undone.
  */
 export default async function carryOut({ plan }: { plan: MovePlan }): Promise<Outcome> {
 	const progress: Progress = { staging: null, createdFolders: [], moved: false, swapped: [] };

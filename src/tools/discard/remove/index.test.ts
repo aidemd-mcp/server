@@ -556,8 +556,10 @@ describe("remove", () => {
 						: join(workAbs(), "held", String(index));
 				const edit = hookAt(phase, match, async () => {
 					if (kind === "replaced") {
-						await realFs.rm(target());
-						await realFs.writeFile(target(), original);
+						// The replacement is made while the original is still there and then renamed over it, so its
+						// identity differs on every filesystem (a delete then create lets ext4 and overlayfs reuse the inode).
+						await realFs.writeFile(`${target()}.new`, original);
+						await realFs.rename(`${target()}.new`, target());
 					} else await realFs.writeFile(target(), apply(kind, original));
 				});
 
@@ -581,6 +583,58 @@ describe("remove", () => {
 					if (kind === "replaced" && spec === rel) continue;
 					expect(await inoOf(spec), spec).toBe(inos.get(spec));
 				}
+			},
+		);
+
+		// A filesystem that hands a freed identity to the next file (ext4, overlayfs) cannot tell a delete and re-create
+		// from the original when the bytes are the same. These two pin what holds on every filesystem, whatever it does.
+		it.each(points)(
+			"%s: a spec rewritten in place with its own bytes keeps its identity and bytes, so the removal goes on and is removed",
+			async (_name, phase, match, index, where) => {
+				await plant();
+				const listing = await listed();
+				const before = await snapshot();
+				const rel = SPECS[index] as string;
+				const target = (): string =>
+					where === "aside"
+						? join(active().folderAbs ?? "", rel.slice("plans/mod/".length))
+						: join(workAbs(), "held", String(index));
+				const edit = hookAt(phase, match, async () => {
+					const bytes = await realFs.readFile(target());
+					await realFs.writeFile(target(), bytes);
+				});
+
+				const result = await remove({ listing });
+
+				expect(edit.ran).toBe(true);
+				expect(result).toEqual({ kind: "removed", workLeft: null });
+				expect(await snapshot()).toEqual(without(before, "plans/mod"));
+			},
+		);
+
+		it.each(points)(
+			"%s: a spec deleted and created again with other bytes is never removed, the new bytes stay on disk and nothing else is lost",
+			async (_name, phase, match, index, where) => {
+				await plant();
+				const listing = await listed();
+				const rel = SPECS[index] as string;
+				const other = `${PROPOSED}other bytes for ${rel}\n`;
+				const target = (): string =>
+					where === "aside"
+						? join(active().folderAbs ?? "", rel.slice("plans/mod/".length))
+						: join(workAbs(), "held", String(index));
+				const edit = hookAt(phase, match, async () => {
+					await realFs.rm(target());
+					await realFs.writeFile(target(), other);
+				});
+
+				const result = await remove({ listing });
+
+				expect(edit.ran).toBe(true);
+				expect(["changed", "failed"]).toContain(result.kind);
+				const found = new Set([...(await snapshot()).values()]);
+				expect(found.has(base64(other))).toBe(true);
+				for (const spec of SPECS) if (spec !== rel) expect(found.has(base64(specBytes(spec))), spec).toBe(true);
 			},
 		);
 	});
@@ -808,10 +862,11 @@ async function expectBytesOnDisk(): Promise<void> {
 	for (const rel of SPECS) expect(found.has(base64(specBytes(rel))), `${rel} has no bytes on disk`).toBe(true);
 }
 
-/** Puts a swapped folder back: the junction goes, the folder `swapForLink` moved away returns. */
+/** Puts a swapped folder back: the link goes, the folder `swapForLink` moved away returns. */
 async function swapAndBack(path: string, outside: string): Promise<void> {
 	await swapForLink(path, outside);
-	await realFs.rmdir(path);
+	// A symlink goes with `unlink` (`rmdir` of one is ENOTDIR on POSIX); a Windows junction goes with `rmdir`.
+	await realFs.unlink(path).catch(() => realFs.rmdir(path));
 	await realFs.rename(join(root, "away", String(aways)), path);
 }
 

@@ -45,6 +45,9 @@ type RemoveResult =
  *    take one same-named entry there, a copy write can add one, a rename can bring one in or
  *    replace one. The next check stops everything and reports it, unless the call was the
  *    last unlink of the removal; nothing is put back through the link.
+ *  - On a file system that reuses a deleted file's identity (ext4), a listed spec deleted and
+ *    recreated with exactly the listed bytes passes as the listed file and is removed with it.
+ *    Different bytes are caught by the checks above.
  *  - A file planted between the check that a name is free and the rename that takes it is
  *    replaced: hold, put back, rename back.
  */
