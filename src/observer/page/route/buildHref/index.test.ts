@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DrawerItem, HrefTarget, SessionTab } from "@/observer/page/types/index.js";
+import type { BoardView, DrawerItem, HrefTarget, SessionTab } from "@/observer/page/types/index.js";
 import parseRoute from "@/observer/page/route/parseRoute/index.js";
 import buildHref from "./index.js";
 
@@ -22,6 +22,17 @@ describe("buildHref", () => {
 		expect(buildHref({ kind: "session", token: "t k", projectKey: "my app", sessionId: "a/b", tab: "board" })).toBe(
 			"/p/my%20app/s/a%2Fb?token=t%20k&tab=board",
 		);
+	});
+
+	it.each(["backlog", "epics", "roadmap"] as const)("writes the %s view right after the tab", (view) => {
+		expect(buildHref({ kind: "session", token: "t", projectKey: "k", sessionId: "s", tab: "board", view })).toBe(`/p/k/s/s?token=t&tab=board&view=${view}`);
+		expect(buildHref({ kind: "session", token: "t", projectKey: "k", sessionId: "s", tab: "board", view, item: { kind: "task", slug: "x" } })).toBe(
+			`/p/k/s/s?token=t&tab=board&view=${view}&item=task%3Ax`,
+		);
+	});
+
+	it("omits the board view", () => {
+		expect(buildHref({ kind: "session", token: "t", projectKey: "k", sessionId: "s", tab: "board", view: "board" })).toBe("/p/k/s/s?token=t&tab=board");
 	});
 
 	it.each<[DrawerItem, string]>([
@@ -47,14 +58,17 @@ describe("buildHref", () => {
 			{ kind: "event", sessionId: "s:1", seq: 12 },
 		];
 
-		it.each(tabs.flatMap((tab) => items.map((item) => [tab, item] as const)))("tab %s, item %j", (tab, item) => {
-			const target: HrefTarget = { kind: "session", token: "tok/en", projectKey: "my app", sessionId: "a/b c", tab, item };
+		const views: BoardView[] = ["board", "backlog", "epics", "roadmap"];
+
+		it.each(tabs.flatMap((tab) => views.flatMap((view) => items.map((item) => [tab, view, item] as const))))("tab %s, view %s, item %j", (tab, view, item) => {
+			const target: HrefTarget = { kind: "session", token: "tok/en", projectKey: "my app", sessionId: "a/b c", tab, view, item };
 			expect(parseRoute(split(buildHref(target)))).toEqual({
 				kind: "session",
 				token: "tok/en",
 				projectKey: "my app",
 				sessionId: "a/b c",
 				tab,
+				view,
 				item,
 			});
 		});

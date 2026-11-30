@@ -1,6 +1,6 @@
 import { useState } from "react";
 import fetchTask from "@/observer/page/api/fetchTask/index.js";
-import BOARD_COLUMNS from "@/service/observer/kanban/shared/columns/index.js";
+import FOLDER_LABELS from "@/service/observer/kanban/shared/folderLabels/index.js";
 import Icon from "@/observer/page/shared/Icon/index.js";
 import Markdown from "@/observer/page/shared/Markdown/index.js";
 import useFetched from "@/observer/page/shared/useFetched/index.js";
@@ -33,7 +33,7 @@ export default function TaskSummary({
 	const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
 	const ready = note.state === "ready" ? note.data : null;
 	const task = ready !== null && ready.task.state === "readable" ? ready.task : null;
-	const column = ready === null ? null : (BOARD_COLUMNS.find((candidate) => candidate.id === ready.column)?.label ?? ready.column);
+	const column = ready === null ? null : FOLDER_LABELS[ready.column];
 	const sections = ready === null ? [] : pickSections(ready.markdown);
 	const toggle = (heading: string): void => {
 		const next = new Set(open);

@@ -6,6 +6,11 @@ import kanbanMoveSeed from "./kanbanSeeds/guide/move/index.js";
 import kanbanCompleteSeed from "./kanbanSeeds/guide/complete/index.js";
 import kanbanStashSeed from "./kanbanSeeds/guide/stash/index.js";
 import kanbanReviewSeed from "./kanbanSeeds/guide/review/index.js";
+import kanbanPlanSprintSeed from "./kanbanSeeds/guide/planSprint/index.js";
+import kanbanStartSprintSeed from "./kanbanSeeds/guide/startSprint/index.js";
+import kanbanCloseSprintSeed from "./kanbanSeeds/guide/closeSprint/index.js";
+import kanbanRankSeed from "./kanbanSeeds/guide/rank/index.js";
+import kanbanEpicSeed from "./kanbanSeeds/guide/epic/index.js";
 
 /**
  * The brain package (`@bitbonsai/mcpvault`) version legacy-launcher detection compares an
@@ -33,7 +38,7 @@ export const MCPVAULT_COMMAND = "mcpvault";
  * including the post-sync seeding step, which reads the published section
  * contract instead of restating a list of artifacts.
  *
- * The returned string has fourteen body sections. The authoritative list, order and
+ * The returned string has nineteen body sections. The authoritative list, order and
  * per-section roles are owned by `@/service/brainContract`; the parser enforces
  * it and this template must carry a block for every entry. By role:
  *
@@ -49,9 +54,11 @@ export const MCPVAULT_COMMAND = "mcpvault";
  *   - the coding-playbook index, the study-playbook navigation methodology, the
  *     update-playbook maintenance methodology (backend-agnostic: no MCP tool
  *     names) and the research index;
- *   - `kanban-index` and the seven operation guides (`kanban-create`,
+ *   - `kanban-index` and the twelve operation guides (`kanban-create`,
  *     `kanban-work`, `kanban-manage`, `kanban-move`, `kanban-complete`,
- *     `kanban-stash`, `kanban-review`): an exact, lossless split of the user's
+ *     `kanban-stash`, `kanban-review`, `kanban-plan-sprint`,
+ *     `kanban-start-sprint`, `kanban-close-sprint`, `kanban-rank`,
+ *     `kanban-epic`): an exact, lossless split of the user's
  *     working kanban guide into a short index (task folders, tasks, project, cleanup rules, how to
  *     reach the tasks) and one guide per operation. They are Obsidian-specific by
  *     design (wiki links, the `Related:` line, the
@@ -105,7 +112,7 @@ export default function obsidianBrainAideTemplate(): string {
 		`your task, follow the references it lists to deepen context, and check those\n` +
 		`files' references too. Stay in scope; don't follow references into unrelated topics.\n` +
 		`\n` +
-		`Project work is tracked as kanban tasks in per-project folders under \`kanban/<project>/\`, one subfolder per column. Before any task operation, read the kanban index at \`kanban/kanban.md\`, then read only the guide it links for the operation you are performing.\n` +
+		`Project work is tracked as kanban tasks in per-project folders under \`kanban/<project>/\`: the active sprint's board columns, the backlog, the archive, and the project's sprint, epic and roadmap notes. Before any task operation, read the kanban index at \`kanban/kanban.md\`, then read only the guide it links for the operation you are performing.\n` +
 		`\n` +
 		`<!-- aide-orientation-end -->\n` +
 		`\n` +
@@ -193,10 +200,10 @@ export default function obsidianBrainAideTemplate(): string {
 		`   are unreachable, the correct response is to STOP and ask the user to restart,\n` +
 		`   never to improvise via the filesystem.\n` +
 		`\n` +
-		`   When the brain MCP tools ARE available, read the section list: call \`aide_init\` with no arguments (a read-only summary call) and take \`brainSummary.sections\` from the step named \`Brain config (brain.aide)\`. For each entry whose \`role\` is \`seed\`: presence-check its \`seedPath\` via \`mcp__brain__list_directory\` (or the read tool); a missing folder means the file is absent. Skip any artifact that already exists (presence-only check — do not overwrite user-edited content). For each absent one, call \`aide_brain\` with \`kind\` set to that entry's \`marker\`. When \`found\` is true, \`instructions\` holds that section's bytes: drop the empty lines at their start and end and write them with \`mcp__brain__write_note\` at \`seedPath\`. When those bytes open with a \`---\` frontmatter block, pass that block's fields as the tool's \`frontmatter\` argument and only the text after its closing \`---\` (leading empty lines dropped) as \`content\`; never leave a frontmatter block inside \`content\`, or the file will not have real frontmatter. When \`found\` is false, surface \`instructions\` to the user and write nothing for that entry.\n` +
+		`   When the brain MCP tools ARE available, read the section list: call \`aide_init\` with no arguments (a read-only summary call) and take \`brainSummary.sections\` from the step named \`Brain config (brain.aide)\`. For each entry whose \`role\` is \`seed\`: presence-check its \`seedPath\` via \`mcp__brain__list_directory\` (or the read tool); a missing folder means the file is absent. A present seed is never rewritten unasked. For a present seed whose \`marker\` starts with \`kanban-\`, read the note with \`mcp__brain__read_note\` and call \`aide_upgrade\` with \`category: "brain"\`, \`brainChange: <marker>\` and \`seedText: <the note's text as read>\`. On \`outcome: "seed-change"\`, show the user its \`before\` and \`after\` and ask with \`AskUserQuestion\` (Overwrite / Keep mine), one note at a time; on Overwrite, write \`after\` at \`seedPath\` exactly as a new seed is written below (frontmatter split). On \`seed-current\` or \`seed-customized\`, leave the note as it is. Every other present seed is skipped. For each absent one, call \`aide_brain\` with \`kind\` set to that entry's \`marker\`. When \`found\` is true, \`instructions\` holds that section's bytes: drop the empty lines at their start and end and write them with \`mcp__brain__write_note\` at \`seedPath\`. When those bytes open with a \`---\` frontmatter block, pass that block's fields as the tool's \`frontmatter\` argument and only the text after its closing \`---\` (leading empty lines dropped) as \`content\`; never leave a frontmatter block inside \`content\`, or the file will not have real frontmatter. When \`found\` is false, surface \`instructions\` to the user and write nothing for that entry.\n` +
 		`\n` +
 		`   After the seeding loop completes, emit a brief completion summary naming\n` +
-		`   each artifact and whether it was seeded or already present. Do not emit a\n` +
+		`   each artifact and whether it was seeded, updated or already present. Do not emit a\n` +
 		`   restart message — the brain is fully wired and seeded; the user can now use\n` +
 		`   \`/aide\` normally.\n` +
 		`\n` +
@@ -559,6 +566,36 @@ export default function obsidianBrainAideTemplate(): string {
 		`\n` +
 		kanbanReviewSeed +
 		`\n` +
-		`<!-- aide-kanban-review-end -->`
+		`<!-- aide-kanban-review-end -->\n` +
+		`\n` +
+		`<!-- aide-kanban-plan-sprint-start -->\n` +
+		`\n` +
+		kanbanPlanSprintSeed +
+		`\n` +
+		`<!-- aide-kanban-plan-sprint-end -->\n` +
+		`\n` +
+		`<!-- aide-kanban-start-sprint-start -->\n` +
+		`\n` +
+		kanbanStartSprintSeed +
+		`\n` +
+		`<!-- aide-kanban-start-sprint-end -->\n` +
+		`\n` +
+		`<!-- aide-kanban-close-sprint-start -->\n` +
+		`\n` +
+		kanbanCloseSprintSeed +
+		`\n` +
+		`<!-- aide-kanban-close-sprint-end -->\n` +
+		`\n` +
+		`<!-- aide-kanban-rank-start -->\n` +
+		`\n` +
+		kanbanRankSeed +
+		`\n` +
+		`<!-- aide-kanban-rank-end -->\n` +
+		`\n` +
+		`<!-- aide-kanban-epic-start -->\n` +
+		`\n` +
+		kanbanEpicSeed +
+		`\n` +
+		`<!-- aide-kanban-epic-end -->`
 	);
 }

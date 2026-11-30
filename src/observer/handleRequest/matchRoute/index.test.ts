@@ -9,6 +9,9 @@ import getFile from "../../routes/getFile/index.js";
 import getIndex from "../../routes/getIndex/index.js";
 import getStatus from "../../routes/getStatus/index.js";
 import getSessionPage from "../../routes/getSessionPage/index.js";
+import getBacklog from "../../routes/getBacklog/index.js";
+import getEpics from "../../routes/getEpics/index.js";
+import getRoadmap from "../../routes/getRoadmap/index.js";
 import getTask from "../../routes/getTask/index.js";
 import listProjects from "../../routes/listProjects/index.js";
 import listSessions from "../../routes/listSessions/index.js";
@@ -26,6 +29,9 @@ describe("matchRoute — resolves every route", () => {
 		{ method: "GET", pathname: "/api/projects/proj-abcdef/events", handler: getEvents, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
 		{ method: "GET", pathname: "/api/projects/proj-abcdef/file", handler: getFile, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
 		{ method: "GET", pathname: "/api/projects/proj-abcdef/task/my-task", handler: getTask, params: { project: "proj-abcdef", slug: "my-task" }, readRoute: true, tokenAccess: "required" },
+		{ method: "GET", pathname: "/api/projects/proj-abcdef/backlog", handler: getBacklog, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
+		{ method: "GET", pathname: "/api/projects/proj-abcdef/epics", handler: getEpics, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
+		{ method: "GET", pathname: "/api/projects/proj-abcdef/roadmap", handler: getRoadmap, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
 		{ method: "GET", pathname: "/api/projects/proj-abcdef/sessions", handler: listSessions, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
 		{ method: "POST", pathname: "/api/projects/proj-abcdef/sessions/abc-123/archive", handler: archiveSession, params: { project: "proj-abcdef", id: "abc-123" }, readRoute: true, tokenAccess: "required" },
 	{ method: "GET", pathname: "/api/projects/proj-abcdef/archive", handler: listArchived, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },

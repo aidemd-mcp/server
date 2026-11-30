@@ -231,6 +231,7 @@ describe("aide_cleanup registration", () => {
 });
 
 const brainMarkers = brainContract.map(({ marker }) => marker);
+const seedMarker = brainContract.find(({ role }) => role === "seed")!.marker;
 
 async function listTools(): Promise<
 	{ name: string; description: string; inputSchema: { properties: Record<string, { type: string; enum?: string[] }> } }[]
@@ -383,6 +384,7 @@ describe("aide_upgrade brain category routing", () => {
 			path: undefined,
 			brainChange: (args as { brainChange?: string }).brainChange,
 			beforeHash: (args as { beforeHash?: string }).beforeHash,
+			seedText: undefined,
 		});
 		expect(response.content[0].text).toBe(JSON.stringify(brainResult, null, 2));
 		expect(mockUpgrade).not.toHaveBeenCalled();
@@ -398,6 +400,21 @@ describe("aide_upgrade brain category routing", () => {
 			path: "/some/project",
 			brainChange: undefined,
 			beforeHash: undefined,
+			seedText: undefined,
+		});
+	});
+
+	it("passes seedText through to brainCategory with brainChange", async () => {
+		mockBrainCategory.mockResolvedValue(brainResult);
+
+		await callTool("aide_upgrade", { category: "brain", brainChange: seedMarker, seedText: "# note" });
+
+		expect(mockBrainCategory).toHaveBeenCalledWith({
+			root,
+			path: undefined,
+			brainChange: seedMarker,
+			beforeHash: undefined,
+			seedText: "# note",
 		});
 	});
 
@@ -473,6 +490,12 @@ describe("aide_upgrade registration", () => {
 		const { inputSchema } = await findTool("aide_upgrade");
 
 		expect(inputSchema.properties.beforeHash.type).toBe("string");
+	});
+
+	it("registers seedText as a string", async () => {
+		const { inputSchema } = await findTool("aide_upgrade");
+
+		expect(inputSchema.properties.seedText.type).toBe("string");
 	});
 
 	it("offers the hooks category", async () => {

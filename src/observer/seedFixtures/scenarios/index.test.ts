@@ -3,6 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import read from "@/service/observer/event/read/index.js";
+import readBacklog from "@/service/observer/kanban/backlog/read/index.js";
+import readEpics from "@/service/observer/kanban/epics/read/index.js";
+import readRoadmap from "@/service/observer/kanban/roadmap/read/index.js";
 import { inputSchema } from "@/service/observer/event/shared/schema/index.js";
 import rebuildStatus from "@/observer/rebuildStatus/index.js";
 import resolveRoot from "@/util/runtimePaths/resolveRoot/index.js";
@@ -10,7 +13,7 @@ import seedFixtures from "@/observer/seedFixtures/index.js";
 import type { FixtureSet, SeededFixtures } from "@/observer/seedFixtures/types/index.js";
 import scenarios from "./index.js";
 
-/** Seeding all ten scenarios (about a hundred files and a dozen child processes) takes a few seconds. */
+/** Seeding all twelve scenarios (about two hundred files and a dozen child processes) takes a few seconds. */
 const SEED_TIMEOUT_MS = 120_000;
 
 const EXPECTED_LABELS = [
@@ -24,6 +27,8 @@ const EXPECTED_LABELS = [
 	"s-large",
 	"s-qa-fix",
 	"s-no-folder",
+	"s-no-sprint",
+	"s-old-board",
 ];
 
 const EXPECTED_IDS = [
@@ -37,6 +42,8 @@ const EXPECTED_IDS = [
 	"large",
 	"qaFixRound",
 	"noRoot",
+	"noActiveSprint",
+	"legacyBoard",
 ];
 
 /** The catalog scenario with this id. */
@@ -52,7 +59,7 @@ function countSpecs(files: Record<string, string>): number {
 }
 
 describe("scenarios catalog", () => {
-	it("holds the ten scenarios, in the handoff's order, labelled with its state names and with unique ids", () => {
+	it("holds the twelve scenarios, the handoff's ten in its order then the two sprint-board edge cases, labelled with its state names and with unique ids", () => {
 		const ids = scenarios({ set: "sessions" }).map((scenario) => scenario.id);
 
 		expect(ids).toEqual(EXPECTED_IDS);
@@ -82,14 +89,15 @@ describe("scenarios catalog", () => {
 			const tasks = board !== null && "tasks" in board ? board.tasks : [];
 			expect(new Set(tasks.map((task) => `${task.column}/${task.slug}`)).size, `${id} unique tasks`).toBe(tasks.length);
 			return Object.fromEntries(
-				["backlog", "todo", "in-progress", "in-review", "done"].map((column) => [column, tasks.filter((task) => task.column === column).length]),
+				["backlog", "todo", "in-progress", "in-review", "done", "archive"].map((column) => [column, tasks.filter((task) => task.column === column).length]),
 			);
 		};
 
+		// Done is the active sprint's five newest tasks; the older ones are in the archive (128 and 14 in all).
 		expect(countSpecs(scenarioOf("large").project.files)).toBe(47);
-		expect(columnCounts("large")).toEqual({ backlog: 41, todo: 22, "in-progress": 2, "in-review": 1, done: 128 });
+		expect(columnCounts("large")).toEqual({ backlog: 41, todo: 22, "in-progress": 2, "in-review": 1, done: 5, archive: 123 });
 		expect(countSpecs(scenarioOf("building").project.files)).toBe(14);
-		expect(columnCounts("building")).toEqual({ backlog: 4, todo: 3, "in-progress": 2, "in-review": 1, done: 14 });
+		expect(columnCounts("building")).toEqual({ backlog: 4, todo: 3, "in-progress": 2, "in-review": 1, done: 5, archive: 9 });
 		expect(countSpecs(scenarioOf("noEvents").project.files)).toBe(1);
 	});
 
@@ -165,6 +173,9 @@ describe("scenarios as the observer reads them", () => {
 		await rm(base, { recursive: true, force: true });
 	});
 
+	/** The seeded project root of a scenario. */
+	const rootOf = (id: string) => seeded.scenarios.find((scenario) => scenario.id === id)!.projectRoot;
+
 	it("seeds one project per scenario, each with the sessions its scenario lists", () => {
 		expect(seeded.scenarios.map((scenario) => scenario.id)).toEqual(EXPECTED_IDS);
 		for (const scenario of seeded.scenarios) {
@@ -222,6 +233,84 @@ describe("scenarios as the observer reads them", () => {
 		const [rail] = statuses.get("qaFixRound")!.rails;
 
 		expect(rail.stages.find((stage) => stage.phase === "research")).toMatchObject({ state: "skipped", reason: "routing skipped research" });
+	});
+
+	it("reads the shared boards in the sprint layout with the active sprint, and s-old-board in the old layout", () => {
+		for (const id of ["building", "waiting", "idle", "qaFixRound", "noEvents"]) {
+			expect(statuses.get(id)!.board, id).toMatchObject({
+				state: "available",
+				layout: "sprint",
+				sprint: { state: "active", sprint: { name: "2026-11-s3", start: "2026-11-23", end: "2026-12-06" } },
+			});
+		}
+		expect(statuses.get("legacyBoard")!.board).toMatchObject({ state: "available", layout: "legacy" });
+	});
+
+	it("reads s-no-sprint as a sprint board with no active sprint, whose next sprint is the one its tasks are tagged with", () => {
+		const board = statuses.get("noActiveSprint")!.board;
+
+		expect(board).toMatchObject({ state: "available", layout: "sprint", sprint: { state: "none", next: { name: "2026-11-s3" } } });
+		if (board.state !== "available") throw new Error("board not available");
+		expect(board.columns.map((column) => column.tasks.length)).toEqual([0, 0, 0, 0]);
+	});
+
+	it("reads the backlog of the shared board grouped by sprint, with two unassigned tasks", async () => {
+		const result = await readBacklog({ reported: { kanbanTag: "aidemd" }, projectRoot: rootOf("idle") });
+
+		if (result.state !== "available") throw new Error(`backlog is ${result.state}`);
+		expect(result.groups.map((group) => [group.sprint.name, group.tasks.length])).toEqual([
+			["2026-11-s3", 0],
+			["2026-12-s1", 2],
+		]);
+		expect(result.unassigned).toHaveLength(2);
+		expect(result.unknownSprint).toEqual([]);
+	});
+
+	it("reads the backlog of s-no-sprint with the current sprint's tasks in it", async () => {
+		const result = await readBacklog({ reported: { kanbanTag: "aidemd" }, projectRoot: rootOf("noActiveSprint") });
+
+		if (result.state !== "available") throw new Error(`backlog is ${result.state}`);
+		expect(result.groups.map((group) => group.sprint.name)).toEqual(["2026-11-s3", "2026-12-s1"]);
+		expect(result.groups[0]!.tasks).toHaveLength(11);
+	});
+
+	it("reads the epics of the shared board with their done counts and the task whose epic has no note", async () => {
+		const result = await readEpics({ reported: { kanbanTag: "aidemd" }, projectRoot: rootOf("idle") });
+
+		if (result.state !== "available") throw new Error(`epics is ${result.state}`);
+		expect(result.epics.map((epic) => [epic.slug, epic.state === "readable" ? epic.status : epic.state])).toEqual([
+			["observer", "open"],
+			["scoring", "open"],
+			["cli", "done"],
+		]);
+		expect(result.epics.every((epic) => epic.total > 0)).toBe(true);
+		expect(result.unknownEpic.map((task) => task.slug)).toEqual(["cli-spec-search"]);
+	});
+
+	it("reads the roadmap of the shared board with a task above its blocker, a missing reference and the Unplanned list", async () => {
+		const result = await readRoadmap({ reported: { kanbanTag: "aidemd" }, projectRoot: rootOf("idle") });
+
+		if (result.state !== "available") throw new Error(`roadmap is ${result.state}`);
+		expect(result.sections.map((section) => ("slug" in section.epic ? section.epic.slug : ""))).toEqual(["observer", "scoring"]);
+
+		const scoring = result.sections[1]!;
+		expect(scoring.entries.map((entry) => [entry.kind, entry.rank])).toEqual([
+			["task", 1],
+			["task", 2],
+			["task", 3],
+			["missing", 4],
+		]);
+		expect(scoring.entries[0]).toMatchObject({ kind: "task", aboveBlockers: ["aide-score-misaligned-rank"] });
+		expect(scoring.entries[3]).toMatchObject({ kind: "missing", slug: "retired-ranking-pass" });
+		expect(result.unplanned).toHaveLength(1);
+	});
+
+	it("reads the planning views of s-old-board as not set up", async () => {
+		const root = rootOf("legacyBoard");
+
+		for (const read of [readBacklog, readEpics, readRoadmap]) {
+			expect(await read({ reported: { kanbanTag: "aidemd" }, projectRoot: root })).toMatchObject({ state: "not-set-up" });
+		}
 	});
 
 	it("reads brainUnreachable with a board that cannot be located", () => {

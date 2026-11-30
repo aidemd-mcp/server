@@ -10,6 +10,7 @@ const tree = (misaligned: number): TreePanelModel => ({
 });
 const board = (totals: number[]): BoardModel => ({
 	kind: "board",
+	toolbar: { kind: "none", next: null },
 	countLine: "",
 	columns: totals.map((total, index) => ({ id: "backlog", name: `c${index}`, total, tasks: [], cap: 8 })),
 });

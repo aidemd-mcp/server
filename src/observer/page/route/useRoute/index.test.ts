@@ -64,7 +64,30 @@ const SESSION = "/p/k/s/s1?token=t";
 describe("useRoute", () => {
 	it("starts from the location", () => {
 		const probe = mount(makeBrowser(SESSION));
-		expect(probe.hook.route).toEqual({ kind: "session", token: "t", projectKey: "k", sessionId: "s1", tab: "tree", item: null });
+		expect(probe.hook.route).toEqual({ kind: "session", token: "t", projectKey: "k", sessionId: "s1", tab: "tree", view: "board", item: null });
+		probe.view.unmount();
+	});
+
+	it("sets the board view on the board tab as a history entry that Back undoes", async () => {
+		const browser = makeBrowser(SESSION);
+		const probe = mount(browser);
+
+		probe.hook.setBoardView("roadmap");
+		await probe.settle();
+		expect(browser.pushed).toEqual(["/p/k/s/s1?token=t&tab=board&view=roadmap"]);
+		expect(probe.hook.route).toMatchObject({ tab: "board", view: "roadmap" });
+
+		probe.hook.setBoardView("backlog");
+		await probe.settle();
+		expect(probe.hook.route).toMatchObject({ tab: "board", view: "backlog" });
+
+		browser.back("/p/k/s/s1?token=t&tab=board&view=roadmap");
+		await probe.settle();
+		expect(probe.hook.route).toMatchObject({ tab: "board", view: "roadmap" });
+
+		probe.hook.setBoardView("board");
+		await probe.settle();
+		expect(browser.pushed.at(-1)).toBe("/p/k/s/s1?token=t&tab=board");
 		probe.view.unmount();
 	});
 
@@ -127,6 +150,7 @@ describe("useRoute", () => {
 		const probe = mount(browser);
 
 		probe.hook.setTab("board");
+		probe.hook.setBoardView("roadmap");
 		probe.hook.openItem({ kind: "task", slug: "x" });
 		probe.hook.closeItem();
 		await probe.settle();

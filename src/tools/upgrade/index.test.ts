@@ -735,6 +735,50 @@ describe("UpgradeInput — brainChange and beforeHash", () => {
 	});
 });
 
+describe("UpgradeInput — seedText", () => {
+	const seedMarkers = brainContract.filter((entry) => entry.role === "seed").map(({ marker }) => marker);
+	const liveMarkers = brainContract.filter((entry) => entry.role === "live").map(({ marker }) => marker);
+
+	it.each(seedMarkers)("accepts seedText with category brain and seed section %s", (brainChange) => {
+		expect(UpgradeInput.safeParse({ category: "brain", brainChange, seedText: "# A note" }).success).toBe(true);
+	});
+
+	it("rejects seedText without brainChange", () => {
+		const result = UpgradeInput.safeParse({ category: "brain", seedText: "# A note" });
+		expect(result.success).toBe(false);
+		expect(result.error?.issues.map(({ message }) => message)).toContain("seedText requires brainChange");
+	});
+
+	it("rejects seedText with beforeHash", () => {
+		const result = UpgradeInput.safeParse({
+			category: "brain",
+			brainChange: "kanban-index",
+			seedText: "# A note",
+			beforeHash: "a".repeat(64),
+		});
+		expect(result.success).toBe(false);
+		expect(result.error?.issues.map(({ message }) => message)).toContain(
+			"seedText is a read-only preview and takes no beforeHash",
+		);
+	});
+
+	it.each([...liveMarkers, "launcher"])("rejects seedText for %s, which is not a seed section", (brainChange) => {
+		const result = UpgradeInput.safeParse({ category: "brain", brainChange, seedText: "# A note" });
+		expect(result.success).toBe(false);
+		expect(result.error?.issues.map(({ message }) => message)).toContain("seedText is only valid for a seed section");
+	});
+
+	it("rejects seedText with another category", () => {
+		expect(
+			UpgradeInput.safeParse({ category: "agents", brainChange: "kanban-index", seedText: "# A note" }).success,
+		).toBe(false);
+	});
+
+	it("rejects empty seedText", () => {
+		expect(UpgradeInput.safeParse({ category: "brain", brainChange: "kanban-index", seedText: "" }).success).toBe(false);
+	});
+});
+
 describe("UpgradeInput — targetVersion", () => {
 	it.each([{ targetVersion: "0.13.1" }, { category: "mcp", targetVersion: "0.13.1" }])(
 		"accepts %j",

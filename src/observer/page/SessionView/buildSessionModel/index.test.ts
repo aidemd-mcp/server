@@ -8,7 +8,7 @@ import makeLiveness from "@/observer/page/__fixtures__/makeLiveness/index.js";
 
 const NOW = new Date("2026-01-01T10:00:00.000Z");
 const KEY = "app-abc123";
-const ROUTE: SessionRoute = { kind: "session", token: "tok", projectKey: KEY, sessionId: "s1", tab: "tree", item: null };
+const ROUTE: SessionRoute = { kind: "session", token: "tok", projectKey: KEY, sessionId: "s1", tab: "tree", view: "board", item: null };
 
 function event(fields: Record<string, unknown> & { kind: ObserverEvent["kind"]; seq: number; ts?: string; sessionId?: string }): ObserverEvent {
 	return { v: 1, ts: "2026-01-01T09:00:00.000Z", sessionId: "s1", pid: 1, ...fields } as ObserverEvent;

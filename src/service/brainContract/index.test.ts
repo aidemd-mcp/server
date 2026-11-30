@@ -44,7 +44,7 @@ describe("brainContract", () => {
 		expect(brainContract[1]).toMatchObject({ marker: "config", role: "live" });
 	});
 
-	it("lists the fourteen required sections in the committed order", () => {
+	it("lists the nineteen required sections in the committed order", () => {
 		expect(brainContract.map((entry) => entry.marker)).toEqual([
 			"orientation",
 			"config",
@@ -60,6 +60,11 @@ describe("brainContract", () => {
 			"kanban-complete",
 			"kanban-stash",
 			"kanban-review",
+			"kanban-plan-sprint",
+			"kanban-start-sprint",
+			"kanban-close-sprint",
+			"kanban-rank",
+			"kanban-epic",
 		]);
 	});
 
@@ -92,6 +97,11 @@ describe("brainContract", () => {
 			"kanban-complete",
 			"kanban-stash",
 			"kanban-review",
+			"kanban-plan-sprint",
+			"kanban-start-sprint",
+			"kanban-close-sprint",
+			"kanban-rank",
+			"kanban-epic",
 		];
 		for (const marker of guides)
 			expect(seedPaths.get(marker)?.startsWith("kanban/guide/")).toBe(true);

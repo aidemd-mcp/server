@@ -14,7 +14,7 @@ const model = {
 
 function render(tab: SessionTab, session: SessionModel = model): string {
 	return renderToStaticMarkup(
-		<TabPanel tab={tab} model={session} now={new Date()} token="tok" projectKey="k" routeSessionId="s1" onOpen={() => undefined} />,
+		<TabPanel tab={tab} model={session} now={new Date()} token="tok" projectKey="k" routeSessionId="s1" view="board" onView={() => undefined} statusAt={null} onOpen={() => undefined} />,
 	);
 }
 

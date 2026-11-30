@@ -61,13 +61,13 @@ describe("summarizeBrainConfig", () => {
 			/mcpServerConfig:[\s\S]*?\n---/,
 			"mcpServerConfig:\n  command: node\n  args:\n    - 'custom-server.js'\n---",
 		);
-		const withoutLastSection = otherLauncher.slice(0, otherLauncher.indexOf("<!-- aide-kanban-review-start -->")).trimEnd() + "\n";
+		const withoutLastSection = otherLauncher.slice(0, otherLauncher.indexOf("<!-- aide-kanban-epic-start -->")).trimEnd() + "\n";
 		const parse = parseBrainAideFromString(withoutLastSection);
 		if (parse.kind !== "missing-sections") throw new Error("the trimmed config must parse as missing-sections");
 
 		const summary = summarizeBrainConfig(parse);
 
-		expect(summary.missingSections).toEqual(["kanban-review"]);
+		expect(summary.missingSections).toEqual(["kanban-epic"]);
 		expect(summary.templateIntegration).toBe(false);
 	});
 

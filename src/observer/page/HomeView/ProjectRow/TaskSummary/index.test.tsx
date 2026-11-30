@@ -86,6 +86,11 @@ describe("TaskSummary", () => {
 		expect(html).not.toContain("pm-sec-b");
 	});
 
+	it.each([["archive", "Archived"], ["backlog", "Backlog"]] as const)("labels a task in the %s folder %s", (column, label) => {
+		vi.mocked(useFetched).mockReturnValue(ready({ column, task: { state: "readable", slug: "fix-login", column, title: "T", priority: "p2", tags: [], inSession: false } }));
+		expect(render()).toContain(`<span class="av-badge neutral">${label}</span>`);
+	});
+
 	it("still shows the column and the sections when the note's frontmatter is unreadable, with the reported title", () => {
 		vi.mocked(useFetched).mockReturnValue(ready({ task: { state: "unreadable", slug: "fix-login", column: "todo", reason: "bad", inSession: false } }));
 		const html = render();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BoardColumn, BoardColumnId, BoardTask, ObserverEvent, Status } from "@/types/index.js";
+import type { BoardColumn, BoardColumnId, BoardSprint, BoardTask, ObserverEvent, Status } from "@/types/index.js";
 import type { ProjectView } from "@/observer/types/index.js";
 import buildBoardModel from "./index.js";
 
@@ -23,7 +23,12 @@ function column({ id, label, tasks }: { id: BoardColumnId; label: BoardColumn["l
 }
 
 function boardView({ columns }: { columns: BoardColumn[] }): ProjectView {
-	const board = { state: "available" as const, kanbanTag: "proj", boardFolder: "/brain/kanban/proj", columns };
+	const board = { state: "available" as const, kanbanTag: "proj", boardFolder: "/brain/kanban/proj", columns, layout: "legacy" as const, hint: "Run /aide:upgrade." };
+	return { state: "ready", projectKey: "app-1", status: { generatedAt: GENERATED_AT, board } as Status };
+}
+
+function sprintView({ sprint, columns }: { sprint: BoardSprint; columns: BoardColumn[] }): ProjectView {
+	const board = { state: "available" as const, kanbanTag: "proj", boardFolder: "/brain/kanban/proj", columns, layout: "sprint" as const, sprint };
 	return { state: "ready", projectKey: "app-1", status: { generatedAt: GENERATED_AT, board } as Status };
 }
 
@@ -99,7 +104,39 @@ describe("buildBoardModel", () => {
 		const backlog: BoardTask[] = [{ state: "unreadable", slug: "broken", column: "backlog", reason: "frontmatter is not YAML", inSession: false }];
 		const model = buildBoardModel({ view: boardView({ columns: fiveColumns({ backlog }) }), events: [], focus: "s1" });
 		if (model.kind !== "board") throw new Error("expected a board");
-		expect(model.columns[0]!.tasks[0]).toEqual({ slug: "broken", title: "broken", priority: null, type: null, linked: false, unreadable: "frontmatter is not YAML" });
+		expect(model.columns[0]!.tasks[0]).toEqual({ slug: "broken", title: "broken", priority: null, type: null, linked: false, unreadable: "frontmatter is not YAML", chips: [] });
+	});
+
+	it("maps the four columns of a sprint board and puts the active sprint in its toolbar", () => {
+		const columns = fiveColumns({}).slice(1);
+		const view = sprintView({ sprint: { state: "active", sprint: { name: "s-12", start: "2026-11-23", end: "2026-12-06" } }, columns });
+		const model = buildBoardModel({ view, events: [], focus: "s1" });
+		if (model.kind !== "board") throw new Error("expected a board");
+		expect(model.columns.map((entry) => entry.id)).toEqual(["todo", "in-progress", "in-review", "done"]);
+		expect(model.toolbar).toEqual({ kind: "sprint", name: "Sprint s-12", dates: "23 Nov – 6 Dec", goal: null });
+	});
+
+	it("keeps four empty columns and says there is no active sprint", () => {
+		const view = sprintView({ sprint: { state: "none", next: { name: "s-13", start: "2026-12-07" } }, columns: fiveColumns({}).slice(1) });
+		const model = buildBoardModel({ view, events: [], focus: "s1" });
+		if (model.kind !== "board") throw new Error("expected a board");
+		expect(model.columns).toHaveLength(4);
+		expect(model.toolbar).toEqual({ kind: "none", next: { name: "s-13", label: "Next: s-13, planned from 7 Dec" } });
+	});
+
+	it("keeps five columns and the migrate hint for an old-layout board", () => {
+		const model = buildBoardModel({ view: boardView({ columns: fiveColumns({}) }), events: [], focus: "s1" });
+		if (model.kind !== "board") throw new Error("expected a board");
+		expect(model.columns).toHaveLength(5);
+		expect(model.toolbar).toEqual({ kind: "legacy", hint: "Run /aide:upgrade." });
+	});
+
+	it("words the reader's marks as chips on a card", () => {
+		const marked: BoardTask = { ...task({ slug: "stray", column: "todo" }), marks: ["out-of-sprint", "duplicated"] } as BoardTask;
+		const columns = fiveColumns({}).slice(1).map((entry) => (entry.id === "todo" ? { ...entry, tasks: [marked] } : entry));
+		const model = buildBoardModel({ view: sprintView({ sprint: { state: "none", next: null }, columns }), events: [], focus: "s1" });
+		if (model.kind !== "board") throw new Error("expected a board");
+		expect(model.columns[0]!.tasks[0]!.chips).toEqual(["Not in this sprint", "Duplicate"]);
 	});
 
 	it.each([

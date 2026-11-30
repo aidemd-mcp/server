@@ -1,4 +1,5 @@
 import type { BrainSectionContractEntry, BrainSectionField, BrainSectionMarker } from "@/service/brainContract/index.js";
+import type brainContract from "@/service/brainContract/index.js";
 
 import type { AlignmentValue, WorkStatus } from "@/tools/frontmatter/types/index.js";
 import type { HookEventName } from "@/service/observer/event/types/index.js";
@@ -10,7 +11,7 @@ export type { ObserverRecord } from "@/service/observer/event/shared/observerRec
 export type { EndedMark } from "@/service/observer/event/shared/endedMark/index.js";
 export type { Presence } from "@/service/observer/event/shared/presenceRecord/index.js";
 export type { RecordOutcome, SessionLog, DeleteOutcome, ProjectLog, SessionLiveness, UnlinkedPresence, LivenessReport, RawSessionLog, HookEventName, TouchPresenceInput, TouchOutcome, EndSessionOutcome, ConversationRef, CallerConversation, MarkClosedOutcome, ReopenOutcome } from "@/service/observer/event/types/index.js";
-export type { BoardColumnId, ReportedLocation, BoardUnavailable, BoardTask, BoardColumn, Board, BoardResult, TaskReadResult } from "@/service/observer/kanban/types/index.js";
+export type { BoardColumnId, ReportedLocation, BoardUnavailable, BoardTask, BoardColumn, Board, BoardResult, TaskReadResult, SprintColumnId, TaskFolderId, BoardLayout, TaskMark, SprintStatus, SprintNote, SprintSummary, BoardSprint, SprintBoard, LegacyBoard, KanbanNotSetUp, EpicStatus, EpicNote, EpicEntry, BacklogGroup, AvailableBacklog, BacklogResult, AvailableEpics, EpicsResult, RoadmapEntry, RoadmapSection, AvailableRoadmap, RoadmapResult } from "@/service/observer/kanban/types/index.js";
 export type { Phase, StatusInput, FileProgress, TreeFileEntry, TreeFileKind, ModuleNode, WorkFileEntry, SessionRecord, SessionSummary, RunningWork, WaitingFile, RailPhaseState, RailPhase, PipelineRail, HistoryRow, StatusPart, StatusProblem, Status } from "@/service/observer/status/types/index.js";
 
 /** The four .aide spec types: intent, research, plan, todo. */
@@ -552,6 +553,16 @@ export type BrainCategoryResult =
 	| { outcome: "missing"; target: BrainSectionMarker; template: string; instructions: string }
 	/** The hash-guarded change was written to brain.aide. */
 	| { outcome: "applied"; target: BrainChangeTarget }
+	/**
+	 * A seeded brain note is a known older bundled version. `before` is the text the agent sent,
+	 * unchanged; `after` is the bundled seed's text, frontmatter included, with edge blank lines
+	 * dropped. Nothing is written by the tool: the user's yes and the agent's brain write apply it.
+	 */
+	| { outcome: "seed-change"; target: SeedSectionMarker; before: string; after: string; instructions: string }
+	/** A seeded brain note already matches the bundled seed; there is nothing to change. */
+	| { outcome: "seed-current"; target: SeedSectionMarker; instructions: string }
+	/** A seeded brain note matches no bundled version, so it is the user's own text and is never offered. */
+	| { outcome: "seed-customized"; target: SeedSectionMarker; instructions: string }
 	/** The request was refused; `instructions` says why and what to do. */
 	| { outcome: "refused"; instructions: string };
 
@@ -574,6 +585,21 @@ export type OutdatedSectionVersion = {
 	fingerprint: string;
 	seenIn: string;
 };
+
+/**
+ * Kebab-case marker of a required section whose contract role is `seed`: the
+ * sections whose body is written into the brain as a note at their `seedPath`.
+ * Derived from `brainContract`, so a new seed entry joins it automatically.
+ */
+export type SeedSectionMarker = Extract<(typeof brainContract)[number], { role: "seed" }>["marker"];
+
+/**
+ * How a note already in the brain relates to the bundled seed of its marker:
+ * `"current"` (it is the bundled seed), `"outdated"` (it is a known older
+ * bundled version, safe to offer for overwrite) or `"customized"` (it matches
+ * neither, so it is the user's own text and is never offered).
+ */
+export type SeedNoteMatch = "current" | "outdated" | "customized";
 
 /**
  * Where the npx package spec sits in an npx launcher's args. Both

@@ -1,11 +1,13 @@
 import type { BoardColumnId } from "@/types/index.js";
 import Notice from "@/observer/page/shared/Notice/index.js";
-import type { BoardModel, DrawerItem } from "@/observer/page/types/index.js";
+import type { BoardModel, BoardView, DrawerItem } from "@/observer/page/types/index.js";
 import BoardColumn from "./BoardColumn/index.js";
+import BoardToolbar from "./BoardToolbar/index.js";
 
 /**
- * The Board tab: a toolbar naming the outline and the count line over the five columns, or the one
- * notice that says why there is no board. A failed board shows its reason here only (`role=status`),
+ * The Board tab: a toolbar (the sprint line, the outline note and the count line) over the columns
+ * the board carries (four in the sprint layout, even with no active sprint, five in the old one), or
+ * the one notice that says why there is no board. A failed board shows its reason here only (`role=status`),
  * a board that was never located a calm notice. Which columns show every task is the caller's
  * (`expanded`, `onToggle`), so it survives a trip to another tab.
  */
@@ -16,6 +18,7 @@ export default function BoardPanel({
 	onOpen,
 	note,
 	linkedLabel,
+	onView,
 }: {
 	board: BoardModel;
 	expanded: ReadonlySet<BoardColumnId>;
@@ -25,6 +28,8 @@ export default function BoardPanel({
 	note?: string;
 	/** The outlined cards' badge word; `This session` when absent. */
 	linkedLabel?: string;
+	/** Opens another board view; the next-sprint control calls it with `backlog` and the sprint's name. Without it that control is text. */
+	onView?(view: BoardView, focusSprint?: string): void;
 }) {
 	if (board.kind === "unavailable") {
 		const err = board.tone === "err";
@@ -38,10 +43,7 @@ export default function BoardPanel({
 
 	return (
 		<>
-			<div className="av-toolbar">
-				<span className="t2">{note ?? "Tasks linked to this session are outlined."}</span>
-				<span className="count">{board.countLine}</span>
-			</div>
+			<BoardToolbar toolbar={board.toolbar} countLine={board.countLine} note={note} onNext={onView === undefined ? undefined : (name) => onView("backlog", name)} />
 			<div className="av-board">
 				{board.columns.map((column) => (
 					<BoardColumn

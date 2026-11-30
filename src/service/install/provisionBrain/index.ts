@@ -8,6 +8,7 @@ export { default as planBrainRepair } from "./planBrainRepair/index.js";
 export { default as detectBrainMigration } from "./detectBrainMigration/index.js";
 export { default as parseBundledTemplate } from "./parseBundledTemplate/index.js";
 export { default as isTemplateIntegration } from "./isTemplateIntegration/index.js";
+export { default as classifySeedNote } from "./classifySeedNote/index.js";
 
 /** Read a file, returning empty string if it doesn't exist. */
 async function safeReadFile(path: string): Promise<string> {

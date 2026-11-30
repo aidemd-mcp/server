@@ -13,8 +13,21 @@ describe("parseRoute", () => {
 			projectKey: "my app-1a2b3c",
 			sessionId: "20260101T000000000Z-abcdef",
 			tab: "tree",
+			view: "board",
 			item: null,
 		});
+	});
+
+	it.each(["board", "backlog", "epics", "roadmap"])("reads the %s view", (view) => {
+		expect(parseRoute({ pathname: "/p/k/s/s", search: `?token=t&tab=board&view=${view}` })).toMatchObject({ kind: "session", view });
+	});
+
+	it.each(["", "nope", "ROADMAP", "constructor", "__proto__"])("falls back to the board view for %j", (view) => {
+		expect(parseRoute({ pathname: "/p/k/s/s", search: `?token=t&tab=board&view=${view}` })).toMatchObject({ view: "board" });
+	});
+
+	it("reads no view as the board view", () => {
+		expect(parseRoute({ pathname: "/p/k/s/s", search: "?token=t&tab=board" })).toMatchObject({ view: "board" });
 	});
 
 	it.each(["tree", "plans", "board", "record", "sessions", "history"])("reads the %s tab", (tab) => {

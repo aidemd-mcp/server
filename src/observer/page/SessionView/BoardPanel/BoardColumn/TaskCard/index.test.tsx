@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { TaskCardModel } from "@/observer/page/types/index.js";
 import TaskCard from "./index.js";
 
-const TASK: TaskCardModel = { slug: "aide-score-rank", title: "aide_score ranks misaligned specs lower", priority: "p1", type: "bug", linked: false, unreadable: null };
+const TASK: TaskCardModel = { slug: "aide-score-rank", title: "aide_score ranks misaligned specs lower", priority: "p1", type: "bug", linked: false, unreadable: null, chips: [] };
 
 describe("TaskCard", () => {
 	it("draws a button with the title, the slug and the priority and type as words", () => {
@@ -24,6 +24,11 @@ describe("TaskCard", () => {
 		expect(html).toContain(`<span class="av-badge av-prio ${priority}">${priority}</span>`);
 	});
 
+	it("draws each chip as a text badge after the priority and type", () => {
+		const html = renderToStaticMarkup(<TaskCard task={{ ...TASK, chips: ["Not in this sprint", "Above its blocker api"] }} onOpen={() => undefined} />);
+		expect(html).toContain('<span class="av-badge neutral">bug</span><span class="av-badge outline">Not in this sprint</span><span class="av-badge outline">Above its blocker api</span>');
+	});
+
 	it("leaves the type badge out when the note has none", () => {
 		const html = renderToStaticMarkup(<TaskCard task={{ ...TASK, type: null }} onOpen={() => undefined} />);
 		expect(html).not.toContain("neutral");
@@ -31,7 +36,7 @@ describe("TaskCard", () => {
 
 	it("shows an Unreadable danger badge in place of priority and type, with the reason on the slug line", () => {
 		const html = renderToStaticMarkup(
-			<TaskCard task={{ slug: "broken", title: "broken", priority: null, type: null, linked: false, unreadable: "frontmatter is not YAML" }} onOpen={() => undefined} />,
+			<TaskCard task={{ slug: "broken", title: "broken", priority: null, type: null, linked: false, unreadable: "frontmatter is not YAML", chips: [] }} onOpen={() => undefined} />,
 		);
 		expect(html).toContain('<span class="t-slug" title="frontmatter is not YAML">broken</span>');
 		expect(html).toContain('<span class="av-badge danger"><span class="ic i-error" aria-hidden="true"></span>Unreadable</span>');

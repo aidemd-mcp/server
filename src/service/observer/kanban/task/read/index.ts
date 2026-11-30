@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import locateBoard from "@/service/observer/kanban/shared/locateBoard/index.js";
+import detectLayout from "@/service/observer/kanban/shared/detectLayout/index.js";
 import readSessionKanban from "@/service/observer/kanban/shared/readSessionKanban/index.js";
 import namesSlug from "@/service/observer/kanban/shared/namesSlug/index.js";
 import parseTaskNote from "@/service/observer/kanban/shared/parseTaskNote/index.js";
@@ -27,8 +28,9 @@ export default async function read({
 	const board = await locateBoard({ projectRoot, reported, kanbanOverride });
 	if (board.state === "unavailable") return board;
 
-	// 2. Find the slug's note inside the board.
-	const file = await findTaskFile({ boardFolder: board.boardFolder, slug });
+	// 2. Find the slug's note inside the board, searching the folders of the board's layout.
+	const layout = await detectLayout({ boardFolder: board.boardFolder });
+	const file = await findTaskFile({ boardFolder: board.boardFolder, slug, layout });
 	if (file.state === "not-found") return { state: "not-found", slug };
 	if (file.state === "refused") return { state: "refused", slug, detail: file.detail };
 

@@ -147,10 +147,36 @@ describe("task/read", () => {
 		expect(vi.mocked(readFile)).not.toHaveBeenCalledWith(outside, expect.anything());
 	});
 
-	it("does not find a task that exists only in archive/", async () => {
+	it("does not find a task that exists only in archive/ on a legacy board", async () => {
 		await writeTask({ column: "archive", slug: "old-task" });
 		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "old-task" });
 		expect(result).toEqual({ state: "not-found", slug: "old-task" });
+	});
+
+	it.each(["archive", "backlog"])("opens a task in %s/ on a sprint board with that column", async (column) => {
+		await mkdir(join(brain, "kanban", TAG, "sprints"), { recursive: true });
+		await writeTask({ column, slug: "parked" });
+		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "parked" });
+		expect(result.state).toBe("found");
+		if (result.state === "found") {
+			expect(result.column).toBe(column);
+			expect(result.task.column).toBe(column);
+		}
+	});
+
+	it("opens a slug in Todo and archive as the Todo task on a sprint board", async () => {
+		await mkdir(join(brain, "kanban", TAG, "sprints"), { recursive: true });
+		await writeTask({ column: "todo", slug: "twice" });
+		await writeTask({ column: "archive", slug: "twice" });
+		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "twice" });
+		expect(result.state === "found" && result.column).toBe("todo");
+	});
+
+	it("does not find a sprint note by its name on a sprint board", async () => {
+		await mkdir(join(brain, "kanban", TAG, "sprints"), { recursive: true });
+		await writeFile(join(brain, "kanban", TAG, "sprints", "s4.md"), "---\nstatus: active\n---\n");
+		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "s4" });
+		expect(result).toEqual({ state: "not-found", slug: "s4" });
 	});
 
 	it("does not find another project's task with the same slug", async () => {

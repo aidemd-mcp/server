@@ -38,6 +38,11 @@ describe("buildTaskDrawer", () => {
 		expect(drawer.taskChips).toEqual({ column: "Todo", priority: "p2", type: null });
 	});
 
+	it.each([["archive", "Archived"], ["backlog", "Backlog"]] as const)("labels a task in the %s folder %s", (column, label) => {
+		const note: TaskNote = { ...NOTE, column, task: { state: "readable", slug: NOTE.slug, column, title: "T", priority: "p2", tags: [], inSession: false } };
+		expect(buildTaskDrawer({ task: note, linked: false, sessionStart: null }).taskChips?.column).toBe(label);
+	});
+
 	it("adds a Linked block naming the session start when this session linked the task", () => {
 		const drawer = buildTaskDrawer({ task: NOTE, linked: true, sessionStart: "Today 14:02" });
 		expect(drawer.blocks.at(-1)).toEqual({

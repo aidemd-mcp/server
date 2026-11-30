@@ -6,6 +6,31 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+### Added
+
+- Jira-style sprints, epics and a ranked roadmap for the kanban board. The board's columns (Todo, In Progress, In Review, Done) now hold only the active sprint's tasks. Every other task waits in `backlog/`, grouped by the sprint it is planned for, and tasks finished in a closed sprint move to `archive/`. Sprints live in `sprints/<name>.md` (goal, start, end, planned, active or closed), epics in `epics/<slug>.md` (title, goal, optional target date, open or done), and the work order in `roadmap.md`: epics in rank order, each with its tasks in rank order, then an Unplanned list. Each task is still exactly one note; sprint, epic and roadmap notes only link to tasks. Tasks gain optional `sprint`, `epic`, `blocked-by`, `related` and `target` fields, and a blocked task always sits after its blockers unless the user confirms the exception by name.
+- Five new kanban guides seeded into the brain: Plan Sprint, Start Sprint, Close Sprint, Rank and Epic. Starting a sprint marks it active first and then moves its tasks onto the board; closing one asks once where unfinished tasks go, archives the Done tasks and marks the sprint closed last, so a run cut off halfway is finished by running it again.
+- The observer page's board names its active sprint and its dates, and a Backlog, Epics and Roadmap view opens from the board's toolbar. With no active sprint the board is empty and names the next planned sprint. A board still on the old layout shows its columns as before, with a hint to run `/aide:upgrade`.
+- `aide_upgrade`'s brain category previews one seeded brain note: `brainChange: <seed marker>` with `seedText` (the note as read) answers `seed-change` with a before and after, `seed-current`, or `seed-customized` for a note the user edited. It never writes the brain. `/aide:brain config` uses it to offer each outdated kanban guide for replacement, one note at a time, only on the user's yes.
+
+### Changed
+
+- The kanban index and the Create, Work, Manage, Move, Complete and Stash guides are rewritten for sprints. Create puts a new task in the backlog unless a sprint is named. Manage's Done-overflow archive rule is gone; closing a sprint replaces it.
+- The kanban skill and the `kanban-maintainer` agent learn the five new operations, name where each task lands (folder, sprint, epic and roadmap position) in every proposal, and stop on a board still on the old layout, pointing at `/aide:upgrade`. They never move a board to the new layout themselves.
+- The `aide-upgrader` agent may now read the brain, read-only, when a `[migration]` entry's Detect names brain content, and hands brain-side changes back to `/aide:upgrade` as follow-ups. `/aide:upgrade` asks about each project's board and moves it on the user's yes.
+- [migration] Brain configs gain the five new kanban guide sections, and the orientation, config and kanban sections change for sprints.
+  - Detect: `.aide/config/brain.aide` lacks any of the markers `kanban-plan-sprint`, `kanban-start-sprint`, `kanban-close-sprint`, `kanban-rank` or `kanban-epic`, or `aide_upgrade`'s summary lists its orientation, config or a kanban section in `staleSections`.
+  - Migrate: `/aide:brain config`. The brain category inserts the missing sections, then previews and applies each stale section through `brainChange` and `beforeHash`.
+  - Confirm: per file, one change at a time, as the brain category already asks.
+- [migration] Kanban guides already seeded into the brain are offered the new text.
+  - Detect: `kanban/kanban.md` or a `kanban/guide/<operation>.md` note for which `aide_upgrade` with `category: "brain"`, `brainChange: <its marker>` and `seedText: <the note as read>` answers `seed-change`. A note answering `seed-current` or `seed-customized` never matches.
+  - Migrate: `/aide:brain config` shows each note's before and after and, on the user's yes, writes the new note through the brain's write tool.
+  - Confirm: per file.
+- [migration] Kanban boards move to the sprint layout.
+  - Detect: a `kanban/<project>/` folder in the brain with no `sprints/` folder, read through the brain's tools. A board already on the sprint layout has `sprints/` and never matches.
+  - Migrate: a follow-up the `/aide:upgrade` caller carries out through the brain's tools, never the kanban skill. `backlog/` stays as it is, unassigned. The Todo, In Progress and In Review tasks become the first sprint, with the name, goal and dates the user gives, each task's `sprint` set. `done/` tasks move to `archive/`. `roadmap.md` is written with a `## Unplanned` list drafted from the board's current order and reordered by the user before it is written. The sprint note `sprints/<name>.md` (status `active`, linking its tasks) is written last, since it creates `sprints/`, so a migration cut off halfway still matches Detect and a rerun finishes it.
+  - Confirm: per file, one board (project) at a time, the upgrading project's own board first.
+
 ### Fixed
 
 - AIDE's hooks setup (`aidemd-mcp init`, `aide_init` and the `/aide:upgrade` hooks category) now adds `.claude/settings.local.json` to the project's own `.gitignore` even when this machine's global git excludes already ignore it. Before, a global rule such as `**/.claude/settings.local.json` meant no project line was written, so teammates, CI and fresh clones saw the file as untracked and could commit one machine's hook paths. The decision now reads only the project's root `.gitignore`. A line that already covers the file (`.claude/settings.local.json`, `/.claude/settings.local.json`, `**/.claude/settings.local.json`, `.claude/` or `/.claude/`) is kept and nothing is added. A later `!` line counts as un-ignoring it, so the line is appended at the end. A project that isn't a git repository still gets no `.gitignore` line. In a project whose hooks are otherwise current, `aide_info` lists `hooks` until the line is added.

@@ -14,6 +14,7 @@ describe("buildTaskCard", () => {
 			type: "bug",
 			linked: false,
 			unreadable: null,
+			chips: [],
 		});
 	});
 
@@ -30,7 +31,13 @@ describe("buildTaskCard", () => {
 			type: null,
 			linked: false,
 			unreadable: "frontmatter is not valid YAML",
+			chips: [],
 		});
+	});
+
+	it("words the reader's marks as chips, on a readable and an unreadable note", () => {
+		expect(buildTaskCard({ task: { ...readable, marks: ["unranked", "out-of-sprint"] } as BoardTask, linked: false }).chips).toEqual(["Unranked", "Not in this sprint"]);
+		expect(buildTaskCard({ task: { ...unreadable, marks: ["duplicated"] }, linked: false }).chips).toEqual(["Duplicate"]);
 	});
 
 	it("carries the linked flag it is given on either kind of note", () => {

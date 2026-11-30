@@ -1,4 +1,4 @@
-import type { BoardColumnId, BoardTask } from "@/types/index.js";
+import type { BoardTask, TaskFolderId } from "@/types/index.js";
 import type { ApiResult } from "@/observer/page/types/index.js";
 import projectPath from "@/observer/page/api/projectPath/index.js";
 import requestJson from "@/observer/page/api/requestJson/index.js";
@@ -12,7 +12,7 @@ export default function fetchTask({
 	token: string;
 	projectKey: string;
 	slug: string;
-}): Promise<ApiResult<{ slug: string; column: BoardColumnId; markdown: string; task: BoardTask }>> {
+}): Promise<ApiResult<{ slug: string; column: TaskFolderId; markdown: string; task: BoardTask }>> {
 	return requestJson({
 		path: projectPath({ projectKey, rest: `task/${encodeURIComponent(slug)}` }),
 		token,

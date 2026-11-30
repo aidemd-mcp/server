@@ -54,6 +54,16 @@ afterEach(() => {
 	vi.mocked(useState).mockReset();
 });
 
+describe("BottomDrawer first render", () => {
+	it("opens on the panel it is given", () => {
+		const markup = renderToStaticMarkup(
+			<BottomDrawer history={HISTORY} sessions={<p>SESSIONS-PANEL</p>} board={<p>BOARD-PANEL</p>} counts={{ sessions: "2", board: "4" }} onOpen={() => undefined} picker={{ sessions: SESSIONS, current: "s1", now: NOW, onPick: () => undefined }} initialOpen="board" />,
+		);
+		expect(markup).toContain("BOARD-PANEL");
+		expect(markup).toContain('<div class="av-drawer-bottom open');
+	});
+});
+
 describe("BottomDrawer closed", () => {
 	it("is one bar of three launcher tabs, each with its count, none selected", () => {
 		const markup = html();

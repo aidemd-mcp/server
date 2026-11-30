@@ -10,6 +10,7 @@ vi.mock("@/service/install/shared/checkGlobalPackage/index.js", () => ({
 
 import checkGlobalPackage from "@/service/install/shared/checkGlobalPackage/index.js";
 import { parseBrainAideFromString } from "@/service/parseBrainAide/index.js";
+import kanbanIndexOldest from "@/service/install/provisionBrain/classifySeedNote/__fixtures__/kanbanIndexOldest/index.js";
 import detectBrainMigration from "@/service/install/provisionBrain/detectBrainMigration/index.js";
 import type { BrainChangeTarget } from "@/types/index.js";
 import brainCategory from "./index.js";
@@ -107,5 +108,18 @@ describe("brainCategory", () => {
 		} finally {
 			await rm(elsewhere, { recursive: true, force: true });
 		}
+	});
+
+	it("routes brainChange with seedText to the seed-note preview without reading any brain config", async () => {
+		// No brain.aide exists in the project: the preview must never open the host config.
+		const result = await brainCategory({ root, brainChange: "kanban-index", seedText: kanbanIndexOldest });
+		if (result.outcome !== "seed-change") throw new Error(`expected seed-change, got: ${JSON.stringify(result)}`);
+		expect(result.before).toBe(kanbanIndexOldest);
+		await expect(readFile(brainAidePath, "utf-8")).rejects.toThrow();
+	});
+
+	it("refuses seedText for a section that is not a seed section", async () => {
+		const result = await brainCategory({ root, brainChange: "orientation", seedText: "anything" });
+		expect(result.outcome).toBe("refused");
 	});
 });

@@ -2,6 +2,7 @@ import type { FixtureScenario } from "@/observer/seedFixtures/types/index.js";
 import KANBAN_TAG from "@/observer/seedFixtures/scenarios/shared/kanbanTag/index.js";
 import lastEventAgoMin from "@/observer/seedFixtures/scenarios/shared/lastEventAgoMin/index.js";
 import moduleFiles from "@/observer/seedFixtures/scenarios/shared/modules/index.js";
+import sprintPlan from "@/observer/seedFixtures/scenarios/shared/sprintPlan/index.js";
 import sessionRecord from "@/observer/seedFixtures/scenarios/shared/sessionRecord/index.js";
 import boardTasks from "@/observer/seedFixtures/scenarios/shared/tasks/index.js";
 import timeline from "@/observer/seedFixtures/scenarios/shared/timeline/index.js";
@@ -22,7 +23,7 @@ export default function noEvents(): FixtureScenario {
 			folderName: "new-project",
 			installed: true,
 			files: { ...rootFiles, ".aide/session.aide": sessionRecord({ variant: "noEvents" }) },
-			board: { kanbanTag: KANBAN_TAG, tasks: boardTasks({ large: false }) },
+			board: { kanbanTag: KANBAN_TAG, tasks: boardTasks({ large: false }), plan: sprintPlan({ active: true }) },
 			reportRoot: true,
 			sessions: [
 				{

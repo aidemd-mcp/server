@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { BoardColumnId } from "@/types/index.js";
-import type { DrawerItem, SessionModel, SessionTab } from "@/observer/page/types/index.js";
-import BoardPanel from "@/observer/page/SessionView/BoardPanel/index.js";
+import type { BoardView, DrawerItem, SessionModel, SessionTab } from "@/observer/page/types/index.js";
+import BoardArea from "@/observer/page/SessionView/BoardArea/index.js";
 import toggleColumn from "@/observer/page/SessionView/BoardPanel/toggleColumn/index.js";
 import PlansTable from "@/observer/page/SessionView/PlansTable/index.js";
 import ProjectInfo from "@/observer/page/SessionView/ProjectInfo/index.js";
@@ -24,6 +24,9 @@ export default function TabPanel({
 	token,
 	projectKey,
 	routeSessionId,
+	view,
+	onView,
+	statusAt,
 	onOpen,
 }: {
 	tab: SessionTab;
@@ -32,6 +35,11 @@ export default function TabPanel({
 	token: string;
 	projectKey: string;
 	routeSessionId: string;
+	/** The board tab's selected view, from the link. */
+	view: BoardView;
+	onView(view: BoardView): void;
+	/** The project's latest status frame's `generatedAt`; null before the first frame. */
+	statusAt: string | null;
 	onOpen(item: DrawerItem): void;
 }) {
 	const [treeView, setTreeView] = useTreeView({ tree: model.tree });
@@ -40,7 +48,19 @@ export default function TabPanel({
 		<div className="av-panel" role="tabpanel" id="session-panel" aria-labelledby={`tab-${tab}`}>
 			{tab === "tree" && <TreePanel tree={model.tree} view={treeView} onChange={setTreeView} onOpen={onOpen} />}
 			{tab === "plans" && <PlansTable rows={model.plans} onOpen={onOpen} />}
-			{tab === "board" && <BoardPanel board={model.board} expanded={expanded} onToggle={(column) => setExpanded((previous) => toggleColumn({ expanded: previous, column }))} onOpen={onOpen} />}
+			{tab === "board" && (
+				<BoardArea
+					board={model.board}
+					view={view}
+					onView={onView}
+					expanded={expanded}
+					onToggle={(column) => setExpanded((previous) => toggleColumn({ expanded: previous, column }))}
+					onOpen={onOpen}
+					token={token}
+					projectKey={projectKey}
+					statusAt={statusAt}
+				/>
+			)}
 			{tab === "record" && <RecordView record={model.record} />}
 			{tab === "sessions" && <ProjectInfo rootPath={model.header.rootPath} kanbanTag={model.header.kanbanTag} />}
 			{tab === "sessions" && <SessionsPanel rows={model.sessions} now={now} token={token} projectKey={projectKey} routeSessionId={routeSessionId} />}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { DrawerItem, PageRoute, SessionRoute, SessionTab } from "@/observer/page/types/index.js";
+import type { BoardView, DrawerItem, PageRoute, SessionRoute, SessionTab } from "@/observer/page/types/index.js";
 import buildHref from "@/observer/page/route/buildHref/index.js";
 import parseRoute from "@/observer/page/route/parseRoute/index.js";
 
@@ -16,9 +16,9 @@ type RouteEvents = {
 };
 
 /**
- * Holds the address bar's route and moves it: `setTab`, `openItem` and `closeItem` push a history
+ * Holds the address bar's route and moves it: `setTab`, `setBoardView`, `openItem` and `closeItem` push a history
  * entry through `buildHref` and update the route, and Back or Forward re-reads `location`. Only a
- * session route can change tab or detail; on Home or an invalid link the three do nothing. Each
+ * session route can change tab, board view or detail; on Home or an invalid link the four do nothing. `setBoardView` also selects the board tab, so a desktop and a phone link agree. Each
  * browser slice defaults to the real one when its turn comes, never at render, so a server render
  * with only `location` passed never touches `window`.
  */
@@ -33,6 +33,7 @@ export default function useRoute({
 } = {}): {
 	route: PageRoute;
 	setTab(tab: SessionTab): void;
+	setBoardView(view: BoardView): void;
 	openItem(item: DrawerItem): void;
 	closeItem(): void;
 } {
@@ -61,6 +62,9 @@ export default function useRoute({
 		route,
 		setTab: (tab) => {
 			if (current.current.kind === "session") go({ ...current.current, tab });
+		},
+		setBoardView: (view) => {
+			if (current.current.kind === "session") go({ ...current.current, tab: "board", view });
 		},
 		openItem: (item) => {
 			if (current.current.kind === "session") go({ ...current.current, item });

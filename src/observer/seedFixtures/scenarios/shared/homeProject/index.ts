@@ -1,6 +1,8 @@
 import type { FixtureModule, FixtureProject, FixtureSession, FixtureTask } from "@/observer/seedFixtures/types/index.js";
 import renderIntent from "@/observer/seedFixtures/scenarios/shared/modules/renderIntent/index.js";
 import renderPlan from "@/observer/seedFixtures/scenarios/shared/modules/renderPlan/index.js";
+import SPRINT_NAMES from "@/observer/seedFixtures/scenarios/shared/sprintNames/index.js";
+import sprintPlan from "@/observer/seedFixtures/scenarios/shared/sprintPlan/index.js";
 import task from "@/observer/seedFixtures/scenarios/shared/tasks/task/index.js";
 
 /** The module a Home project's running or waiting work names: one folder with a generic spec. */
@@ -8,12 +10,12 @@ function moduleOf(path: string): FixtureModule {
 	return { path, desc: "The module this project's current work is on", alignment: "aligned" };
 }
 
-/** One board task per task a session picked: In Progress while its session's process is alive, else Done. */
+/** One board task per task a session picked: In Progress while its session's process is alive, else Done, in the active sprint. */
 function sessionTasks(sessions: FixtureSession[]): FixtureTask[] {
 	return sessions.flatMap(({ pid, events }) =>
 		events.flatMap((event) =>
 			event.kind === "task" && event.action === "picked"
-				? [task({ column: pid === "live" ? "in-progress" : "done", slug: event.slug, title: event.title ?? event.slug, priority: "p2", type: "feature" })]
+				? [task({ column: pid === "live" ? "in-progress" : "done", slug: event.slug, title: event.title ?? event.slug, priority: "p2", type: "feature", sprint: SPRINT_NAMES.current })]
 				: [],
 		),
 	);
@@ -52,7 +54,7 @@ export default function homeProject({
 		folderName,
 		installed: true,
 		files,
-		board: { kanbanTag: tag, tasks: sessionTasks(sessions) },
+		board: { kanbanTag: tag, tasks: sessionTasks(sessions), plan: sprintPlan({ active: true }) },
 		reportRoot: true,
 		sessions,
 	};

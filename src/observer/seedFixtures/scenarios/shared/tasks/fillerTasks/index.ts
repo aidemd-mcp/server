@@ -1,4 +1,4 @@
-import type { BoardColumnId } from "@/service/observer/kanban/types/index.js";
+import type { TaskFolderId } from "@/service/observer/kanban/types/index.js";
 import type { FixtureTask } from "@/observer/seedFixtures/types/index.js";
 import task from "@/observer/seedFixtures/scenarios/shared/tasks/task/index.js";
 import TASK_TYPES from "@/observer/seedFixtures/scenarios/shared/tasks/taskTypes/index.js";
@@ -16,7 +16,7 @@ export default function fillerTasks({
 	first,
 	count,
 }: {
-	column: BoardColumnId;
+	column: TaskFolderId;
 	label: string;
 	first: number;
 	count: number;

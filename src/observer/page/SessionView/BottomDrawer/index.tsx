@@ -31,6 +31,7 @@ export default function BottomDrawer({
 	counts,
 	onOpen,
 	picker,
+	initialOpen = null,
 }: {
 	history: HistoryModel;
 	/** The Sessions panel's content (project info and the sessions list). */
@@ -41,8 +42,10 @@ export default function BottomDrawer({
 	onOpen(item: DrawerItem): void;
 	/** The project's sessions, the one History follows and how to pick another, for the session picker in the bar. */
 	picker: { sessions: SessionRowModel[]; current: string; now: Date; onPick(sessionId: string): void };
+	/** The panel open on first render; closed when absent. */
+	initialOpen?: PanelId | null;
 }) {
-	const [open, setOpen] = useState<PanelId | null>(null);
+	const [open, setOpen] = useState<PanelId | null>(initialOpen);
 	const [newest, setNewest] = useState(true);
 	const [drawer, setDrawer] = useState<HTMLDivElement | null>(null);
 	const [bar, setBar] = useState<HTMLDivElement | null>(null);

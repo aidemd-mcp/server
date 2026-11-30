@@ -4,6 +4,7 @@ import doneTasks from "./doneTasks/index.js";
 import handoffTasks from "@/observer/seedFixtures/scenarios/shared/handoffTasks/index.js";
 import extraTasks from "./extraTasks/index.js";
 import RANK_TASK_NOTE from "./rankTaskNote/index.js";
+import sprintTags from "./sprintTags/index.js";
 import task from "./task/index.js";
 
 /** The newest `updated` stamp of a column's first task; each later task is one hour older. */
@@ -25,8 +26,11 @@ function stampUpdated(tasks: FixtureTask[]): FixtureTask[] {
  * 128 Done. `aide-score-misaligned-rank` is the task the pipeline works on and the only one with a note of its
  * own. Every task carries an `updated` stamp, newest first within its column, so Done's five most recent are
  * the handoff's five.
+ *
+ * The tasks are in the sprint layout (see `sprintTags`): the five newest Done tasks stay in `done` and the older
+ * ones sit in `archive`. With `legacy` they are the old layout's: no sprint, epic or blocker, all of Done in `done`.
  */
-export default function boardTasks({ large }: { large: boolean }): FixtureTask[] {
+export default function boardTasks({ large, legacy = false }: { large: boolean; legacy?: boolean }): FixtureTask[] {
 	const tasks: FixtureTask[] = [
 		task({ column: "backlog", title: "Search across specs from the CLI", slug: "cli-spec-search", priority: "p3", type: "feature" }),
 		task({ column: "backlog", title: "Remove legacy pipeline.json reader", slug: "remove-pipeline-json", priority: "p3", type: "housekeeping" }),
@@ -43,5 +47,6 @@ export default function boardTasks({ large }: { large: boolean }): FixtureTask[]
 		task({ column: "in-review", ...handoffTasks.reconnect, priority: "p1", type: "feature" }),
 	];
 
-	return stampUpdated([...tasks, ...(large ? extraTasks() : []), ...doneTasks(large ? 128 : 14)]);
+	const stamped = stampUpdated([...tasks, ...(large ? extraTasks() : []), ...doneTasks(large ? 128 : 14)]);
+	return legacy ? stamped : sprintTags(stamped);
 }

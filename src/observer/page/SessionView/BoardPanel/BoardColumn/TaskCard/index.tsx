@@ -9,7 +9,7 @@ const LINKED_BADGE_STYLE = { alignSelf: "flex-start" };
  * One kanban task as a button that opens its detail: the `This session` badge (outlined card) when
  * the session picked it, the title, the slug in mono, then the priority and type as words. An
  * unreadable note shows an `Unreadable` badge instead, and the observer's reason is the slug line's
- * title attribute.
+ * title attribute. The reader's marks follow as text badges (`Not in this sprint`, `Unranked`, ...).
  */
 export default function TaskCard({ task, linkedLabel, onOpen }: { task: TaskCardModel; linkedLabel?: string; onOpen(): void }) {
 	return (
@@ -33,6 +33,11 @@ export default function TaskCard({ task, linkedLabel, onOpen }: { task: TaskCard
 				)}
 				{task.priority !== null && <span className={`av-badge av-prio ${task.priority}`}>{task.priority}</span>}
 				{task.type !== null && <span className="av-badge neutral">{task.type}</span>}
+				{task.chips.map((chip) => (
+					<span key={chip} className="av-badge outline">
+						{chip}
+					</span>
+				))}
 			</span>
 		</button>
 	);

@@ -193,6 +193,26 @@ Save the session's changes, decisions and remaining work into the card.
 
 Review the current card's changes and run the fix cycle.
 `,
+	"kanban-plan-sprint": `# Plan a sprint
+
+Choose the tasks a sprint commits to and set its goal.
+`,
+	"kanban-start-sprint": `# Start a sprint
+
+Open a planned sprint and move its tasks onto the board.
+`,
+	"kanban-close-sprint": `# Close a sprint
+
+Close the active sprint and carry unfinished tasks forward.
+`,
+	"kanban-rank": `# Rank the roadmap
+
+Order the backlog by priority so the next task is clear.
+`,
+	"kanban-epic": `# Create or edit an epic
+
+Group related tasks under an epic and keep its description current.
+`,
 };
 
 const CANONICAL_PREAMBLE = `A note-to-self above the first opener — silently ignored by the

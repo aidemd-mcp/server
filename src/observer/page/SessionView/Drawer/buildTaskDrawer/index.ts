@@ -1,4 +1,4 @@
-import BOARD_COLUMNS from "@/service/observer/kanban/shared/columns/index.js";
+import FOLDER_LABELS from "@/service/observer/kanban/shared/folderLabels/index.js";
 import type { DrawerBlockModel, DrawerModel, TaskNote } from "@/observer/page/types/index.js";
 import buildTaskBlocks from "./buildTaskBlocks/index.js";
 
@@ -9,7 +9,7 @@ import buildTaskBlocks from "./buildTaskBlocks/index.js";
  * An unreadable note shows the observer's reason as its one block.
  */
 export default function buildTaskDrawer({ task, linked, sessionStart }: { task: TaskNote; linked: boolean; sessionStart: string | null }): DrawerModel {
-	const column = BOARD_COLUMNS.find((candidate) => candidate.id === task.column)?.label ?? task.column;
+	const column = FOLDER_LABELS[task.column];
 	const blocks: DrawerBlockModel[] =
 		task.task.state === "unreadable"
 			? [{ heading: "Message", icon: "error", badge: null, type: "pre", text: task.task.reason }]

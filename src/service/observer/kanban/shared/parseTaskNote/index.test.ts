@@ -82,6 +82,70 @@ describe("parseTaskNote", () => {
 		expect(parse(makeNote({ frontmatter: REAL, eol: "\r\n" }))).toEqual(parse(makeNote({ frontmatter: REAL })));
 	});
 
+	describe("planning fields", () => {
+		it("reads sprint and epic as strings", () => {
+			expect(parse(makeNote({ frontmatter: "sprint: s4\nepic: auth" }))).toMatchObject({ sprint: "s4", epic: "auth" });
+		});
+
+		it.each(["sprint", "epic"])("leaves %s out when absent, empty or not a string", (key) => {
+			for (const value of ['""', "5", "[a]", "true"]) {
+				expect(parse(makeNote({ frontmatter: `${key}: ${value}` }))).not.toHaveProperty(key);
+			}
+			expect(parse(makeNote({ frontmatter: "priority: p1" }))).not.toHaveProperty(key);
+		});
+
+		it.each([
+			["blocked-by", "blockedBy"],
+			["related", "related"],
+		])("reads %s as a list of strings", (key, field) => {
+			expect(parse(makeNote({ frontmatter: `${key}: [a, b]` }))).toMatchObject({ [field]: ["a", "b"] });
+		});
+
+		it.each([
+			["blocked-by", "blockedBy"],
+			["related", "related"],
+		])("turns a single %s string into a one-item list", (key, field) => {
+			expect(parse(makeNote({ frontmatter: `${key}: a` }))).toMatchObject({ [field]: ["a"] });
+		});
+
+		it.each([
+			["blocked-by", "blockedBy"],
+			["related", "related"],
+		])("drops non-string entries of %s", (key, field) => {
+			expect(parse(makeNote({ frontmatter: `${key}: [a, 5, null, b]` }))).toMatchObject({ [field]: ["a", "b"] });
+		});
+
+		it.each([
+			["blocked-by", "blockedBy"],
+			["related", "related"],
+		])("leaves %s out when absent, empty or wrong-typed", (key, field) => {
+			for (const value of ["[]", "[5]", '""', "5", "{a: b}"]) {
+				expect(parse(makeNote({ frontmatter: `${key}: ${value}` }))).not.toHaveProperty(field);
+			}
+			expect(parse(makeNote({ frontmatter: "priority: p1" }))).not.toHaveProperty(field);
+		});
+
+		it("reads target as a string", () => {
+			expect(parse(makeNote({ frontmatter: "target: 2026-12-01" }))).toMatchObject({ target: "2026-12-01" });
+			expect(parse(makeNote({ frontmatter: "target: next quarter" }))).toMatchObject({ target: "next quarter" });
+		});
+
+		it("renders a quoted or unquoted date target as YYYY-MM-DD", () => {
+			expect(parse(makeNote({ frontmatter: 'target: "2026-12-01"' }))).toMatchObject({ target: "2026-12-01" });
+		});
+
+		it("leaves target out when absent, empty or not a string or date", () => {
+			for (const value of ['""', "5", "[a]"]) {
+				expect(parse(makeNote({ frontmatter: `target: ${value}` }))).not.toHaveProperty("target");
+			}
+			expect(parse(makeNote({ frontmatter: "priority: p1" }))).not.toHaveProperty("target");
+		});
+
+		it("never sets the new fields on an unreadable task", () => {
+			expect(parse("no block")).not.toHaveProperty("sprint");
+		});
+	});
+
 	it.each([true, false])("carries inSession=%s through both states", (inSession) => {
 		expect(parse(makeNote({ frontmatter: REAL }), inSession)).toMatchObject({ state: "readable", inSession });
 		expect(parse("no block", inSession)).toMatchObject({ state: "unreadable", inSession });

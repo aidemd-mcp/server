@@ -979,7 +979,7 @@ describe("schema does not include intent-spec or deprecated fields", () => {
 
 
 // ---------------------------------------------------------------------------
-// Kanban seed sections: index and the seven operation guides
+// Kanban seed sections: index and the twelve operation guides
 // ---------------------------------------------------------------------------
 
 type KanbanField = Extract<(typeof brainContract)[number]["field"], `kanban${string}`>;
@@ -987,7 +987,7 @@ type KanbanField = Extract<(typeof brainContract)[number]["field"], `kanban${str
 /** The eight kanban contract fields, index first. */
 const KANBAN_FIELDS = brainContract.map(({ field }) => field).filter((field): field is KanbanField => field.startsWith("kanban"));
 
-/** The seven operation guides: contract field, `# ` title, and the outline brief commitment #5 fixes. */
+/** The twelve operation guides: contract field, `# ` title, and the outline brief commitment #5 fixes. */
 const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string[] }> = [
 	{
 		field: "kanbanCreate",
@@ -996,8 +996,9 @@ const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string
 			"# Create",
 			"## Who does what",
 			"## Step 1 — Gather task details",
-			"## Step 2 — Write the task",
-			"## Step 3 — Confirm",
+			"## Step 2 — Propose where it lands",
+			"## Step 3 — Write the task and its links",
+			"## Step 4 — Confirm",
 		],
 	},
 	{
@@ -1055,12 +1056,13 @@ const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string
 		title: "Move",
 		outline: [
 			"# Move",
-			"## Step 1 — Parse the target column",
+			"## Step 1 — Parse the target",
 			"## Step 2 — Identify the task from session context",
 			"## Step 3 — Determine the project",
 			"## Step 4 — Find the task",
-			"## Step 5 — Move the task",
-			"## Step 6 — Confirm",
+			"## Step 5 — Propose a move that changes the sprint",
+			"## Step 6 — Move the task",
+			"## Step 7 — Confirm",
 		],
 	},
 	{
@@ -1108,13 +1110,100 @@ const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string
 			"### 4d — Present results",
 		],
 	},
+	{
+		field: "kanbanPlanSprint",
+		title: "Plan Sprint",
+		outline: [
+			"# Plan Sprint",
+			"## Step 1 — Determine the project",
+			"## Step 2 — Name the sprint",
+			"## Step 3 — Choose the tasks",
+			"## Step 4 — Propose the plan",
+			"## Step 5 — Write the plan",
+			"## Step 6 — Confirm",
+		],
+	},
+	{
+		field: "kanbanStartSprint",
+		title: "Start Sprint",
+		outline: [
+			"# Start Sprint",
+			"## Step 1 — Determine the project",
+			"## Step 2 — Check that no other sprint is active",
+			"## Step 3 — Propose the start",
+			"## Step 4 — Mark the sprint active",
+			"## Step 5 — Move its tasks into Todo",
+			"## Step 6 — Confirm",
+		],
+	},
+	{
+		field: "kanbanCloseSprint",
+		title: "Close Sprint",
+		outline: [
+			"# Close Sprint",
+			"## Step 1 — Determine the project and the active sprint",
+			"## Step 2 — Ask where unfinished tasks go",
+			"## Step 3 — Propose the close",
+			"## Step 4 — Return unfinished tasks to the backlog",
+			"## Step 5 — Archive the Done tasks",
+			"## Step 6 — Mark the sprint closed",
+			"## Step 7 — Confirm",
+		],
+	},
+	{
+		field: "kanbanRank",
+		title: "Rank",
+		outline: [
+			"# Rank",
+			"## Step 1 — Determine the project",
+			"## Step 2 — Read the roadmap and the blockers",
+			"## Step 3 — Propose the new order",
+			"## Step 4 — Rewrite the roadmap",
+			"## Step 5 — Confirm",
+		],
+	},
+	{
+		field: "kanbanEpic",
+		title: "Epic",
+		outline: [
+			"# Epic",
+			"## Step 1 — Determine the project",
+			"## Step 2 — Gather the epic's details",
+			"## Step 3 — Propose the change",
+			"## Step 4 — Write the epic and its links",
+			"## Step 5 — Mark an epic done",
+			"## Step 6 — Confirm",
+		],
+	},
 ];
 
 /** The operations in contract order, as the index's `[[kanban/guide/<op>|` links name them. */
-const OPERATIONS = ["create", "work", "manage", "move", "complete", "stash", "review"];
+const OPERATIONS = [
+	"create",
+	"work",
+	"manage",
+	"move",
+	"complete",
+	"stash",
+	"review",
+	"plan-sprint",
+	"start-sprint",
+	"close-sprint",
+	"rank",
+	"epic",
+];
 
 /** Headings the index owns; no guide may restate them. */
-const SHARED_HEADINGS = ["## Projects and Columns", "## Tasks", "## Project", "## Cleanup Rules", "## Reaching the Tasks"];
+const SHARED_HEADINGS = [
+	"## Projects and Folders",
+	"## Tasks",
+	"## Sprints",
+	"## Epics",
+	"## Roadmap",
+	"## Project",
+	"## Cleanup Rules",
+	"## Reaching the Tasks",
+];
 
 /** Tokens that identified the user's own projects in the source guide (brief commitment #6). */
 const PROJECT_SPECIFIC_TOKENS = [
@@ -1128,7 +1217,7 @@ const PROJECT_SPECIFIC_TOKENS = [
 
 /** The orientation's final paragraph (brief commitment #8), spelled out independently of the template. */
 const ORIENTATION_POINTER =
-	"Project work is tracked as kanban tasks in per-project folders under `kanban/<project>/`, one subfolder per column. Before any task operation, read the kanban index at `kanban/kanban.md`, then read only the guide it links for the operation you are performing.";
+	"Project work is tracked as kanban tasks in per-project folders under `kanban/<project>/`: the active sprint's board columns, the backlog, the archive, and the project's sprint, epic and roadmap notes. Before any task operation, read the kanban index at `kanban/kanban.md`, then read only the guide it links for the operation you are performing.";
 
 /** Parses the template and returns the ok result, failing the test if the template does not parse. */
 async function parseTemplate() {
@@ -1182,7 +1271,17 @@ describe("kanbanIndex section ships the shared rules and the operations list", (
 	it("contains the shared-rule headings in order", async () => {
 		const result = await parseTemplate();
 
-		const headings = ["## Operations", "## Projects and Columns", "## Tasks", "## Project", "## Cleanup Rules", "## Reaching the Tasks"];
+		const headings = [
+			"## Operations",
+			"## Projects and Folders",
+			"## Tasks",
+			"## Sprints",
+			"## Epics",
+			"## Roadmap",
+			"## Project",
+			"## Cleanup Rules",
+			"## Reaching the Tasks",
+		];
 		const positions = headings.map((heading) => result.kanbanIndex.indexOf(`\n${heading}\n`));
 		for (const position of positions) expect(position).toBeGreaterThan(-1);
 		expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -1201,14 +1300,17 @@ describe("kanbanIndex section ships the shared rules and the operations list", (
 	});
 
 	it.each([
-		"kanban/<project>/<column>/<slug>.md",
+		"kanban/<project>/<folder>/<slug>.md",
 		"p3",
 		"Related: [[projects/<project-note>|<display-name>]]",
 		"mcp__brain__list_directory",
 		"mcp__brain__move_note",
 		"in-progress/",
-		"**Done overflow.**",
 		"**Wrong or missing project.**",
+		"**Two active sprints.**",
+		"**Task outside the active sprint.**",
+		"**Link to a missing task.**",
+		"**Unranked task.**",
 	])("keeps the folder-board anchor %s", async (anchor) => {
 		const result = await parseTemplate();
 
@@ -1222,7 +1324,9 @@ describe("kanbanIndex section ships the shared rules and the operations list", (
 		"kanban-plugin",
 		"mcp__brain__read_note_lines",
 		"kanban/board.md",
-	])("drops the retired plugin-board anchor %s", async (anchor) => {
+		"**Done overflow.**",
+		"Archive action",
+	])("drops the retired anchor %s", async (anchor) => {
 		const result = await parseTemplate();
 
 		expect(result.kanbanIndex).not.toContain(anchor);
@@ -1258,6 +1362,81 @@ describe.each(GUIDES)("$field guide", ({ field, title, outline }) => {
 		const result = await parseTemplate();
 
 		expect(result[field]).not.toContain(`\n${heading}\n`);
+	});
+});
+
+describe("kanbanIndex section teaches the sprint layout", () => {
+	it.each(["todo/", "in-progress/", "in-review/", "done/", "backlog/", "archive/", "sprints/", "epics/"])(
+		"names the layout folder %s",
+		async (folder) => {
+			const result = await parseTemplate();
+
+			expect(result.kanbanIndex).toContain(`\`${folder}\``);
+		},
+	);
+
+	it.each(["sprints/<name>.md", "epics/<slug>.md", "roadmap.md"])("names the note kind %s", async (note) => {
+		const result = await parseTemplate();
+
+		expect(result.kanbanIndex).toContain(note);
+	});
+
+	it("states the sprint statuses planned, active and closed and the epic statuses open and done", async () => {
+		const result = await parseTemplate();
+
+		expect(result.kanbanIndex).toContain("`status`: `planned`, `active` or `closed`");
+		expect(result.kanbanIndex).toContain("`status`: `open` or `done`");
+	});
+
+	it("stops every operation on an old-layout board and names /aide:upgrade", async () => {
+		const result = await parseTemplate();
+
+		expect(result.kanbanIndex).toContain("**Old layout.**");
+		expect(result.kanbanIndex).toContain("no `sprints/` folder");
+		expect(result.kanbanIndex).toContain("stop");
+		expect(result.kanbanIndex).toContain("`/aide:upgrade`");
+	});
+});
+
+describe("each new sprint guide keeps its load-bearing rule", () => {
+	it.each([
+		[
+			"kanbanStartSprint",
+			"marks the sprint active before any task moves",
+			["## Step 4 — Mark the sprint active", "Set `status: active` in the sprint note. Do this first, before any task moves.", "## Step 5 — Move its tasks into Todo"],
+		],
+		[
+			"kanbanCloseSprint",
+			"asks once where unfinished tasks go and marks the sprint closed last",
+			["ask once where they go", "## Step 5 — Archive the Done tasks", "## Step 6 — Mark the sprint closed", "Set `status: closed` in the sprint note. Do this last."],
+		],
+		[
+			"kanbanRank",
+			"names a task above its blocker and places it so only on that named yes",
+			["`<task>` above its blocker `<blocker>`", "Place it there only on a yes that names that exception."],
+		],
+		[
+			"kanbanEpic",
+			"removes the roadmap section only on the user's yes that marks the epic done",
+			["Only on the user's yes: set `status: done` in the epic note and remove its section from `roadmap.md`."],
+		],
+	] as const)("%s %s", async (field, _rule, anchors) => {
+		const result = await parseTemplate();
+
+		let from = 0;
+		for (const anchor of anchors) {
+			const at = result[field].indexOf(anchor, from);
+			expect(at, anchor).toBeGreaterThanOrEqual(from);
+			from = at;
+		}
+	});
+});
+
+describe("Create guide lands tasks in the backlog by default", () => {
+	it("names backlog/ as the default landing", async () => {
+		const result = await parseTemplate();
+
+		expect(result.kanbanCreate).toContain("`backlog/`");
 	});
 });
 
@@ -1348,6 +1527,32 @@ describe("orientation points at the task folders and the kanban index", () => {
 		const result = await parseTemplate();
 
 		expect(result.orientation.trim().split("\n\n")).toHaveLength(2);
+	});
+});
+
+describe("config section offers a consented overwrite of an outdated kanban seed", () => {
+	it("names the seedText preview call and its three outcomes", async () => {
+		const result = await parseTemplate();
+
+		expect(result.config).toContain("seedText");
+		expect(result.config).toContain("seed-change");
+		expect(result.config).toContain("seed-current");
+		expect(result.config).toContain("seed-customized");
+	});
+
+	it("never rewrites a present seed unasked and asks one note at a time with Overwrite / Keep mine", async () => {
+		const result = await parseTemplate();
+
+		expect(result.config).toContain("A present seed is never rewritten unasked.");
+		expect(result.config).toContain("AskUserQuestion");
+		expect(result.config).toContain("Overwrite / Keep mine");
+		expect(result.config).toContain("one note at a time");
+	});
+
+	it("reports seeded, updated and already present in the completion summary", async () => {
+		const result = await parseTemplate();
+
+		expect(result.config).toContain("seeded, updated or already present");
 	});
 });
 

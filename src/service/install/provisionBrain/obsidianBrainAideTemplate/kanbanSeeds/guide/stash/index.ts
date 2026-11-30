@@ -3,7 +3,7 @@
  * template's `kanban-stash` contract section.
  *
  * Obsidian-specific by design: wiki links and the task's `## Stash` entry
- * format; the task is found in its project's column folders. The `## Stash` and
+ * format; the task is found in any of its project's task folders. The `## Stash` and
  * `### <YYYY-MM-DD HH:MM>` lines inside the entry-format fences are task
  * content, not guide headings, so they stay unpromoted.
  *
@@ -17,7 +17,7 @@ tags:
 ---
 # Stash
 
-Part of [[kanban/kanban|Kanban]]. Read it first: its project, column, task and brain tool rules apply to every step below.
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task and brain tool rules apply to every step below.
 
 A stash only appends a record of the session to the task; it moves and creates nothing, so it needs no approval from the user.
 
@@ -35,7 +35,7 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 3 — Read the task
 
-Find \`<slug>.md\` in the project's column folders under \`kanban/<project>/\` and read it to see which sections already exist (Investigation, Answers, Solution, Revisions, earlier Stash entries). You need to know the current state so you do not duplicate information.
+Find \`<slug>.md\` in any of the project's task folders under \`kanban/<project>/\` (the board columns, \`backlog/\` or \`archive/\`) and read it to see which sections already exist (Investigation, Answers, Solution, Revisions, earlier Stash entries). You need to know the current state so you do not duplicate information.
 
 ## Step 4 — Gather session context
 

@@ -5,7 +5,7 @@ import type { BoardColumnModel, TaskCardModel } from "@/observer/page/types/inde
 import BoardColumn from "./index.js";
 
 function cards(count: number): TaskCardModel[] {
-	return Array.from({ length: count }, (_, index) => ({ slug: `task-${index}`, title: `Task ${index}`, priority: "p2" as const, type: null, linked: false, unreadable: null }));
+	return Array.from({ length: count }, (_, index) => ({ slug: `task-${index}`, title: `Task ${index}`, priority: "p2" as const, type: null, linked: false, unreadable: null, chips: [] }));
 }
 
 function render({ column, expanded = false }: { column: BoardColumnModel; expanded?: boolean }): string {

@@ -3,6 +3,7 @@ import KANBAN_TAG from "@/observer/seedFixtures/scenarios/shared/kanbanTag/index
 import lastEventAgoMin from "@/observer/seedFixtures/scenarios/shared/lastEventAgoMin/index.js";
 import moduleFiles from "@/observer/seedFixtures/scenarios/shared/modules/index.js";
 import pastSessions from "@/observer/seedFixtures/scenarios/shared/pastSessions/index.js";
+import sprintPlan from "@/observer/seedFixtures/scenarios/shared/sprintPlan/index.js";
 import sessionRecord from "@/observer/seedFixtures/scenarios/shared/sessionRecord/index.js";
 import boardTasks from "@/observer/seedFixtures/scenarios/shared/tasks/index.js";
 import timeline from "@/observer/seedFixtures/scenarios/shared/timeline/index.js";
@@ -34,7 +35,7 @@ export default function buildingProject({
 		board:
 			brain === "missing"
 				? { kanbanTag: KANBAN_TAG, missingBrain: true }
-				: { kanbanTag: KANBAN_TAG, tasks: boardTasks({ large }) },
+				: { kanbanTag: KANBAN_TAG, tasks: boardTasks({ large }), plan: sprintPlan({ active: true }) },
 		reportRoot: true,
 		sessions: [
 			{ pid: "live", presence: { state: "working", minutesAgo: lastEventAgoMin }, events: timeline({ through: "build", lastAgoMin: lastEventAgoMin }) },

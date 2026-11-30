@@ -2,6 +2,7 @@ import type { FixtureScenario } from "@/observer/seedFixtures/types/index.js";
 import KANBAN_TAG from "@/observer/seedFixtures/scenarios/shared/kanbanTag/index.js";
 import moduleFiles from "@/observer/seedFixtures/scenarios/shared/modules/index.js";
 import pastSessions from "@/observer/seedFixtures/scenarios/shared/pastSessions/index.js";
+import sprintPlan from "@/observer/seedFixtures/scenarios/shared/sprintPlan/index.js";
 import sessionRecord from "@/observer/seedFixtures/scenarios/shared/sessionRecord/index.js";
 import boardTasks from "@/observer/seedFixtures/scenarios/shared/tasks/index.js";
 import timeline from "@/observer/seedFixtures/scenarios/shared/timeline/index.js";
@@ -33,7 +34,7 @@ export default function idle(): FixtureScenario {
 				}),
 				".aide/session.aide": sessionRecord({ variant: "idle" }),
 			},
-			board: { kanbanTag: KANBAN_TAG, tasks: boardTasks({ large: false }) },
+			board: { kanbanTag: KANBAN_TAG, tasks: boardTasks({ large: false }), plan: sprintPlan({ active: true }) },
 			reportRoot: true,
 			sessions: [
 				{

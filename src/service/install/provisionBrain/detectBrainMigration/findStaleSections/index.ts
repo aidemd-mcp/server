@@ -1,7 +1,7 @@
 import type { BrainSectionField, BrainStaleSectionOffer } from "@/types/index.js";
 import brainContract from "@/service/brainContract/index.js";
 import outdatedTemplateSections from "../../outdatedTemplateSections/index.js";
-import fingerprintSection from "./fingerprintSection/index.js";
+import fingerprintSection from "../../fingerprintSection/index.js";
 
 /**
  * Finds the existing brain sections whose text is a known outdated template

@@ -1,29 +1,67 @@
 ---
 scope: src/service/observer/kanban
 alignment: unreviewed
-description: Reads the project's kanban board for the observer from the location its brain config declares, read-only, returning the board by column, one task's full note, or an unavailable result with its reason.
+description: Reads the project's kanban from the location its brain config declares, read-only, returning the active sprint's board, its backlog, epics and roadmap, one task's note, or why it is unavailable.
 intent: >
-  Lets the observer show the project's kanban board beside the pipeline and
-  open any task in full. The board lives as one folder per project, one
-  subfolder per column and one note per task. Its location comes from the
-  kanban field the project's own brain config declares; the kanban tag comes
-  from the newest session's report, and a kanban folder the user passes for
-  one project overrides the configured one. Tasks the current session names
-  are marked. Reading never writes the brain. When the board cannot be found,
-  the result says why with a hint, and nothing else fails.
+  Lets the observer show the active sprint board beside the pipeline, with
+  its backlog, epics and roadmap, and open any task in full. The project's kanban folder holds the active sprint's tasks in column
+  subfolders and every other task in its backlog or archive, one note each,
+  which sprint, epic and roadmap notes only reference. Its location is the
+  brain config's kanban field, its tag the newest session's report, and a
+  folder the user passes for one project overrides it. Reading never writes
+  the brain. A board that cannot be found says why with a hint, and nothing
+  else fails.
 outcomes:
   desired:
-    - The board shows the project's columns Backlog, Todo, In Progress, In Review and Done, each task with its title, slug, priority and tags. Tasks the current session record names are marked.
-    - Opening a task by slug returns that task's full note for the detail drawer, and only notes on this project's board can be returned.
+    - The board shows the active sprint, with its name and dates, in the columns Todo, In Progress, In Review and Done, each task with its title, slug, priority and tags, and tasks the current session record names are marked. The backlog grouped by planned sprint then the unassigned rest, the epics with their done counts, archived tasks included, and the roadmap in its ranked order with its links are readable too.
+    - Opening a task by slug returns that task's full note for the detail drawer, and only this project's task notes, on the board or in its backlog or archive, can be returned.
     - The board is found in the kanban folder declared by the brain config at the root the newest session reported, read the same way the rest of the server reads that config, under the kanban tag that session reported. A kanban folder the user passes for one named project overrides the configured one for that project only.
     - When the board cannot be found, the result says unavailable with the reason and a hint, whether the brain config is missing or unreadable, declares no kanban field (hint to set it up through the brain config command), names a source this observer cannot read, points at a missing folder, has no board folder for the tag, or no tag was reported. Nothing else in the observer fails.
     - A task note that cannot be parsed shows as a task marked unreadable instead of being dropped, and only that task is affected; the rest of the board still shows.
     - Any brain plugin that stores its board as plain folders is read without knowing which plugin it is, and the brain is never written.
   undesired:
     - Locating the board from the launcher, the project's instructions or a brain folder a session reported instead of the location the brain config declares, or choosing how to read the brain by recognizing which backend it is. Reading the brain config differently from the rest of the server, so the two disagree about it.
-    - A guessed or fallback folder, a kanban source the observer cannot read treated as a folder, or a tag reported by an older session or another project, showing another project's board or a stale one as this project's current board.
-    - A task read that returns a note outside this project's board, such as through a slug that reaches out of the board's folders.
+    - A guessed or fallback folder, a kanban source the observer cannot read treated as a folder, or a tag reported by an older session or another project, showing another project's board or a stale one as this project's current board, or tasks outside the active sprint, such as backlog or archived ones, in the board's columns.
+    - A task taken from anything but its own note in this project's kanban folder, such as an aggregate listing, a sprint, epic or roadmap note, or a slug that reaches out of the folder, or one task shown twice.
     - One malformed task note blanking or failing the whole board, or silently vanishing from it.
     - Any write to the brain, including creating, moving or editing a task.
     - A missing or unreadable board crashing the observer or breaking anything beyond its own part of the view.
 ---
+
+## Context
+
+The kanban agent writes the project's kanban in plain notes behind the user's approvals, and nothing makes a change atomic. So this reader meets whatever the folders hold at that moment: a sprint start or close cut off halfway, a link left stale, a task tagged for a sprint whose note is gone, or a board not yet migrated from the old layout where Backlog was a board column. The board itself is small and changes with the work; the backlog and the archive grow with the project's whole history, and the archive is never trimmed except by the user. The status the observer rebuilds on every event carries the board, so whatever rides in it is paid for on every tool call of every session.
+
+## Strategy
+
+**Folders and fields decide; links never do.** The board's columns are its column folders, and the sprint named above them is the one sprint note marked active. Backlog groups come from each task's sprint field matched to planned sprints, the unassigned rest last; epic done counts come from epic fields across board, backlog and archive, done meaning in Done or archived; roadmap order is the roadmap's list, each link resolved to its task note. A sprint or epic note's link list is never read as membership.
+
+**The board rides the status; the planning views are read on request.** Only the active sprint's column folders are read on every rebuild, as today. Backlog, epics and roadmap are separate reads, each answering on its own with its own unavailable reason, because epic counts walk the whole archive and putting that in the status would slow every event's rebuild as the project ages. A failed planning read never touches the board, and a failed board never blocks a planning read.
+
+**The layout is recognised once per board, never guessed per task.** A board folder with a sprints folder reads as the sprint layout: four columns under the active sprint, or under none. One without reads as the old layout: today's five columns including Backlog, planning views answering that sprints are not set up, and every answer carrying the hint to migrate. Mixing the two would show backlog tasks as sprint work, or hide them.
+
+**Inconsistencies show where they are; nothing is fixed or hidden.** The reader writes nothing, so a half-done operation is shown as it stands. Two active sprints are both named with the conflict and neither is picked; a column task tagged for another sprint shows marked; a link to no task note shows as a missing reference; a slug found in two folders shows once, from the board, marked duplicated. Each affects only its own task, row or view, the same way an unreadable task note does.
+
+**A task opens from any view by slug, and only from task folders.** The drawer's lookup searches this project's column folders, backlog and archive, never sprint, epic or roadmap notes, so a roadmap link and a board card open the same note, and an archived task stays openable from its epic. A link that names anything outside those folders is refused, as a climbing slug is today.
+
+## Good examples
+
+The agent marked sprint s4 active and moved three of its five tasks before the session was cut off. The board shows s4 with its dates and three tasks in Todo; the backlog's s4 group still lists the other two. When the start is rerun, both move and the board shows five.
+
+Epic auth has eight tasks: three archived, one in Done, two In Progress and two in the backlog. Its count reads 4/8, the archived three still counted and openable, though the archive holds 400 other notes and none of them was read to build the board.
+
+A project still on the old layout shows its five columns, Backlog first, with a hint to migrate; Backlog, Epics and Roadmap each answer that sprints are not set up, and nothing is reshuffled into a sprint.
+
+## Bad examples
+
+Backlog groups built from the link list in each sprint note. A task re-tagged from s4 to s5 still shows under s4, because the s4 note was not rewritten, and appears again under s5 from its field.
+
+The backlog, epics and roadmap folded into the status so the page gets everything in one frame. Every tool call in every session now walks a 900-note archive, and the page's live updates lag.
+
+Two sprints marked active after an interrupted close; the reader picks the one with the newer start date and shows its board as if nothing were wrong, so the user never learns the close did not finish.
+
+## References
+
+- Jira-style kanban design settled with the user, relayed by the orchestrator (2026-11-29) -- board as active sprint only, backlog by planned sprint, archived tasks counted in their epic, links only in sprint, epic and roadmap notes, old boards read old-style with a hint, and the observer's backlog, epics and roadmap views.
+- `src/service/observer/.aide` (Strategy) -- status rebuilt on every event with the board handed to it, and each part failing only its own part, which the on-request planning reads preserve.
+- `src/service/install/provisionBrain/.aide` (Strategy) -- one home per kanban fact, mark-active-first and close-last ordering, which make a half-done operation readable as it stands.

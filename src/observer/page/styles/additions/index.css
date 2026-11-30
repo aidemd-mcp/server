@@ -388,3 +388,29 @@ body{margin:0}
 .av .av-proj.home .p-star.on{color:var(--wait)}
 .av .av-proj.home .av-proj-h.flat{padding-left:4px}
 .av .av-proj.home .av-proj-more{padding-top:16px}
+/* Board toolbar: the active sprint line, the no-active-sprint line with its next-sprint control, the conflict and old-layout lines. */
+.av .av-sprint{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:8px;font-size:var(--fs-14)}
+.av .av-sprint .sp-name{font-weight:700;color:var(--text)}
+.av .av-sprint.conflict{padding:8px 12px;border:1px solid var(--border-strong);border-radius:var(--r-2);background:var(--wait-soft);color:var(--text)}
+.av .av-sprint-next{padding:0;border:0;background:transparent;color:var(--run);font:inherit;text-decoration:underline;cursor:pointer}
+.av .av-sprint-next:hover{color:var(--text)}
+/* Planning views (Backlog, Epics, Roadmap): a section per group, rows as buttons, muted unreadable and missing lines. */
+.av .pl{display:flex;flex-direction:column;gap:20px;min-width:0}
+.av .pl-group{display:flex;flex-direction:column;gap:8px;min-width:0}
+.av .pl-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.av .pl-h h3{margin:0;font-size:var(--fs-16);font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.av .pl-h .count{margin-left:auto}
+.av .pl-goal{margin:0}
+.av .pl-sub{margin:8px 0 0;font-size:var(--fs-12);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-2)}
+.av .pl-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.av ol.pl-list{padding-left:28px;list-style:decimal}
+.av .pl-item{min-width:0}
+.av .pl-row{width:100%;cursor:pointer}
+.av .pl-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:6px 11px 0}
+.av .pl-rel{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.av .pl-muted{margin:0;font-size:var(--fs-13);color:var(--text-3);overflow-wrap:anywhere}
+.av .pl-item.pl-muted{padding:8px 11px;border:1px dashed var(--border-strong);border-radius:var(--r-1)}
+.av.phone .pl-h .count{margin-left:0}
+
+/* The board area's view switch sits above the selected view. */
+.av .bv-switch{margin-bottom:12px}

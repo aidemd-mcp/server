@@ -15,7 +15,7 @@ outcomes:
   desired:
     - Home lists every project, starred ones in their own section above all projects, each row showing its live session's pipeline and status (phase and step with elapsed, waiting on you, working outside the pipeline, or no phase running) and current task, and expanding to that task in full and the pipeline's rail. Projects order by activity (waiting, running, newest event) or a dragged custom order, with the order and stars remembered in the browser, and open gates gather in a floating waiting button that never pushes the layout.
     - On desktop the project page is a fixed frame that never scrolls as a whole, with a header, one sticky status row, the intent tree as the only main content, an always-present collapsible Details column, a bottom drawer for history, sessions and board, and a rail footer naming the pipeline with each stage done, skipped, running or pending, or saying the session is working outside the pipeline. The status row is the amber waiting banner, the loudest element on the page, with a button that opens the waiting file whenever a gate is open, and otherwise a quieter bar with phase, step, agent, module, elapsed and step progress.
-    - The intent tree starts fully collapsed with sticky search and filters for open work, misaligned, has plan and has todo, and every .aide file on a module is named on its row and opens from there. Details shows a module's every .aide file, the session record on root, with every frontmatter field and every section rendered, and a task's column, priority, type and full note.
+    - The intent tree starts fully collapsed with sticky search and filters for open work, misaligned, has plan and has todo, every .aide file on a module named on its row and opening from there, and Details shows a module's every .aide file, the session record on root, with every frontmatter field and every section rendered, and a task's column, priority, type and full note. The board shows the active sprint with its name and dates, and the backlog grouped by planned sprint then the unassigned rest, the epics with their done counts and the ranked roadmap are each viewable beside it.
     - Each session shows as working, waiting on you, quiet N min and maybe stuck, or ended, and picking one in History changes only History, the rail and the waiting and running state, never the page, while the link carries the project and session so a view can be shared. Ended sessions are archived first, and archived ones can be restored or deleted for good.
     - On a phone the page keeps its tabs for tree, plans, board, sessions and history and opens details full-screen. Everything shown comes from the observer's token-protected data and live stream, fonts are self-hosted so it works offline, text meets AA contrast, reduced motion is respected and no state is shown by colour alone.
     - Live events appear without a reload, reconnecting is a quiet banner that keeps everything on screen, and partial states read calmly, such as AIDE not installed showing the init command, no events yet, an invalid link showing a notice and no live data, a project with no reported root showing an unavailable notice in tree, plans and board while history and sessions keep working, and a board failure shown only in the board with its reason. Project order re-sorts only after data has arrived and at most every two seconds, sliding gently for live changes and never on load.
@@ -23,7 +23,41 @@ outcomes:
     - Two waiting blocks on screen at once, or the waiting state outshouted by any other element.
     - The desktop page scrolling as a whole, or content hiding under the header, status row, sticky search or footer.
     - Layout jumping when data arrives, such as the waiting button pushing content down or projects reordering on load or on every event. An error loud outside its own area, such as a board failure spreading past the board or reconnecting shown as anything but a quiet banner, or a partial state that looks broken, such as an empty tree for a project with no reported root.
-    - Any .aide content the user cannot reach, such as a frontmatter field, a section or a whole file left unrendered or with nothing that opens it.
-    - Any control that changes the pipeline or a project, such as approve, reject, move task, start or stop a phase, retry or edit a file.
+    - Any .aide content or kanban view the user cannot reach, such as a frontmatter field, a section or a whole file left unrendered, or the backlog, epics or roadmap with nothing that opens them.
+    - Any control that changes the pipeline or a project, such as approve, reject, move task, plan, start or close a sprint, rerank the roadmap, start or stop a phase, retry or edit a file.
     - A live session, including one only quiet and maybe stuck, offered for archive or deletion, or a session deleted without being archived first.
 ---
+
+## Context
+
+The kanban agent plans sprints, ranks the roadmap and closes sprints in the user's brain; the page is where the user sees that work beside the pipeline without opening the brain. The project page keeps the intent tree as its only main content and puts the board in the bottom drawer on desktop and its own tab on a phone, so the new backlog, epics and roadmap views have to fit inside space the page already has. The board's data arrives with every status frame. The planning views come from separate reads that may be slower, may fail on their own, and change only when the kanban agent writes.
+
+## Strategy
+
+**Backlog, Epics and Roadmap are sibling views inside the Board area.** One switch in the board's toolbar moves between Board, Backlog, Epics and Roadmap, in the desktop drawer and the phone's Board tab alike, and the link carries the chosen view so it can be shared. Keeping them inside the board's area answers the user's ask for a backlog and roadmap tab without a second main content area or another drawer tab crowding history and sessions.
+
+**The board always says which sprint it shows.** The toolbar names the active sprint with its dates. With none active, the columns stay on screen empty under "No active sprint" with a control that opens Backlog at the next planned sprint, so the board reads as between sprints rather than broken. An old-layout board keeps its five columns with a quiet hint to migrate, and the planning views say the board is not set up for sprints yet.
+
+**Planning views load when opened and refresh with the stream.** A view is read when the user opens it, then again on status frames while it stays open, at most every two seconds, with the last content kept on screen during a re-read so nothing jumps or blanks. A closed view is never read. A failed read shows its reason inside that view only, and the board and the other views keep working.
+
+**Every reference opens the same task drawer.** A card, backlog row, epic entry or roadmap entry opens the task's full note by slug, archived tasks included. A missing reference shows muted as missing and opens nothing. The roadmap shows each epic's done count and its tasks numbered by rank with blocks, blocked-by and related as links, dates only where set, and a task ranked above its blocker marked, so the exception the user approved stays visible.
+
+## Good examples
+
+No sprint is active. The board shows four empty columns under "No active sprint" and a "Next: s5, planned from 2 Dec" control; it opens Backlog scrolled to the s5 group of six tasks, and the copied link opens the same view for a colleague.
+
+The Roadmap view lists epic auth at 4/8, its eight tasks numbered 1 to 8, the archived three shown done and still openable. export-csv carries a mark that it sits above its blocker schema-v2. While the view is open the agent completes a task; within two seconds the count reads 5/8 without the list blanking or the scroll moving.
+
+## Bad examples
+
+A fifth drawer tab added for the roadmap, so on a phone the tabs wrap onto two lines and the drawer's height jumps; or the backlog put in the Details column, where it hides a module's spec.
+
+The Roadmap view blanking to a spinner and redrawing from the top on every event, so a user reading rank 14 is thrown back to rank 1 each time a tool runs.
+
+A dangling roadmap link drawn as a normal row that opens a drawer reading "task not found", so the user cannot tell a deleted task from a broken page.
+
+## References
+
+- Jira-style kanban design settled with the user, relayed by the orchestrator (2026-11-29) -- an empty board with no active sprint plus a tab for the backlog and roadmap, epics viewable too, old boards read old-style with a hint, and the observer staying read-only.
+- `src/service/observer/kanban/.aide` (Strategy) -- board in the status, planning views read on request with their own unavailable reasons, and inconsistencies shown in place, which the page's loading and marking follow.
+- `src/observer/.aide` (Strategy) -- views recomputed on every event and page load, never by watching files, which the refresh-while-open rule respects.

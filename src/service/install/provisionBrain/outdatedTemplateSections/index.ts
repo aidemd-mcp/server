@@ -37,6 +37,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 			fingerprint: "b24d4092424cca080aee987b2ac9bff0891b828692360dea5bcfc2df91ff70a7",
 			seenIn: "unreleased 24826d4 (\"card\" wording)",
 		},
+		{
+			fingerprint: "4928cebf581bd94c5f49ddfbceae88eda1eec4fc323060e5da094af88c7b0ab7",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
+		},
 	],
 	config: [
 		{
@@ -71,6 +75,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 			fingerprint: "c9f83160559ff1bbdc850fa9f4090a15a10d4344f348e9d4c5b1fd3d7b9ebf6b",
 			seenIn: "v0.15.0–v0.17.1 (10d12c5)",
 		},
+		{
+			fingerprint: "7d9c48d24340785159c1ffc7ff84115ac1cb576c8792d7433a0c0b4c03926d74",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
+		},
 	],
 	"update-playbook": [
 		{
@@ -91,6 +99,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 			fingerprint: "17dbab1c27043372a7c3f04b4a9fdf06542e41b61a44a80db1c4e3b63b0a37e7",
 			seenIn: "82cab85 through v0.13.0 (before the never-truncate slug rule)",
 		},
+		{
+			fingerprint: "3a720167b7b022894969a1306e8d9036f3e3387581c8154bc13f28d35769efeb",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
+		},
 	],
 	"kanban-create": [
 		{
@@ -100,6 +112,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 		{
 			fingerprint: "17f7d901d052c6c6eec439bc2756222a5cc58b14a8b29a456442a51e429fd0f0",
 			seenIn: "unreleased 24826d4 (\"card\" wording)",
+		},
+		{
+			fingerprint: "158625ff36d4a3d92e00952aa9b10ffbc92f11be1bf00e81aa5d5de12406f6b2",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
 		},
 	],
 	"kanban-work": [
@@ -111,6 +127,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 			fingerprint: "871d4600849539076d5b05dce79c4f99e8b433c6097c9cc8195fa3c54a193813",
 			seenIn: "unreleased 24826d4 (\"card\" wording)",
 		},
+		{
+			fingerprint: "71ae9f8ffed17fc9ab9e81ea8978dbf14d003c21ad8c114ea3596fd9d90bc9a7",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
+		},
 	],
 	"kanban-manage": [
 		{
@@ -120,6 +140,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 		{
 			fingerprint: "1f070236a6af4b4ab6f2da2e1babd609cda9d2db54033e70e345e794d2ef0539",
 			seenIn: "unreleased 24826d4 (\"card\" wording)",
+		},
+		{
+			fingerprint: "f74b371a13170e53f1cbddd6e1f66effc13054ca2f77894ea32adeb2a73fe2d1",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
 		},
 	],
 	"kanban-move": [
@@ -131,6 +155,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 			fingerprint: "f4ba29b3595f8dbe473dd182da550dda2d75a91b2252c50d1359217435d87dfd",
 			seenIn: "unreleased 24826d4 (\"card\" wording)",
 		},
+		{
+			fingerprint: "e9aa047c93f20738e261442c6943193baae8f577ff2eec43321f3d06d4b28486",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
+		},
 	],
 	"kanban-complete": [
 		{
@@ -141,6 +169,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 			fingerprint: "ba45d419ea52a04b4b3ce0513af01e2db09a8d5ac4d8d098d23f9ccc489f30de",
 			seenIn: "unreleased 24826d4 (\"card\" wording)",
 		},
+		{
+			fingerprint: "de2be00bba725286a08dd6cc2810375bf643ef156a8bc2cf2e4302acae77e220",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
+		},
 	],
 	"kanban-stash": [
 		{
@@ -150,6 +182,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 		{
 			fingerprint: "e8c25a8952eadd6bbdbba014184912d0b296839fcedab9f22281906ef043e181",
 			seenIn: "unreleased 24826d4 (\"card\" wording)",
+		},
+		{
+			fingerprint: "59ad3428ca531123e3459859e7905b7481858bd9407a670c8fa6709fa56c5727",
+			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
 		},
 	],
 	"kanban-review": [

@@ -24,6 +24,9 @@ import checkReference from "./checkReference/index.js";
 import { checkZedConfig } from "./checkIdeConfig/index.js";
 
 const brainChangeTargets: BrainChangeTarget[] = [...brainContract.map(({ marker }) => marker), "launcher"];
+const SEED_TARGETS = new Set<BrainChangeTarget>(
+	brainContract.filter((entry) => entry.role === "seed").map(({ marker }) => marker),
+);
 const BRAIN_CHANGE_TARGETS = brainChangeTargets as [BrainChangeTarget, ...BrainChangeTarget[]];
 
 export const UpgradeInput = z.object({
@@ -48,6 +51,11 @@ export const UpgradeInput = z.object({
 		.regex(/^[0-9a-f]{64}$/)
 		.optional()
 		.describe("The `beforeHash` a `brainChange` preview returned. Turns the call into the guarded apply: the change is written only if the current bytes still hash to this value."),
+	seedText: z
+		.string()
+		.min(1)
+		.optional()
+		.describe("Brain-category-only: the text of one seeded brain note exactly as read, with `brainChange` naming its seed section. The call previews that note read-only: seed-change (with before and after), seed-current or seed-customized. Never with `beforeHash`."),
 	targetVersion: z
 		.string()
 		.regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
@@ -66,6 +74,27 @@ export const UpgradeInput = z.object({
 			code: "custom",
 			path: ["brainChange"],
 			message: "brainChange is only valid with category \"brain\"",
+		});
+	}
+	if (input.seedText !== undefined && input.brainChange === undefined) {
+		ctx.addIssue({
+			code: "custom",
+			path: ["seedText"],
+			message: "seedText requires brainChange",
+		});
+	}
+	if (input.seedText !== undefined && input.beforeHash !== undefined) {
+		ctx.addIssue({
+			code: "custom",
+			path: ["seedText"],
+			message: "seedText is a read-only preview and takes no beforeHash",
+		});
+	}
+	if (input.seedText !== undefined && input.brainChange !== undefined && !SEED_TARGETS.has(input.brainChange)) {
+		ctx.addIssue({
+			code: "custom",
+			path: ["seedText"],
+			message: "seedText is only valid for a seed section",
 		});
 	}
 	if (input.beforeHash !== undefined && input.brainChange === undefined) {

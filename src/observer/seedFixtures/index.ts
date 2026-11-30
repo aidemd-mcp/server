@@ -48,7 +48,12 @@ export default async function seedFixtures({
 		if (project.board !== null) {
 			await writeBrainConfig({ projectRoot, brainPath, kanbanFolder: join(brainPath, "kanban") });
 			if ("tasks" in project.board) {
-				await writeBoard({ brainPath, kanbanTag: project.board.kanbanTag, tasks: project.board.tasks });
+				await writeBoard({
+					brainPath,
+					kanbanTag: project.board.kanbanTag,
+					tasks: project.board.tasks,
+					plan: project.board.plan,
+				});
 			}
 		}
 

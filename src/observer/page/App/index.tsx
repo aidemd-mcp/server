@@ -15,7 +15,7 @@ type AppLocation = { pathname: string; search: string };
  * `location` is for rendering a route without a browser (tests).
  */
 export default function App({ location }: { location?: AppLocation } = {}) {
-	const { route, setTab, openItem, closeItem } = useRoute({ location });
+	const { route, setTab, setBoardView, openItem, closeItem } = useRoute({ location });
 	if (route.kind === "home") {
 		return (
 			<ThemeRoot>
@@ -26,7 +26,7 @@ export default function App({ location }: { location?: AppLocation } = {}) {
 	if (route.kind === "session") {
 		return (
 			<ThemeRoot tab={route.tab}>
-				<SessionView route={route} setTab={setTab} openItem={openItem} closeItem={closeItem} />
+				<SessionView route={route} setTab={setTab} setBoardView={setBoardView} openItem={openItem} closeItem={closeItem} />
 			</ThemeRoot>
 		);
 	}

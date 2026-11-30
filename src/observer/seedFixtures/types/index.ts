@@ -1,6 +1,6 @@
 import type { AlignmentValue, WorkStatus } from "@/types/index.js";
 import type { ObserverEventInput } from "@/service/observer/event/shared/schema/index.js";
-import type { BoardColumnId, BoardTask } from "@/service/observer/kanban/types/index.js";
+import type { BoardTask, TaskFolderId } from "@/service/observer/kanban/types/index.js";
 
 /** One event of a fixture session: the agent-supplied fields only (the writer stamps the envelope) and its age. */
 export type FixtureEvent = { offsetMin: number } & ObserverEventInput;
@@ -24,16 +24,41 @@ export type TimelineCut = "none" | "plan" | "wait" | "build" | "idle" | "fix";
 
 /** One kanban task written as a note under the fixture brain. */
 export type FixtureTask = {
-	column: BoardColumnId;
+	column: TaskFolderId;
 	slug: string;
 	title: string;
 	priority: Extract<BoardTask, { state: "readable" }>["priority"];
 	type: string;
+	/** The frontmatter `sprint`: the name of the sprint the task is tagged with. */
+	sprint?: string;
+	/** The frontmatter `epic`: the slug of the epic the task belongs to. */
+	epic?: string;
+	/** The frontmatter `blocked-by`: slugs of tasks that must finish first. */
+	blockedBy?: string[];
+	/** The frontmatter `related`: slugs of related tasks. */
+	related?: string[];
+	/** The frontmatter `target`: the date or text the task aims at. */
+	target?: string;
 	/** The frontmatter `updated` stamp (an ISO time); left out when the note carries none. */
 	updated?: string;
 	/** The note body; defaults to `# <title>`. */
 	markdown?: string;
 };
+
+/** One sprint note of a sprint-layout board: `sprints/<name>.md`. */
+export type FixtureSprint = {
+	name: string;
+	goal: string;
+	start: string;
+	end: string;
+	status: "planned" | "active" | "closed";
+};
+
+/** One epic note of a sprint-layout board: `epics/<slug>.md`. */
+export type FixtureEpic = { slug: string; title: string; goal: string; target?: string; status: "open" | "done" };
+
+/** The sprint layout's records beside the tasks: its sprints, its epics and the text of `roadmap.md`. */
+export type FixtureBoardPlan = { sprints: FixtureSprint[]; epics: FixtureEpic[]; roadmap: string };
 
 /** One fixture project: its files, its board, and the sessions recorded for it. */
 export type FixtureProject = {
@@ -43,9 +68,9 @@ export type FixtureProject = {
 	installed: boolean;
 	/** Project files by root-relative path. */
 	files: Record<string, string>;
-	/** The board to write, a board whose brain folder is never created, or no board at all. */
+	/** The board to write (with a `plan` the sprint layout, without one the old five-column layout), a board whose brain folder is never created, or no board at all. */
 	board:
-		| { kanbanTag: string; tasks: FixtureTask[] }
+		| { kanbanTag: string; tasks: FixtureTask[]; plan?: FixtureBoardPlan }
 		| { kanbanTag: string; missingBrain: true }
 		| null;
 	/** False makes the sessions' `session_started` events report no project root. */

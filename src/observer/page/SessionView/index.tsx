@@ -6,12 +6,12 @@ import SkipLink from "@/observer/page/shared/SkipLink/index.js";
 import useDocumentTitle from "@/observer/page/shared/useDocumentTitle/index.js";
 import useNarrow from "@/observer/page/shared/useNarrow/index.js";
 import useTick from "@/observer/page/shared/useTick/index.js";
-import type { DrawerItem, SessionRoute, SessionTab } from "@/observer/page/types/index.js";
+import type { BoardView, DrawerItem, SessionRoute, SessionTab } from "@/observer/page/types/index.js";
 import useObserverStream from "@/observer/page/useObserverStream/index.js";
 import buildSessionModel from "./buildSessionModel/index.js";
 import Drawer from "./Drawer/index.js";
 import findStepSource from "./findStepSource/index.js";
-import BoardPanel from "./BoardPanel/index.js";
+import BoardArea from "./BoardArea/index.js";
 import toggleColumn from "./BoardPanel/toggleColumn/index.js";
 import BottomDrawer from "./BottomDrawer/index.js";
 import ProjectInfo from "./ProjectInfo/index.js";
@@ -44,11 +44,13 @@ import WaitBanner from "./WaitBanner/index.js";
 export default function SessionView({
 	route,
 	setTab,
+	setBoardView,
 	openItem,
 	closeItem,
 }: {
 	route: SessionRoute;
 	setTab(tab: SessionTab): void;
+	setBoardView(view: BoardView): void;
 	openItem(item: DrawerItem): void;
 	closeItem(): void;
 }) {
@@ -87,6 +89,7 @@ export default function SessionView({
 
 	const tab = (!narrow && (route.tab === "history" || route.tab === "board" || route.tab === "sessions" || route.tab === "plans")) || route.tab === "record" ? "tree" : route.tab;
 	const countOf = (id: string): string | null => model.tabs.find((candidate) => candidate.id === id)?.count ?? null;
+	const statusAt = model.status?.generatedAt ?? null;
 	const drawerContext = {
 		token,
 		projectKey,
@@ -129,7 +132,7 @@ export default function SessionView({
 									<main id="main" className="av-primary">
 										<NowSection card={model.card} phases={model.phases} lanes={model.lanes} rail={model.rail} />
 										<Tabs tabs={model.tabs} selected={tab} onPick={setTab} />
-										<TabPanel tab={tab} model={model} now={now} token={token} projectKey={projectKey} routeSessionId={sessionId} onOpen={openItem} />
+										<TabPanel tab={tab} model={model} now={now} token={token} projectKey={projectKey} routeSessionId={sessionId} view={route.view} onView={setBoardView} statusAt={statusAt} onOpen={openItem} />
 									</main>
 									{narrow && <HistoryPanel history={model.history} onOpen={openItem} />}
 								</div>
@@ -145,12 +148,18 @@ export default function SessionView({
 													<SessionsPanel rows={model.sessions} now={now} token={token} projectKey={projectKey} routeSessionId={sessionId} />
 												</>
 											}
+											initialOpen={route.tab === "board" ? "board" : null}
 											board={
-												<BoardPanel
+												<BoardArea
 													board={model.board}
+													view={route.view}
+													onView={setBoardView}
 													expanded={boardColumns}
 													onToggle={(column) => setBoardColumns((previous) => toggleColumn({ expanded: previous, column }))}
 													onOpen={openItem}
+													token={token}
+													projectKey={projectKey}
+													statusAt={statusAt}
 												/>
 											}
 											onOpen={openItem}

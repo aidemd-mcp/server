@@ -3,7 +3,9 @@
  * template's `kanban-move` contract section.
  *
  * Obsidian-specific by design: wiki links and the `mcp__brain__*` tools.
- * Moving a task is moving one file between its project's column folders.
+ * Moving a task is moving one file between its project's board columns and
+ * backlog; a move that crosses between the backlog and the board also changes
+ * the task's sprint and is proposed first.
  *
  * The text lands in the brain exactly as written here (ending in one newline);
  * the config seeding step splits the frontmatter from the body when writing.
@@ -15,21 +17,21 @@ tags:
 ---
 # Move
 
-Part of [[kanban/kanban|Kanban]]. Read it first: its project, column, task and brain tool rules apply to every step below.
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint and brain tool rules apply to every step below.
 
-Move the current session's task to a specified column. The task is inferred from the session. The user provides the target column inline (for example "move to todo", "move to in review").
+Move the current session's task to a specified board column or to the backlog. The task is inferred from the session. The user provides the target inline (for example "move to todo", "move to in review", "move to the backlog").
 
-## Step 1 — Parse the target column
+## Step 1 — Parse the target
 
-Extract the target column from the request. Match it against the valid columns (case-insensitive):
+Extract the target from the request. Match it against the valid targets (case-insensitive):
 
-- \`Backlog\`
 - \`Todo\`
 - \`In Progress\`
 - \`In Review\`
 - \`Done\`
+- \`Backlog\`
 
-If no target column is found in the message, ask: "Which column?"
+If no target is found in the message, ask: "Which column?"
 
 ## Step 2 — Identify the task from session context
 
@@ -47,13 +49,22 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 4 — Find the task
 
-Look for \`<slug>.md\` in the project's column folders under \`kanban/<project>/\`. If it is not found, tell the user and stop. If it is already in the target column, tell the user and stop.
+Look for \`<slug>.md\` in the project's board columns and \`backlog/\` under \`kanban/<project>/\`. If it is not found, tell the user and stop. If it is already in the target, tell the user and stop.
 
-## Step 5 — Move the task
+## Step 5 — Propose a move that changes the sprint
 
-Move the file to \`kanban/<project>/<target column folder>/<slug>.md\` and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`).
+A move within the board needs no extra yes: skip to Step 6.
 
-## Step 6 — Confirm
+A move that crosses between the backlog and the board changes the task's sprint. Propose it first and get a clear yes:
 
-Tell the user: "\`<slug>\` moved to <Target Column>."
+- From the backlog onto the board: the task joins the active sprint, named. With no active sprint, tell the user and stop.
+- From the board to the backlog: the task leaves the active sprint, named, and goes back unassigned, or into the planned sprint the user names.
+
+## Step 6 — Move the task
+
+Move the file to \`kanban/<project>/<target folder>/<slug>.md\` and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). For a move that changed the sprint, in the same change set or remove its \`sprint\` field and move its \`[[<slug>]]\` link between the sprint notes as approved.
+
+## Step 7 — Confirm
+
+Tell the user: "\`<slug>\` moved to <Target>." Add the sprint it joined or left when it changed.
 `;

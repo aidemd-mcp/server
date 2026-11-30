@@ -5,16 +5,19 @@ import stripMarkup from "@/observer/page/__fixtures__/stripMarkup/index.js";
 import ThemeContext from "@/observer/page/shared/ThemeContext/index.js";
 import type { SessionRoute, SessionTab, StreamState } from "@/observer/page/types/index.js";
 import useObserverStream from "@/observer/page/useObserverStream/index.js";
+import type { PlanningState } from "@/observer/page/types/index.js";
+import usePlanningRead from "./BoardArea/usePlanningRead/index.js";
 import SessionView from "./index.js";
 import makeLiveness from "@/observer/page/__fixtures__/makeLiveness/index.js";
 
 vi.mock("@/observer/page/useObserverStream/index.js", () => ({ default: vi.fn() }));
+vi.mock("./BoardArea/usePlanningRead/index.js", () => ({ default: vi.fn() }));
 
 const KEY = "app-abc123";
 const stamp = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString();
 
 function routeOf(overrides: Partial<SessionRoute> = {}): SessionRoute {
-	return { kind: "session", token: "tok", projectKey: KEY, sessionId: "s1", tab: "tree", item: null, ...overrides };
+	return { kind: "session", token: "tok", projectKey: KEY, sessionId: "s1", tab: "tree", view: "board", item: null, ...overrides };
 }
 
 const planNode: ModuleNode = {
@@ -89,12 +92,14 @@ function stubBrowser({ narrow }: { narrow: boolean }): void {
 function render(route: SessionRoute): string {
 	return renderToStaticMarkup(
 		<ThemeContext.Provider value={{ theme: "dark", toggle: () => undefined }}>
-			<SessionView route={route} setTab={(_: SessionTab) => undefined} openItem={() => undefined} closeItem={() => undefined} />
+			<SessionView route={route} setTab={(_: SessionTab) => undefined} setBoardView={() => undefined} openItem={() => undefined} closeItem={() => undefined} />
 		</ThemeContext.Provider>,
 	);
 }
 
 beforeEach(() => {
+	vi.mocked(usePlanningRead).mockReset();
+	vi.mocked(usePlanningRead).mockReturnValue({ state: "idle" });
 	vi.mocked(useObserverStream).mockReset();
 	stubBrowser({ narrow: false });
 });
@@ -299,6 +304,69 @@ describe("SessionView", () => {
 		expect(html).toContain('<aside class="av-drawer" role="dialog" aria-modal="false"');
 		expect(html).toContain("fix-it");
 		expect(html).toContain('class="av-card run"');
+	});
+
+	describe("the board view named in the link", () => {
+		const sprintBoard = { state: "available", kanbanTag: "app", boardFolder: "/brain/kanban/app", columns: [], layout: "sprint", sprint: { state: "none", next: null } } as unknown as Status["board"];
+		const roadmap: PlanningState = {
+			state: "ready",
+			refreshing: false,
+			data: { state: "available", kanbanTag: "app", sections: [], unplanned: [], unrankedUnplanned: [{ slug: "lone", title: "Lone task", priority: "p2", type: "bug", marks: [] }] as never },
+		};
+
+		function streamWithBoard(): void {
+			stream({ views: { [KEY]: { state: "ready", projectKey: KEY, status: statusOf({ running: [build], board: sprintBoard }) } } });
+		}
+
+		it("opens the bottom drawer on the Board panel for a tab=board link on desktop and draws the selected view", () => {
+			streamWithBoard();
+			vi.mocked(usePlanningRead).mockReturnValue(roadmap);
+			const html = render(routeOf({ tab: "board", view: "roadmap" }));
+			expect(html).toContain('<div class="av-drawer-bottom open');
+			expect(html).toContain("Lone task");
+			expect(html).toMatch(/aria-pressed="true">Roadmap</);
+			expect(usePlanningRead).toHaveBeenCalledWith(expect.objectContaining({ view: "roadmap", token: "tok", projectKey: KEY }));
+		});
+
+		it("leaves the drawer closed for a link to another tab", () => {
+			streamWithBoard();
+			expect(render(routeOf({ tab: "tree" }))).toContain('<div class="av-drawer-bottom">');
+		});
+
+		it("draws the selected view in the Board tab on a phone", () => {
+			stubBrowser({ narrow: true });
+			streamWithBoard();
+			vi.mocked(usePlanningRead).mockReturnValue(roadmap);
+			const html = render(routeOf({ tab: "board", view: "roadmap" }));
+			expect(html).toContain("Lone task");
+			expect(html).toContain('id="tab-board" aria-selected="true"');
+		});
+
+		it("hands the project's status time to the planning read", () => {
+			streamWithBoard();
+			render(routeOf({ tab: "board", view: "backlog" }));
+			expect(usePlanningRead).toHaveBeenCalledWith(expect.objectContaining({ statusAt: expect.any(String) }));
+		});
+
+		it("keeps the board and the switch drawn from status frames while a planning view fails", () => {
+			stubBrowser({ narrow: true });
+			streamWithBoard();
+			vi.mocked(usePlanningRead).mockReturnValue({ state: "error", message: "Observer unreachable", data: null });
+			const html = render(routeOf({ tab: "board", view: "epics" }));
+			expect(html).toContain("Observer unreachable");
+			expect(html).toContain("Board view");
+			expect(html).toContain('id="tab-board" aria-selected="true"');
+			// The board itself is not blanked: its own view still draws from the same status.
+			vi.mocked(usePlanningRead).mockReturnValue({ state: "idle" });
+			expect(render(routeOf({ tab: "board", view: "board" }))).toContain("No active sprint");
+		});
+
+		it("offers no control that writes: no drag, start, close or move", () => {
+			stubBrowser({ narrow: true });
+			streamWithBoard();
+			const html = render(routeOf({ tab: "board", view: "board" }));
+			expect(html).not.toMatch(/draggable|Start sprint|Close sprint|Move to/);
+		});
 	});
 
 	describe("the tab named in the link", () => {
