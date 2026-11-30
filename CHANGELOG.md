@@ -6,6 +6,8 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-11-30
+
 ### Added
 
 - Intent specs record whether the user has approved them: `approval: proposed` or `approved`, separate from `alignment`. New specs start `proposed`, and the agents set a spec they revise back to `proposed`. `aide_frontmatter` reads and writes it, and refuses to approve a spec while any spec above it is not approved, or a plan or brief while its own spec is not. When a parent goes back to `proposed`, its children keep their approval. A spec recording none counts as approved.
