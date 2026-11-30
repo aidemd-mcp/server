@@ -23,13 +23,13 @@ Whenever a new spec, research file, plan, todo list or the session record is nee
 - An intent spec is `.aide`, or `intent.aide` when a `research.aide` sits beside it. Creating a `research.aide` renames an existing `.aide` to `intent.aide`.
 - The project root intent spec is always `.aide/intent.aide`. An old bare `.aide/.aide` with no `intent.aide` beside it is renamed, content kept.
 - The session record is always `.aide/session.aide`, whatever directory is passed.
-- A plan is refused in a folder with no intent spec; a `research.aide` alone does not count. Nothing is created.
+- A plan is refused unless the folder holds an approved intent spec. A spec recording no approval counts as approved; one that is `proposed`, or whose approval cannot be read, does not, and neither does a `research.aide` alone. Nothing is created.
 
 ## What it returns
 
-One line per action: created, renamed, skipped or refused, naming the file.
+One line per action: created, renamed, skipped or refused, naming the file. A refusal is returned as an error.
 
 ## Guarantees
 
 - It never overwrites. A file that already exists, filled or empty, is reported as skipped. Remove it first with `aide_cleanup` to replace it.
-- New files start at their starting value: an intent spec with `alignment: unreviewed`, a plan or todo list with `status: proposed`.
+- New files start at their starting value: an intent spec with `alignment: unreviewed` and `approval: proposed`, a plan or todo list with `status: proposed`.

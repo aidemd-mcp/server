@@ -31,6 +31,30 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
   - Migrate: a follow-up the `/aide:upgrade` caller carries out through the brain's tools, never the kanban skill. `backlog/` stays as it is, unassigned. The Todo, In Progress and In Review tasks become the first sprint, with the name, goal and dates the user gives, each task's `sprint` set. `done/` tasks move to `archive/`. `roadmap.md` is written with a `## Unplanned` list drafted from the board's current order and reordered by the user before it is written. The sprint note `sprints/<name>.md` (status `active`, linking its tasks) is written last, since it creates `sprints/`, so a migration cut off halfway still matches Detect and a rerun finishes it.
   - Confirm: per file, one board (project) at a time, the upgrading project's own board first.
 
+## [0.22.0] - 2026-11-30
+
+### Added
+
+- Intent specs record whether the user has approved them: `approval: proposed` or `approved`, separate from `alignment`. New specs start `proposed`, and the agents set a spec they revise back to `proposed`. `aide_frontmatter` reads and writes it, and refuses to approve a spec while any spec above it is not approved, or a plan or brief while its own spec is not. When a parent goes back to `proposed`, its children keep their approval. A spec recording none counts as approved.
+- `aide_move`: previews, then on confirmation moves or renames a planned module folder that holds only intent specs, child folders included. It corrects the specs' scopes, returns them to `proposed` and `unreviewed`, lists the session-record lines naming the old path, and, once the session has reported its start, records the move for the observer's history. It refuses a folder holding anything else at any depth.
+- `aide_discard`: lists, then on confirmation removes a planned module folder the user turned down. It refuses unless the folder holds nothing but proposed intent specs at any depth, and removes only what it listed.
+- The observer shows proposed folders and specs, marked as proposed in the tree and in Details, and opens the tree down to them, also when they arrive while the page is open. A spec counts as waiting for the user only while it is proposed.
+
+### Changed
+
+- The structure gate puts the whole proposal on disk before asking: the architect creates every proposed folder with a short proposed spec in it, and no code. The agent asks by pointing to the files, for specs and plans too, instead of pasting them into chat.
+- `aide_scaffold` creates no plan beside a spec that is not approved, and returns a refusal as an error. The implementor builds under no unapproved spec.
+- `aide_validate` reports a code-less spec as `approved-without-code` instead of `orphaned-spec`, never reports a proposed one, and flags a missing or invalid `approval`. `orphaned-spec` is left for a code-less spec whose approval cannot be read.
+- `aide_discover` and the terminal tree mark proposed specs.
+- [migration] Intent specs of built modules record `approval`.
+  - Detect: an intent spec (any `.aide` file that is not a plan, brief, todo list, research file, session record or brain config) with no `approval:` in its frontmatter, whose folder or a folder beneath it holds code, or holds a plan beside the spec that is approved or completed. The project root intent spec with no `approval:` matches too. A spec already recording `approved` or `proposed` does not match.
+  - Migrate: `aide_frontmatter` with `field: "approval"` and `value: "approved"`, specs nearest the root first, because a spec is not approved below one that is not.
+  - Confirm: once, as a batch.
+- [migration] Intent specs with nothing built yet record `approval`.
+  - Detect: an intent spec (any `.aide` file that is not a plan, brief, todo list, research file, session record or brain config) with no `approval:` in its frontmatter, whose folder and the folders beneath it hold neither code nor an approved or completed plan. The project root intent spec never matches.
+  - Migrate: `aide_frontmatter` with `field: "approval"`, after the batch above: `approved` when the user has agreed to the spec, `proposed` when it is still a proposal.
+  - Confirm: per file, offering the folder's git history and any mention in `.aide/session.aide` as evidence.
+
 ### Fixed
 
 - AIDE's hooks setup (`aidemd-mcp init`, `aide_init` and the `/aide:upgrade` hooks category) now adds `.claude/settings.local.json` to the project's own `.gitignore` even when this machine's global git excludes already ignore it. Before, a global rule such as `**/.claude/settings.local.json` meant no project line was written, so teammates, CI and fresh clones saw the file as untracked and could commit one machine's hook paths. The decision now reads only the project's root `.gitignore`. A line that already covers the file (`.claude/settings.local.json`, `/.claude/settings.local.json`, `**/.claude/settings.local.json`, `.claude/` or `/.claude/`) is kept and nothing is added. A later `!` line counts as un-ignoring it, so the line is appended at the end. A project that isn't a git repository still gets no `.gitignore` line. In a project whose hooks are otherwise current, `aide_info` lists `hooks` until the line is added.

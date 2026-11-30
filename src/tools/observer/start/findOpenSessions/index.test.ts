@@ -131,6 +131,23 @@ describe("findOpenSessions", () => {
 		expect(open[1]).toMatchObject({ pipeline: null, phase: null });
 	});
 
+	it("shows a recorded move as the session's last activity without changing its state, pipeline or phase", async () => {
+		await writeLog(FIRST, [
+			...pipelineEvents(FIRST, 40),
+			makeEvent(FIRST, 4, 3, { kind: "folder_moved", from: "src/a", to: "src/b" }),
+		]);
+
+		const [open] = await findOpenSessions({ projectRoot: project, caller: { sessionIds: [CALLER], claudeSessionIds: [] } });
+
+		expect(open).toMatchObject({
+			id: FIRST,
+			idKind: "session",
+			pipeline: "feature-x",
+			phase: "build",
+			liveness: { state: "working", quietMinutes: 3, maybeStuck: false },
+		});
+	});
+
 	it("never counts an ended session or the caller's own session", async () => {
 		await writeLog(FIRST, pipelineEvents(FIRST, 1));
 		await writeMark(FIRST, "sessionId");

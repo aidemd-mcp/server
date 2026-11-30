@@ -1,9 +1,9 @@
-import type { AlignmentValue, WorkStatus } from "@/types/index.js";
-import type { ObserverEventInput } from "@/service/observer/event/shared/schema/index.js";
+import type { AlignmentValue, ApprovalValue, WorkStatus } from "@/types/index.js";
+import type { MovedEventInput, ObserverEventInput } from "@/service/observer/event/shared/schema/index.js";
 import type { BoardTask, TaskFolderId } from "@/service/observer/kanban/types/index.js";
 
-/** One event of a fixture session: the agent-supplied fields only (the writer stamps the envelope) and its age. */
-export type FixtureEvent = { offsetMin: number } & ObserverEventInput;
+/** One event of a fixture session: the fields the writer does not stamp (an agent event or a recorded move) and its age. */
+export type FixtureEvent = { offsetMin: number } & (ObserverEventInput | MovedEventInput);
 
 /** The hook presence a fixture session carries: the state its last hook call mapped to, and how long ago that call was. */
 export type FixturePresence = { state: "working" | "waiting" | "ended"; minutesAgo: number };
@@ -93,6 +93,8 @@ export type FixtureModule = {
 	path: string;
 	desc: string;
 	alignment: AlignmentValue;
+	/** The spec's approval line; `unset-value` writes the invalid value `maybe`, which reads as unreadable. Left out writes no line. */
+	approval?: ApprovalValue | "unset-value";
 	brief?: true;
 	research?: true;
 	plan?: FixturePlan;

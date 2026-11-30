@@ -66,7 +66,7 @@ Report each action through `aide_observer_event` as it happens. Every reply ends
 | A phase is passed over — the flow starts later than spec ("just plan it"), research or synthesize is skipped by routing, QA passes with no fix loop, or any other stage is not run | `phase_skipped` with the pipeline, the phase and a short reason |
 | Before you delegate to a pipeline agent | `phase_started` with the pipeline, the phase, the agent's name and the module |
 | When it returns — including on failure or when you abandon it | `phase_finished` with the same pipeline, phase, agent and module, a short result and summary |
-| You pause for the user's approval of a file (structure tree, spec, plan) | `gate_waiting` with the pipeline, the gate and the path of the file awaiting approval |
+| You pause for the user's approval of a file (structure tree, spec, plan) | `gate_waiting` with the pipeline, the gate and the path of the file awaiting approval, one report per file: a structure proposal reports each proposed spec. A spec shows as waiting only while it is `proposed` |
 | The user answers | `gate_resolved` with the same pipeline, gate and file, and the resolution |
 | An implementor checks off a plan step | `plan_step_checked` with the pipeline, the module, the step and the plan's step count |
 | QA returns | `qa_verdict` with the pipeline, the module, `passed` or `issues`, and the open count |

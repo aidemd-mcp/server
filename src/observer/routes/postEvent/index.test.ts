@@ -129,6 +129,28 @@ describe("postEvent", () => {
 		expect(order).toEqual(["broadcast", "response", "push"]);
 	});
 
+	it("accepts a posted folder_moved and streams it as an aide-event before the response", async () => {
+		const moved = { v: 2, ts: "2026-01-01T00:00:02.000Z", sessionId: "s1", seq: 2, pid: 4242, kind: "folder_moved", from: "src/refunds", to: "src/billing/refunds" };
+		const { ctx, order } = makeContext({ outcome: "added" });
+		const result = await post({ ctx, order, body: JSON.stringify(moved) });
+		expect(result).toEqual({ status: 200, body: { data: { outcome: "accepted" } } });
+		expect(ctx.hub.broadcast).toHaveBeenCalledWith({ name: "aide-event", data: { projectKey: KEY, event: moved }, projectKey: KEY });
+		expect(ctx.store.accept).toHaveBeenCalledWith({ event: moved, projectKey: KEY });
+		expect(order).toEqual(["broadcast", "response", "push"]);
+	});
+
+	it.each([
+		["an unknown field", { v: 2, extra: true }],
+		["schema version 1", { v: 1 }],
+	])("answers 400 for a folder_moved with %s and streams nothing", async (_label, override) => {
+		const moved = { ts: "2026-01-01T00:00:02.000Z", sessionId: "s1", seq: 2, pid: 4242, kind: "folder_moved", from: "src/refunds", to: "src/billing/refunds", ...override };
+		const { ctx, order } = makeContext({ outcome: "added" });
+		const result = await post({ ctx, order, body: JSON.stringify(moved) });
+		expect(result.status).toBe(400);
+		expect(ctx.store.accept).not.toHaveBeenCalled();
+		expect(ctx.hub.broadcast).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		["a missing project header", null],
 		["a path-like project key", "../x"],

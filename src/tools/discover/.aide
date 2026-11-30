@@ -1,7 +1,7 @@
 ---
 scope: src/tools/discover
 alignment: unreviewed
-description: Map-making tool that returns spec locations, ancestor intent chains, and misalignment flags.
+description: Map-making tool that returns spec locations, ancestor intent chains, misalignment flags and which specs are still proposed.
 intent: >
   aide_discover is the tool an agent calls first to orient on a project's intent
   tree. It is cheap when asked for the whole project map and detailed only when
@@ -10,15 +10,17 @@ intent: >
   before reading any spec body.
 outcomes:
   desired:
-    - A no-path call returns a project-wide tree map of locations, type tags and each spec's description, a plan or todo tag carrying its status, and nothing more — cheap enough to call speculatively at session start.
-    - A path-scoped call opens with the ancestor chain (root to target, each carrying its description and, when reviewed, its alignment) before the subtree detail.
+    - A no-path call returns a project-wide tree map of locations, type tags and each spec's description, a plan or todo tag carrying its status and a proposed spec's tag saying so, and nothing more — cheap enough to call speculatively at session start.
+    - A path-scoped call opens with the ancestor chain (root to target, each carrying its description and, when reviewed, its alignment, and whether it is proposed) before the subtree detail.
     - Aligned and misaligned specs show their alignment inline so any agent walking the tree notices drift without a separate validation call. Plans and todo lists show their status inline the same way.
+    - A proposed spec shows as proposed wherever it appears, in the project-wide map, the ancestor chain and the subtree alike. An approved spec, or one recording no approval, shows no approval badge.
     - "Output is human-scannable: a tree the agent reads visually, not parses."
   undesired:
     - The shallow mode reads more of a file than its tag and description need or renders anything beyond locations, tags and descriptions, silently turning a cheap map call into an unpredictable expense.
     - A path-scoped call omits the ancestor chain and forces the agent to manually walk upward to reconstruct inherited context.
     - Misalignment flags block the call or require remediation before the response returns — the flag is informational, never a gate.
-    - Output drowns aligned/misaligned signals in noise — badging every unreviewed spec, trailing em-dashes on empty summaries.
+    - Output drowns aligned/misaligned signals in noise — badging every unreviewed or approved spec, trailing em-dashes on empty summaries.
+    - A proposed spec that looks the same as an approved one in any view, so an agent treats intent the user has not approved as settled.
 ---
 
 ## Context
@@ -33,15 +35,15 @@ discover is where an agent first meets the AIDE convention in practice. Every ot
 
 **Deep mode returns the ancestor chain before the subtree.** Inherited context must be established before the agent interprets the subtree's own specs. The chain is always part of a path-scoped response — never a separate flag — because a subtree without its lineage is a leaf without a branch.
 
-**Description and alignment make the chain self-contained.** Each ancestor renders with its description and, when reviewed, its alignment, so the agent understands the lineage without opening any spec. Unreviewed (the default) is never shown — it is the absence of review, not a finding, and showing it everywhere drowns out the meaningful signals.
+**Description, alignment and approval make the chain self-contained.** Each ancestor renders with its description, its alignment when reviewed, and whether it is still proposed, so the agent understands the lineage, and what in it the user has not approved, without opening any spec. Unreviewed and approved (the defaults) are never shown — neither is a finding, and showing them everywhere drowns out the meaningful signals.
 
 **Let the tool's own behavior teach the pattern.** An agent reading discover's description learns "call with no path for the map, call with a path to drill in and see your ancestor chain" — and that pattern *is* cascading intent through progressive disclosure. Discover is the only tool whose behavior is part of what it teaches.
 
 ## Good examples
 
-An agent starts a session in an unfamiliar project and calls `aide_discover` with no arguments. It receives a flat tree of every spec location with type tags, spec descriptions and plan/todo status, read from each file's head only — enough to see the project's spec architecture and decide where to drill in next.
+An agent starts a session in an unfamiliar project and calls `aide_discover` with no arguments. It receives a flat tree of every spec location with type tags, spec descriptions, plan/todo status and a mark on every proposed spec, read from each file's head only — enough to see the project's spec architecture and decide where to drill in next.
 
-The same agent then calls `aide_discover` with a path. The response opens with an ancestor chain — three or four lines naming each ancestor, its description, and any alignment status — followed by the subtree of the requested directory. The agent has the inherited context and the focused subtree in a single call.
+The same agent then calls `aide_discover` with a path. The response opens with an ancestor chain — three or four lines naming each ancestor, its description, any alignment status and whether it is proposed — followed by the subtree of the requested directory. The agent has the inherited context and the focused subtree in a single call.
 
 ## Bad examples
 

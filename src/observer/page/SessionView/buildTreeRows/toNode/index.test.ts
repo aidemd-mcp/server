@@ -39,6 +39,11 @@ describe("toNode", () => {
 		});
 	});
 
+	it.each(["proposed", "unreadable", null] as const)("passes approval %s through, in the tree and in a filtered list", (approval) => {
+		expect(toNode({ entry: entry({ approval }), flat: false, collapsed: NONE }).approval).toBe(approval);
+		expect(toNode({ entry: entry({ approval }), flat: true, collapsed: NONE }).approval).toBe(approval);
+	});
+
 	it("closes a folder in the collapsed set and says how many modules it hides", () => {
 		const node = toNode({ entry: entry(), flat: false, collapsed: new Set(["src/tools"]) });
 		expect(node.collapsed).toBe(true);

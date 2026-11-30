@@ -3,6 +3,7 @@ import formatResult from "./index.js";
 import type { FrontmatterOutcome, FrontmatterRefusal } from "../types/index.js";
 
 const PATH = "src/x/plan.aide";
+const SPEC = "src/x/.aide";
 
 describe("formatResult — non-refused outcomes", () => {
 	it.each([
@@ -25,6 +26,24 @@ describe("formatResult — non-refused outcomes", () => {
 			"read, legacy",
 			{ kind: "read", path: PATH, field: "alignment", current: { state: "set", value: "aligned" }, legacy: true },
 			`${PATH} — alignment: aligned (recorded under the older name status)`,
+		],
+		[
+			"read of a spec, approval set",
+			{ kind: "read", path: SPEC, field: "alignment", current: { state: "set", value: "aligned" }, legacy: false, approval: { state: "set", value: "proposed" } },
+			`${SPEC} — alignment: aligned
+${SPEC} — approval: proposed`,
+		],
+		[
+			"read of a spec, approval not set",
+			{ kind: "read", path: SPEC, field: "alignment", current: { state: "set", value: "aligned" }, legacy: false, approval: { state: "not-set" } },
+			`${SPEC} — alignment: aligned
+${SPEC} — approval: not set (reads as approved)`,
+		],
+		[
+			"read of a spec, approval invalid",
+			{ kind: "read", path: SPEC, field: "alignment", current: { state: "not-set" }, legacy: false, approval: { state: "invalid", raw: "maybe" } },
+			`${SPEC} — alignment: not set
+${SPEC} — approval: not valid ("maybe")`,
 		],
 		[
 			"changed",
@@ -71,12 +90,12 @@ describe("formatResult — refusals", () => {
 		[{ kind: "multi-line", field: "alignment" }, "its alignment value spans more than one line, so it cannot be changed safely"],
 		[
 			{ kind: "unknown-field", field: "description" },
-			"description is not a governed field; the governed fields are alignment (intent specs) and status (plans, todo lists and briefs)",
+			"description is not a governed field; the governed fields are alignment and approval (intent specs) and status (plans, todo lists and briefs)",
 		],
-		[{ kind: "wrong-field", fileKind: "intent-spec", field: "status", expected: "alignment" }, "an intent spec carries alignment, not status"],
-		[{ kind: "wrong-field", fileKind: "plan", field: "alignment", expected: "status" }, "a plan carries status, not alignment"],
-		[{ kind: "wrong-field", fileKind: "todo", field: "alignment", expected: "status" }, "a todo list carries status, not alignment"],
-		[{ kind: "wrong-field", fileKind: "brief", field: "alignment", expected: "status" }, "a brief carries status, not alignment"],
+		[{ kind: "wrong-field", fileKind: "intent-spec", field: "status", expected: ["alignment", "approval"] }, "an intent spec carries alignment and approval, not status"],
+		[{ kind: "wrong-field", fileKind: "plan", field: "alignment", expected: ["status"] }, "a plan carries status, not alignment"],
+		[{ kind: "wrong-field", fileKind: "todo", field: "alignment", expected: ["status"] }, "a todo list carries status, not alignment"],
+		[{ kind: "wrong-field", fileKind: "brief", field: "alignment", expected: ["status"] }, "a brief carries status, not alignment"],
 		[
 			{ kind: "ambiguous-alignment" },
 			"it records alignment under both alignment and the older name status, so its alignment is ambiguous",
@@ -130,6 +149,42 @@ describe("formatResult — refusals", () => {
 			}),
 		).toEqual({
 			text: `Refused: ${PATH} — completed is refused while 2 items are unchecked:\n${PATH}:7: do it\n${PATH}:9: and this`,
+			isError: true,
+		});
+	});
+});
+
+describe("formatResult — approval gate refusals", () => {
+	it.each([
+		[
+			{ kind: "ancestors-not-approved", specs: [{ path: "src/.aide", approval: "proposed" }] },
+			"a spec is approved only after every spec above it; not approved: src/.aide (proposed)",
+		],
+		[
+			{
+				kind: "ancestors-not-approved",
+				specs: [
+					{ path: ".aide/intent.aide", approval: "proposed" },
+					{ path: "src/a/.aide", approval: "unreadable" },
+				],
+			},
+			"a spec is approved only after every spec above it; not approved: .aide/intent.aide (proposed), src/a/.aide (approval cannot be read)",
+		],
+		[
+			{ kind: "own-spec-not-approved", fileKind: "plan", spec: "src/a/.aide", approval: "proposed" },
+			"a plan is approved only after its own spec; src/a/.aide is proposed",
+		],
+		[
+			{ kind: "own-spec-not-approved", fileKind: "brief", spec: "src/a/.aide", approval: "unreadable" },
+			"a brief is approved only after its own spec; the approval of src/a/.aide cannot be read",
+		],
+		[
+			{ kind: "own-spec-not-approved", fileKind: "plan", spec: null, approval: "missing" },
+			"a plan is approved only after its own spec; its folder holds no intent spec",
+		],
+	] as [FrontmatterRefusal, string][])("%j", (refusal, reason) => {
+		expect(formatResult({ kind: "refused", path: PATH, refusal })).toEqual({
+			text: `Refused: ${PATH} — ${reason}`,
 			isError: true,
 		});
 	});

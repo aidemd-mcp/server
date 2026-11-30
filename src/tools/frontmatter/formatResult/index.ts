@@ -1,9 +1,5 @@
-import type {
-	CurrentValue,
-	FrontmatterOutcome,
-	FrontmatterRefusal,
-	GovernedKind,
-} from "../types/index.js";
+import type { CurrentValue, GovernedKind } from "@/util/governedValue/types/index.js";
+import type { FrontmatterOutcome, FrontmatterRefusal } from "../types/index.js";
 
 /** Plain-language label for each governed file kind, used in refusal reasons. */
 const KIND_LABELS: Record<GovernedKind, string> = {
@@ -18,6 +14,12 @@ function describeReadValue(current: CurrentValue): string {
 	if (current.state === "set") return current.value;
 	if (current.state === "not-set") return "not set";
 	return `not valid ("${current.raw}")`;
+}
+
+/** Value text for an approval line: like a read value, except an absent approval says how it is treated. */
+function describeApproval(current: CurrentValue): string {
+	if (current.state === "not-set") return "not set (reads as approved)";
+	return describeReadValue(current);
 }
 
 /** Value text for change and transition lines: the value, `not set`, or the raw text in quotes. */
@@ -51,9 +53,9 @@ function describeRefusal(refusal: FrontmatterRefusal, rel: string): string {
 		case "multi-line":
 			return `its ${refusal.field} value spans more than one line, so it cannot be changed safely`;
 		case "unknown-field":
-			return `${refusal.field} is not a governed field; the governed fields are alignment (intent specs) and status (plans, todo lists and briefs)`;
+			return `${refusal.field} is not a governed field; the governed fields are alignment and approval (intent specs) and status (plans, todo lists and briefs)`;
 		case "wrong-field":
-			return `${KIND_LABELS[refusal.fileKind]} carries ${refusal.expected}, not ${refusal.field}`;
+			return `${KIND_LABELS[refusal.fileKind]} carries ${refusal.expected.join(" and ")}, not ${refusal.field}`;
 		case "ambiguous-alignment":
 			return "it records alignment under both alignment and the older name status, so its alignment is ambiguous";
 		case "invalid-value":
@@ -70,6 +72,16 @@ function describeRefusal(refusal: FrontmatterRefusal, rel: string): string {
 		}
 		case "plan-not-completed":
 			return `a brief is completed only after its plan; plan.aide beside it is ${refusal.plan}`;
+		case "ancestors-not-approved": {
+			const named = refusal.specs.map((spec) => `${spec.path} (${spec.approval === "proposed" ? "proposed" : "approval cannot be read"})`);
+			return `a spec is approved only after every spec above it; not approved: ${named.join(", ")}`;
+		}
+		case "own-spec-not-approved": {
+			const prefix = `${refusal.fileKind === "plan" ? "a plan" : "a brief"} is approved only after its own spec`;
+			if (refusal.spec === null) return `${prefix}; its folder holds no intent spec`;
+			if (refusal.approval === "unreadable") return `${prefix}; the approval of ${refusal.spec} cannot be read`;
+			return `${prefix}; ${refusal.spec} is proposed`;
+		}
 	}
 }
 
@@ -86,8 +98,11 @@ export default function formatResult(outcome: FrontmatterOutcome): {
 	switch (outcome.kind) {
 		case "read": {
 			const suffix = outcome.legacy ? " (recorded under the older name status)" : "";
+			const line = `${outcome.path} — ${outcome.field}: ${describeReadValue(outcome.current)}${suffix}`;
+			if (outcome.approval === undefined) return { text: line, isError: false };
 			return {
-				text: `${outcome.path} — ${outcome.field}: ${describeReadValue(outcome.current)}${suffix}`,
+				text: `${line}
+${outcome.path} — approval: ${describeApproval(outcome.approval)}`,
 				isError: false,
 			};
 		}

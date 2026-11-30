@@ -10,13 +10,14 @@ import noActiveSprint from "./noActiveSprint/index.js";
 import noEvents from "./noEvents/index.js";
 import noRoot from "./noRoot/index.js";
 import notInstalled from "./notInstalled/index.js";
+import proposed from "./proposed/index.js";
 import qaFixRound from "./qaFixRound/index.js";
 import twoSessions from "./twoSessions/index.js";
 import waiting from "./waiting/index.js";
 
 /**
  * The QA scenario catalog of one set. `sessions` is the design handoff's session scenarios, in its order
- * (`s-not-installed` to `s-qa-fix`) with `s-no-folder` after them and the two sprint-board edge cases (`s-no-sprint`, `s-old-board`) last; `home` is the five projects of its Home screen and
+ * (`s-not-installed` to `s-qa-fix`) with `s-no-folder` after them and the two sprint-board edge cases (`s-no-sprint`, `s-old-board`) and then `s-proposed` last; `home` is the five projects of its Home screen and
  * `home-many` those followed by seven more ended ones. Each scenario is one project with its own folder, board and
  * session logs; the seeder writes them all.
  */
@@ -37,5 +38,6 @@ export default function scenarios({ set }: { set: FixtureSet }): FixtureScenario
 		noRoot(),
 		noActiveSprint(),
 		legacyBoard(),
+		proposed(),
 	];
 }

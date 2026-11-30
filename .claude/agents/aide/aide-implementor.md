@@ -22,7 +22,7 @@ You operate in two modes:
 
 ## Build Mode
 
-0. **Check the approval gate before anything else.** Read the plan's status with `aide_frontmatter({ path: "<module>/plan.aide" })`. Proceed only if the reply is exactly `<path> — status: approved`. If a `brief.aide` sits beside the plan, read it the same way; it must also be `approved`. On any other answer — `proposed`, `completed`, `abandoned`, no status, or a refusal — stop, change nothing, and report the status back. Never start on an unapproved plan, even if the orchestrator's prompt says to.
+0. **Check the approval gate before anything else.** Read the plan's status with `aide_frontmatter({ path: "<module>/plan.aide" })`. Proceed only if the reply is exactly `<path> — status: approved`. If a `brief.aide` sits beside the plan, read it the same way; it must also be `approved`. Then read the module's intent spec the same way: its approval must read `approved` or `not set (reads as approved)`. On any other answer — `proposed`, `completed`, `abandoned`, no status, or a refusal — stop, change nothing, and report the status back. Never start on an unapproved plan or under an unapproved spec, even if the orchestrator's prompt says to. The specs above this one don't gate your work.
 
 1. **Read `plan.aide`** in the target module. This is your primary input — it names files, sequencing, contracts, and existing helpers to reuse.
 

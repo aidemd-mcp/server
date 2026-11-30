@@ -54,6 +54,29 @@ describe("buildHistory", () => {
 		expect(buildHistory({ events }).map((row) => `${row.sessionId}${row.seq}`)).toEqual(["a1", "b1", "a2", "b2"]);
 	});
 
+	it("gives each recorded move one row at its own place among two sessions' events", () => {
+		const events = [
+			makeRelease(1, "2026-11-22T10:01:00.000Z", "a"),
+			makeEvent({ kind: "folder_moved", from: "src/old", to: "src/new" }, { sessionId: "b", seq: 1, ts: "2026-11-22T10:02:00.000Z" }),
+			makeRelease(2, "2026-11-22T10:03:00.000Z", "a"),
+			makeEvent({ kind: "folder_moved", from: "src/x", to: "src/y" }, { sessionId: "b", seq: 2, ts: "2026-11-22T10:04:00.000Z" }),
+		];
+
+		const rows = buildHistory({ events });
+
+		expect(rows.map((row) => row.kind)).toEqual(["release", "folder_moved", "release", "folder_moved"]);
+		expect(rows.filter((row) => row.kind === "folder_moved").map((row) => row.label)).toEqual([
+			"Moved src/old → src/new",
+			"Moved src/x → src/y",
+		]);
+	});
+
+	it("shows no move row when none was recorded", () => {
+		const rows = buildHistory({ events: [makeRelease(1, "2026-11-22T10:01:00.000Z")] });
+
+		expect(rows.some((row) => row.kind === "folder_moved")).toBe(false);
+	});
+
 	it("adds no placeholder row for a missing seq", () => {
 		const events = [makeRelease(1, "2026-11-22T10:01:00.000Z"), makeRelease(3, "2026-11-22T10:03:00.000Z")];
 

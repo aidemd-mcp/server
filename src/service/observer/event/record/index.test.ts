@@ -155,6 +155,35 @@ describe("record", () => {
 		await expect(readdir(paths.eventsFolder)).rejects.toThrow();
 	});
 
+	it.each([
+		["a complete folder_moved", { kind: "folder_moved", from: "a", to: "b" }],
+		["a malformed folder_moved", { kind: "folder_moved", from: "a" }],
+		["a folder_moved with an unknown field", { kind: "folder_moved", from: "a", to: "b", extra: 1 }],
+	])("refuses %s as move-refused without writing or posting", async (_label, input) => {
+		await writeObserverRecord();
+
+		const outcome = await record({ projectRoot: project, input });
+
+		expect(outcome).toEqual({
+			logged: "move-refused",
+			delivered: false,
+			sessionId: getSession().sessionId,
+			previouslyEnded: false,
+		});
+		expect(received).toEqual([]);
+		const paths = resolve({ projectRoot: project });
+		await expect(readdir(paths.eventsFolder)).rejects.toThrow();
+	});
+
+	it("leaves no seq gap after a refused move", async () => {
+		await record({ projectRoot: project, input: { kind: "release", version: "1.0.0" } });
+		await record({ projectRoot: project, input: { kind: "folder_moved", from: "a", to: "b" } });
+		await record({ projectRoot: project, input: { kind: "release", version: "1.0.1" } });
+
+		const events = (await readLines()).map((line) => JSON.parse(line) as ObserverEvent);
+		expect(events.map((event) => event.seq)).toEqual([1, 2]);
+	});
+
 	it("stamps every event with one session id, rising seq, the process pid, v 2 and an ISO ts", async () => {
 		await record({ projectRoot: project, input: { kind: "release", version: "1.0.0" } });
 		await record({ projectRoot: project, input: { kind: "release", version: "1.0.1" } });

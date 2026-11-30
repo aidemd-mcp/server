@@ -64,6 +64,7 @@ describe("listWorkFiles", () => {
 			kind: "intent",
 			file: "src/a/.aide",
 			folder: "src/a",
+			approval: "approved",
 			read: {
 				state: "present",
 				alignment: "aligned",

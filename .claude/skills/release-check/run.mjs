@@ -1329,6 +1329,91 @@ await check("11.after", "after the upgrade nothing is behind, new files are byte
 	}
 });
 
+// 12. Spec approval, move and discard -------------------------------------------
+
+console.log("\n[12] spec approval, aide_move and aide_discard");
+await check("12.approval", "proposed specs, the approval gates, aide_move and aide_discard on the packed server", ["2.resolve"], async () => {
+	const dir = join(ROOT, "approval-project");
+	seedProject(dir);
+	const client = new McpClient("approval", dir);
+	const write = (rel, text) => {
+		mkdirSync(dirname(join(dir, rel)), { recursive: true });
+		writeFileSync(join(dir, rel), text);
+	};
+	const setScope = (rel, scope) =>
+		writeFileSync(join(dir, rel), readFileSync(join(dir, rel), "utf8").replace(/^scope:.*$/m, `scope: ${scope}`));
+	const confirmCode = (text) => /\b[0-9a-f]{64}\b/.exec(text)?.[0] ?? null;
+	const approve = (path) => client.call("aide_frontmatter", { path, field: path.endsWith("plan.aide") ? "status" : "approval", value: "approved" });
+	try {
+		await client.start();
+		// A structure proposal: the root, a parent and two children, none with code.
+		for (const directory of [".aide", "src/billing", "src/billing/invoices", "src/refunds"]) {
+			const r = await client.call("aide_scaffold", { directory, type: "intent" });
+			assert(!r.isError, `scaffold ${directory}: ${r.text}`);
+		}
+		setScope("src/billing/.aide", "src/billing");
+		setScope("src/billing/invoices/.aide", "src/billing/invoices");
+		setScope("src/refunds/.aide", "src/refunds");
+		const spec = readFileSync(join(dir, "src/billing/.aide"), "utf8");
+		assert(/^approval: proposed$/m.test(spec), "a new spec does not start approval: proposed");
+		const map = await client.call("aide_discover", {});
+		assert(map.text.includes("[intent: proposed]"), "aide_discover does not mark proposed specs");
+		const health = await client.call("aide_validate", {});
+		assert(!/orphaned-spec|approved-without-code/.test(health.text), `aide_validate reports a proposed spec:\n${health.text}`);
+
+		// The gates: no plan beside a proposed spec, no approval below an unapproved parent.
+		const plan = await client.call("aide_scaffold", { directory: "src/billing", type: "plan" });
+		assert(plan.isError && !existsSync(join(dir, "src/billing/plan.aide")), `plan beside a proposed spec: isError ${plan.isError}`);
+		const early = await approve("src/billing/invoices/.aide");
+		assert(early.isError, "a child was approved below a proposed parent");
+		for (const path of [".aide/intent.aide", "src/billing/.aide", "src/billing/invoices/.aide"]) {
+			const r = await approve(path);
+			assert(!r.isError, `approve ${path}: ${r.text}`);
+		}
+		const back = await client.call("aide_frontmatter", { path: "src/billing/.aide", field: "approval", value: "proposed" });
+		assert(!back.isError, back.text);
+		assert(/^approval: approved$/m.test(readFileSync(join(dir, "src/billing/invoices/.aide"), "utf8")), "a parent back to proposed changed its child");
+
+		// Move: a preview changes nothing; the confirmed call corrects scopes and approvals.
+		const before = snapshot(dir);
+		const preview = await client.call("aide_move", { from: "src/billing", to: "src/money/billing" });
+		const code = confirmCode(preview.text);
+		assert(!preview.isError && code, `move preview: ${preview.text}`);
+		assert(diffSnapshots(before, snapshot(dir)).length === 0, "a move preview changed files");
+		const moved = await client.call("aide_move", { from: "src/billing", to: "src/money/billing", confirm: code });
+		assert(!moved.isError && !existsSync(join(dir, "src/billing")), `move: ${moved.text}`);
+		const child = readFileSync(join(dir, "src/money/billing/invoices/.aide"), "utf8");
+		assert(/^scope: src\/money\/billing\/invoices$/m.test(child) && /^approval: proposed$/m.test(child), `moved child spec:\n${child.slice(0, 200)}`);
+
+		// Both tools refuse a folder holding code at any depth, changing nothing.
+		write("src/money/billing/invoices/deep/index.ts", "export default 1;\n");
+		const withCode = snapshot(dir);
+		for (const [tool, args] of [
+			["aide_move", { from: "src/money/billing", to: "src/elsewhere" }],
+			["aide_discard", { path: "src/money/billing" }],
+		]) {
+			const r = await client.call(tool, args);
+			assert(r.isError && r.text.includes("src/money/billing/invoices/deep/index.ts"), `${tool} with code inside: ${r.text}`);
+			assert(!confirmCode(r.text), `${tool} gave a confirm code for a refused folder`);
+		}
+		assert(diffSnapshots(withCode, snapshot(dir)).length === 0, "a refused call changed files");
+
+		// Discard: lists first, removes only on the code, and never an approved spec.
+		const listing = await client.call("aide_discard", { path: "src/refunds" });
+		const discardCode = confirmCode(listing.text);
+		assert(!listing.isError && discardCode && existsSync(join(dir, "src/refunds/.aide")), `discard listing: ${listing.text}`);
+		write("src/refunds/note.md", "late\n");
+		const late = await client.call("aide_discard", { path: "src/refunds", confirm: discardCode });
+		assert(late.isError && existsSync(join(dir, "src/refunds/note.md")) && existsSync(join(dir, "src/refunds/.aide")), "a late file did not stop the discard");
+		rmSync(join(dir, "src/refunds/note.md"));
+		const removed = await client.call("aide_discard", { path: "src/refunds", confirm: discardCode });
+		assert(!removed.isError && !existsSync(join(dir, "src/refunds")), `discard: ${removed.text}`);
+		return "proposed on disk, gates hold, move corrects 2 specs, code at depth refused by both, late file kept, discard removed only what it listed";
+	} finally {
+		await client.stop();
+	}
+});
+
 // ---------------------------------------------------------------------------
 // Teardown, real-setup comparison, report
 // ---------------------------------------------------------------------------

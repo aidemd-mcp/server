@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import countCheckboxes from "@/util/countCheckboxes/index.js";
-import readGovernedValue from "../readGovernedValue/index.js";
-import type { FrontmatterRefusal, GovernedKind } from "../types/index.js";
+import readGovernedValue from "@/util/governedValue/read/index.js";
+import type { GovernedKind } from "@/util/governedValue/types/index.js";
+import type { FrontmatterRefusal } from "../types/index.js";
 
 /** Names the sibling plan's state for the refusal text: `missing`, `not set`, the invalid raw value in quotes, or its value. */
 function describePlanState(planContent: string | null): string {

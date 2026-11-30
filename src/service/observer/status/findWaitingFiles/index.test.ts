@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolve } from "node:path";
-import type { ObserverEvent } from "@/types/index.js";
+import type { ObserverEvent, SpecApproval } from "@/types/index.js";
 import type { ModuleNode, TreeFileEntry } from "../types/index.js";
 import findWaitingFiles from "./index.js";
 
@@ -41,12 +41,13 @@ function makeWorkEntry(
 	};
 }
 
-function makeIntentEntry(file: string): TreeFileEntry {
+function makeIntentEntry(file: string, approval: SpecApproval = "proposed"): TreeFileEntry {
 	const folder = file.endsWith("/.aide") ? file.slice(0, -"/.aide".length) : ".";
 	return {
 		kind: "intent",
 		file,
 		folder,
+		approval,
 		read: { state: "present", alignment: "unset", description: "", progress },
 	};
 }
@@ -148,7 +149,7 @@ describe("findWaitingFiles", () => {
 		expect(findWaitingFiles({ projectRoot: PROJECT_ROOT, events, nodes })).toHaveLength(count);
 	});
 
-	it("waits on an intent spec while the file exists and stops once it is deleted", () => {
+	it("waits on a proposed intent spec while the file exists and stops once it is deleted", () => {
 		const events = [makeGateEvent("gate_waiting", "src/a/.aide", { gate: "spec-approval" })];
 
 		const present = findWaitingFiles({
@@ -161,6 +162,33 @@ describe("findWaitingFiles", () => {
 		expect(present).toHaveLength(1);
 		expect(present[0]).toMatchObject({ kind: "intent", folder: "src/a", gate: "spec-approval" });
 		expect(deleted).toEqual([]);
+	});
+
+	it.each(["approved", "unreadable"] as const)("does not wait on a %s intent spec", (approval) => {
+		const events = [makeGateEvent("gate_waiting", "src/a/.aide", { gate: "spec-approval" })];
+
+		const waiting = findWaitingFiles({
+			projectRoot: PROJECT_ROOT,
+			events,
+			nodes: makeNodes([makeIntentEntry("src/a/.aide", approval)]),
+		});
+
+		expect(waiting).toEqual([]);
+	});
+
+	it("does not wait on a spec proposed again after its gate resolved, without a new gate event", () => {
+		const events = [
+			makeGateEvent("gate_waiting", "src/a/.aide", { seq: 1, minutes: 1, gate: "spec-approval" }),
+			makeGateEvent("gate_resolved", "src/a/.aide", { seq: 2, minutes: 2, gate: "spec-approval" }),
+		];
+
+		const waiting = findWaitingFiles({
+			projectRoot: PROJECT_ROOT,
+			events,
+			nodes: makeNodes([makeIntentEntry("src/a/.aide", "proposed")]),
+		});
+
+		expect(waiting).toEqual([]);
 	});
 
 	it.each([

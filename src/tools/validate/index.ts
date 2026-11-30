@@ -6,6 +6,7 @@ import scan from "@/util/scan/index.js";
 import { detectAnomalies } from "@/util/classify/index.js";
 import parseFrontmatter from "@/util/parseFrontmatter/index.js";
 import checkAlignment from "./checkAlignment/index.js";
+import checkApproval from "./checkApproval/index.js";
 import checkPlanSpec from "./checkPlanSpec/index.js";
 
 export const ValidateInput = z.object({
@@ -49,6 +50,8 @@ async function checkBrokenLinks(
  * - Orphaned research (research.aide without corresponding intent spec)
  * - Plans with no intent spec beside it (plan-without-spec)
  * - Missing or unreadable alignment (intent specs only; an older status: aligned|misaligned counts)
+ * - Missing or unreadable approval (intent specs only; a missing one reads as approved)
+ * - An approved spec in a folder that holds no code (approved-without-code, from the structural scan)
  */
 export default async function validate(root: string, path?: string): Promise<ValidationResult> {
 	const result = await scan(root, path);
@@ -92,6 +95,13 @@ export default async function validate(root: string, path?: string): Promise<Val
 					relativePath: file.relativePath,
 				});
 				if (alignmentWarning) warnings.push(alignmentWarning);
+
+				const approvalWarning = checkApproval({
+					fileName: basename(file.path),
+					content,
+					relativePath: file.relativePath,
+				});
+				if (approvalWarning) warnings.push(approvalWarning);
 			}
 		} catch {
 			// skip unreadable files

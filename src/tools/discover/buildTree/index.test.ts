@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import buildTree from "./index.js";
-import type { AideFile } from "@/types/index.js";
+import type { AideFile, SpecApproval } from "@/types/index.js";
 
 function makeAideFile(
 	relativePath: string,
@@ -8,6 +8,7 @@ function makeAideFile(
 	summary = "",
 	description = "",
 	workStatus?: AideFile["workStatus"],
+	approval?: SpecApproval,
 ): AideFile {
 	return {
 		path: `/project/${relativePath}`,
@@ -16,6 +17,7 @@ function makeAideFile(
 		summary,
 		description,
 		...(workStatus ? { workStatus } : {}),
+		...(approval ? { approval } : {}),
 	};
 }
 
@@ -113,5 +115,41 @@ describe("buildTree", () => {
 
 		expect(tree).toContain(".aide [intent] — Spec");
 		expect(tree).not.toContain("[intent:");
+	});
+
+	describe("approval tag", () => {
+		it("tags a proposed intent spec as [intent: proposed]", () => {
+			const files = [makeAideFile("src/.aide", "intent", "", "Draft spec", undefined, "proposed")];
+			const tree = buildTree(files, "/project");
+
+			expect(tree).toContain(".aide [intent: proposed] — Draft spec");
+		});
+
+		it.each<[string, SpecApproval | undefined]>([
+			["approved", "approved"],
+			["unreadable", "unreadable"],
+			["absent", undefined],
+		])("keeps an intent spec whose approval is %s as [intent]", (_label, approval) => {
+			const files = [makeAideFile("src/.aide", "intent", "", "Spec", undefined, approval)];
+			const tree = buildTree(files, "/project");
+
+			expect(tree).toContain(".aide [intent] — Spec");
+			expect(tree).not.toContain("[intent:");
+		});
+
+		it.each(["plan", "research"] as const)("ignores a stray approval on a %s file", (type) => {
+			const files = [makeAideFile(`src/${type}.aide`, type, "Body", "Body", undefined, "proposed")];
+			const tree = buildTree(files, "/project");
+
+			expect(tree).toContain(`${type}.aide [${type}]`);
+			expect(tree).not.toContain("proposed");
+		});
+
+		it("keeps the workStatus tag of a plan carrying a stray approval", () => {
+			const files = [makeAideFile("src/plan.aide", "plan", "3/5 done", "", "approved", "proposed")];
+			const tree = buildTree(files, "/project");
+
+			expect(tree).toContain("plan.aide [plan: approved] — 3/5 done");
+		});
 	});
 });

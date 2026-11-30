@@ -12,6 +12,7 @@ export default function toNode({ entry, flat, collapsed }: { entry: TreeEntry; f
 		depth: flat ? 0 : entry.depth,
 		description: entry.description,
 		alignment: entry.alignment,
+		approval: entry.approval,
 		chips: entry.chips,
 		current: entry.current,
 		misaligned: entry.misaligned,

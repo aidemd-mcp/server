@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import checkTransition from "./index.js";
-import { GOVERNED_FIELDS } from "../governedFields/index.js";
-import type { CurrentValue, GovernedKind } from "../types/index.js";
+import { APPROVAL_FIELD, GOVERNED_FIELDS } from "@/util/governedValue/fields/index.js";
+import type { CurrentValue, GovernedKind } from "@/util/governedValue/types/index.js";
 
 const WORK_KINDS: GovernedKind[] = ["plan", "todo", "brief"];
 
@@ -24,7 +24,7 @@ describe.each(WORK_KINDS)("checkTransition — %s lifecycle", (kind) => {
 
 	it.each(pairs)("%s -> %s", (from, to) => {
 		const allowed = WORK_EXPECTED[from]!;
-		const result = checkTransition({ kind, current: set(from), to });
+		const result = checkTransition({ kind, field: "status", current: set(from), to });
 		if (allowed.includes(to)) {
 			expect(result).toEqual({ ok: true });
 			return;
@@ -37,9 +37,9 @@ describe.each(WORK_KINDS)("checkTransition — %s lifecycle", (kind) => {
 		["invalid", { state: "invalid", raw: "in-flight" } as CurrentValue],
 	])("from %s allows proposed, approved, abandoned and is never final", (_name, current) => {
 		for (const to of ["proposed", "approved", "abandoned"]) {
-			expect(checkTransition({ kind, current, to })).toEqual({ ok: true });
+			expect(checkTransition({ kind, field: "status", current, to })).toEqual({ ok: true });
 		}
-		expect(checkTransition({ kind, current, to: "completed" })).toEqual({
+		expect(checkTransition({ kind, field: "status", current, to: "completed" })).toEqual({
 			ok: false,
 			final: false,
 			allowed: ["proposed", "approved", "abandoned"],
@@ -56,14 +56,14 @@ describe("checkTransition — intent spec alignment", () => {
 	});
 
 	it.each(moves)("%s -> %s is allowed", (from, to) => {
-		expect(checkTransition({ kind: "intent-spec", current: set(from), to })).toEqual({ ok: true });
+		expect(checkTransition({ kind: "intent-spec", field: "alignment", current: set(from), to })).toEqual({ ok: true });
 	});
 
 	it.each([
 		["aligned", "unreviewed"],
 		["misaligned", "unreviewed"],
 	])("allows %s -> %s", (from, to) => {
-		expect(checkTransition({ kind: "intent-spec", current: set(from), to })).toEqual({ ok: true });
+		expect(checkTransition({ kind: "intent-spec", field: "alignment", current: set(from), to })).toEqual({ ok: true });
 	});
 
 	it.each([
@@ -71,7 +71,47 @@ describe("checkTransition — intent spec alignment", () => {
 		["invalid", { state: "invalid", raw: "nope" } as CurrentValue],
 	])("from %s allows every alignment value", (_name, current) => {
 		for (const to of values) {
-			expect(checkTransition({ kind: "intent-spec", current, to })).toEqual({ ok: true });
+			expect(checkTransition({ kind: "intent-spec", field: "alignment", current, to })).toEqual({ ok: true });
 		}
+	});
+});
+
+describe("checkTransition — intent spec approval", () => {
+	const values = APPROVAL_FIELD.values;
+	const pairs = values.flatMap((from) => values.map((to) => [from, to] as const));
+
+	it.each(pairs)("%s -> %s", (from, to) => {
+		const result = checkTransition({ kind: "intent-spec", field: "approval", current: set(from), to });
+		if (from === to) {
+			expect(result).toEqual({ ok: false, final: false, allowed: values.filter((v) => v !== from) });
+			return;
+		}
+		expect(result).toEqual({ ok: true });
+	});
+
+	it.each([
+		["not-set", { state: "not-set" } as CurrentValue],
+		["invalid", { state: "invalid", raw: "maybe" } as CurrentValue],
+	])("from %s allows both values", (_name, current) => {
+		for (const to of values) {
+			expect(checkTransition({ kind: "intent-spec", field: "approval", current, to })).toEqual({ ok: true });
+		}
+	});
+
+	it("is never final", () => {
+		for (const from of values) {
+			const result = checkTransition({ kind: "intent-spec", field: "approval", current: set(from), to: "completed" });
+			expect(result).toEqual({ ok: false, final: false, allowed: values.filter((v) => v !== from) });
+		}
+	});
+
+	it("keeps alignment answers independent of approval", () => {
+		expect(
+			checkTransition({ kind: "intent-spec", field: "alignment", current: set("aligned"), to: "misaligned" }),
+		).toEqual({ ok: true });
+	});
+
+	it("throws for a field the kind does not carry", () => {
+		expect(() => checkTransition({ kind: "plan", field: "approval", current: set("proposed"), to: "approved" })).toThrow();
 	});
 });

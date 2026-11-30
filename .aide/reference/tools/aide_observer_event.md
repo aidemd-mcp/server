@@ -49,4 +49,5 @@ One line ending with `[observer-session <id>]`, this session's id:
 ## Guarantees
 
 - A report never fails or stalls the session: never retry one and never wait on one.
+- A folder's move is not a report: `aide_move` records it itself, and a report of one is refused.
 - The log lives in per-user storage outside the project.

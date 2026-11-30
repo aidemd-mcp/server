@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { parse } from "yaml";
-import type { AideFile, WorkStatus } from "@/types/index.js";
+import type { AideFile, SpecApproval, WorkStatus } from "@/types/index.js";
 import countCheckboxes from "@/util/countCheckboxes/index.js";
 import describeError from "@/util/describeError/index.js";
 import parseFrontmatter from "@/util/parseFrontmatter/index.js";
@@ -25,14 +25,20 @@ function describeReadFailure(error: unknown): string {
 }
 
 /**
- * Reads one AIDE file into its tree entry: alignment (specs) or work status
- * (briefs, plans, todos) plus checkbox progress. A bad file becomes a
+ * Reads one AIDE file into its tree entry: alignment and approval (specs) or
+ * work status (briefs, plans, todos) plus checkbox progress. An intent entry
+ * carries `approval` whether it reads or is malformed; scan sets it for every
+ * spec of a deep scan, so an absent one reads as `unreadable`. A bad file becomes a
  * `malformed` entry instead of throwing, so one file never breaks another.
  * Read-only.
  */
 export default async function readTreeFile({ file, kind }: { file: AideFile; kind: TreeFileKind }): Promise<TreeFileEntry> {
 	const base = { file: file.relativePath, folder: toNodeFolder(file.relativePath) };
-	const malformed = (error: string) => ({ ...base, kind, read: { state: "malformed" as const, error } }) as TreeFileEntry;
+	const malformed = (error: string): TreeFileEntry => {
+		const read = { state: "malformed" as const, error };
+		if (kind === "intent") return { ...base, kind, approval: file.approval ?? "unreadable", read };
+		return { ...base, kind, read };
+	};
 
 	// A frontmatter error scan already found makes the entry malformed.
 	if (file.parseError) return malformed(file.parseError);
@@ -63,6 +69,7 @@ export default async function readTreeFile({ file, kind }: { file: AideFile; kin
 		return {
 			...base,
 			kind,
+			approval: file.approval ?? "unreadable",
 			read: { state: "present", alignment: file.alignment ?? "unset", description: file.description ?? "", progress },
 		};
 	}

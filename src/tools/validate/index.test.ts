@@ -1,8 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import validate from "./index.js";
+
+// Passes every read through, except a file under a folder carrying the marker, which fails the way an unreadable file does.
+vi.mock("node:fs/promises", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("node:fs/promises")>();
+	return {
+		...actual,
+		readFile: ((path: Parameters<typeof actual.readFile>[0], ...rest: unknown[]) => {
+			if (String(path).includes("unreadable-marker")) return Promise.reject(new Error("EACCES"));
+			return (actual.readFile as (...args: unknown[]) => unknown)(path, ...rest);
+		}) as typeof actual.readFile,
+	};
+});
 
 let tempDir: string;
 
@@ -19,7 +31,7 @@ describe("validate", () => {
 		await writeFile(join(tempDir, "index.ts"), "export default function() {}");
 		await writeFile(
 			join(tempDir, ".aide"),
-			"---\ndescription: A healthy spec with all required fields\nalignment: unreviewed\n---\nClean spec with no links",
+			"---\ndescription: A healthy spec with all required fields\nalignment: unreviewed\napproval: approved\n---\nClean spec with no links",
 		);
 
 		const result = await validate(tempDir);
@@ -139,6 +151,99 @@ describe("validate", () => {
 		});
 	});
 
+	describe("approval", () => {
+		const isApproval = (w: { kind: string }) =>
+			w.kind === "missing-approval" || w.kind === "invalid-approval";
+		const code = "export default function() {}";
+
+		it("warns once, for the one intent spec that records no approval", async () => {
+			const spec = (extra: string) => `---\ndescription: A spec\nalignment: unreviewed\n${extra}---\n`;
+			await mkdir(join(tempDir, "src", "a"), { recursive: true });
+			await mkdir(join(tempDir, "src", "b"), { recursive: true });
+			await writeFile(join(tempDir, "index.ts"), code);
+			await writeFile(join(tempDir, "src", "a", "index.ts"), code);
+			await writeFile(join(tempDir, "src", "b", "index.ts"), code);
+			await writeFile(join(tempDir, ".aide"), spec("approval: approved\n"));
+			await writeFile(join(tempDir, "src", "a", ".aide"), spec("approval: proposed\n"));
+			await writeFile(join(tempDir, "src", "b", ".aide"), spec(""));
+			await writeFile(
+				join(tempDir, "src", "b", "plan.aide"),
+				"---\nstatus: approved\nintent: Plan it\n---\n",
+			);
+
+			const result = await validate(tempDir);
+			const approval = result.warnings.filter(isApproval);
+
+			expect(approval).toHaveLength(1);
+			expect(approval[0].kind).toBe("missing-approval");
+			expect(approval[0].path).toBe("src/b/.aide");
+		});
+
+		it("flags a value outside the list as invalid-approval", async () => {
+			await writeFile(join(tempDir, "index.ts"), code);
+			await writeFile(
+				join(tempDir, ".aide"),
+				"---\ndescription: A spec\nalignment: unreviewed\napproval: pending\n---\n",
+			);
+
+			const result = await validate(tempDir);
+
+			expect(result.warnings.filter(isApproval).map((w) => w.kind)).toEqual(["invalid-approval"]);
+		});
+
+		it("passes a proposed code-less spec with alignment and description as healthy", async () => {
+			await writeFile(
+				join(tempDir, ".aide"),
+				"---\ndescription: A spec\nalignment: unreviewed\napproval: proposed\n---\n",
+			);
+
+			const result = await validate(tempDir);
+
+			expect(result.warnings).toHaveLength(0);
+		});
+
+		it("gives a spec with broken YAML a parse-error and no approval finding", async () => {
+			await writeFile(join(tempDir, "index.ts"), code);
+			await writeFile(join(tempDir, ".aide"), "---\ndescription: [unclosed\napproval: : :\n---\n");
+
+			const result = await validate(tempDir);
+
+			expect(result.warnings.map((w) => w.kind)).toContain("parse-error");
+			expect(result.warnings.filter(isApproval)).toHaveLength(0);
+		});
+
+		it("keeps scanning when one file cannot be read", async () => {
+			await mkdir(join(tempDir, "src", "unreadable-marker"), { recursive: true });
+			await mkdir(join(tempDir, "src", "b"), { recursive: true });
+			await writeFile(join(tempDir, "src", "unreadable-marker", "index.ts"), code);
+			await writeFile(join(tempDir, "src", "unreadable-marker", ".aide"), "---\ndescription: A spec\n---\n");
+			await writeFile(join(tempDir, "src", "b", "index.ts"), code);
+			await writeFile(
+				join(tempDir, "src", "b", ".aide"),
+				"---\ndescription: A spec\nalignment: unreviewed\n---\n",
+			);
+
+			const result = await validate(tempDir);
+
+			expect(result.warnings.filter(isApproval).map((w) => w.path)).toEqual(["src/b/.aide"]);
+		});
+
+		it("respects a scoped path", async () => {
+			await mkdir(join(tempDir, "src", "a"), { recursive: true });
+			await writeFile(join(tempDir, "index.ts"), code);
+			await writeFile(join(tempDir, "src", "a", "index.ts"), code);
+			await writeFile(join(tempDir, ".aide"), "---\ndescription: Root spec\n---\n");
+			await writeFile(
+				join(tempDir, "src", "a", ".aide"),
+				"---\ndescription: A spec\nalignment: aligned\napproval: approved\n---\n",
+			);
+
+			const result = await validate(tempDir, "src/a");
+
+			expect(result.warnings.filter(isApproval)).toHaveLength(0);
+		});
+	});
+
 	describe("plan-without-spec", () => {
 		const isPlanWithoutSpec = (w: { kind: string }) => w.kind === "plan-without-spec";
 		const plan = "---\nstatus: approved\nintent: Plan it\n---\n";
@@ -199,12 +304,14 @@ describe("validate", () => {
 		const spec = "---\ndescription: A spec\nalignment: unreviewed\n---\n";
 		const plan = "---\nstatus: approved\nintent: Plan it\n---\n";
 		const isOrphaned = (w: { kind: string }) => w.kind === "orphaned-spec";
+		const isCodeless = (w: { kind: string }) => w.kind === "approved-without-code";
+		const isEither = (w: { kind: string }) => isOrphaned(w) || isCodeless(w);
 		const isPlanWithoutSpec = (w: { kind: string }) => w.kind === "plan-without-spec";
 
-		async function writeSpecFolder(relDir: string, code?: [string, string]) {
+		async function writeSpecFolder(relDir: string, code?: [string, string], content = spec) {
 			const dir = join(tempDir, ...relDir.split("/"));
 			await mkdir(dir, { recursive: true });
-			await writeFile(join(dir, ".aide"), spec);
+			await writeFile(join(dir, ".aide"), content);
 			if (code) await writeFile(join(dir, code[0]), code[1]);
 			return dir;
 		}
@@ -214,7 +321,7 @@ describe("validate", () => {
 
 			const result = await validate(tempDir);
 
-			expect(result.warnings.filter(isOrphaned)).toHaveLength(0);
+			expect(result.warnings.filter(isEither)).toHaveLength(0);
 		});
 
 		it("does not flag a single-file module folder with no index file", async () => {
@@ -222,17 +329,18 @@ describe("validate", () => {
 
 			const result = await validate(tempDir);
 
-			expect(result.warnings.filter(isOrphaned)).toHaveLength(0);
+			expect(result.warnings.filter(isEither)).toHaveLength(0);
 		});
 
-		it("flags a folder that holds only a spec", async () => {
+		it("flags a folder that holds only a spec as approved-without-code", async () => {
 			await writeSpecFolder("src/empty");
 
 			const result = await validate(tempDir);
-			const orphaned = result.warnings.filter(isOrphaned);
+			const codeless = result.warnings.filter(isCodeless);
 
-			expect(orphaned).toHaveLength(1);
-			expect(orphaned[0].path).toBe("src/empty");
+			expect(codeless).toHaveLength(1);
+			expect(codeless[0].path).toBe("src/empty");
+			expect(result.warnings.filter(isOrphaned)).toHaveLength(0);
 		});
 
 		it("still flags that folder once a plan is added, and does not flag the plan", async () => {
@@ -240,11 +348,23 @@ describe("validate", () => {
 			await writeFile(join(dir, "plan.aide"), plan);
 
 			const result = await validate(tempDir);
-			const orphaned = result.warnings.filter(isOrphaned);
+			const codeless = result.warnings.filter(isCodeless);
 
-			expect(orphaned).toHaveLength(1);
-			expect(orphaned[0].path).toBe("src/empty");
+			expect(codeless).toHaveLength(1);
+			expect(codeless[0].path).toBe("src/empty");
 			expect(result.warnings.filter(isPlanWithoutSpec)).toHaveLength(0);
+		});
+
+		it("reports both invalid-approval and orphaned-spec for a code-less spec with an invalid approval", async () => {
+			await writeSpecFolder("src/empty", undefined, "---\ndescription: A spec\nalignment: unreviewed\napproval: pending\n---\n");
+
+			const result = await validate(tempDir);
+
+			expect(result.warnings.filter((w) => w.kind === "invalid-approval").map((w) => w.path)).toEqual([
+				"src/empty/.aide",
+			]);
+			expect(result.warnings.filter(isOrphaned).map((w) => w.path)).toEqual(["src/empty"]);
+			expect(result.warnings.filter(isCodeless)).toHaveLength(0);
 		});
 
 		it("does not flag the types folder once a plan is added", async () => {
@@ -253,7 +373,7 @@ describe("validate", () => {
 
 			const result = await validate(tempDir);
 
-			expect(result.warnings.filter(isOrphaned)).toHaveLength(0);
+			expect(result.warnings.filter(isEither)).toHaveLength(0);
 		});
 	});
 });

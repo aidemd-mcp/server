@@ -1,0 +1,29 @@
+---
+scope: src/tools/discard
+alignment: unreviewed
+description: Guarded remover that lists, then on explicit confirmation deletes, a planned module folder holding only proposed intent specs, refusing the whole folder if it holds anything else.
+intent: >
+  Planned structure is created on disk so the user can look at it before
+  approving it, so a planned module the user turns down must be removable
+  whole. This tool removes a folder that holds nothing but proposed intent
+  specs, child folders included, and leaves the rest of the project alone. It
+  lists every file it would remove first and removes only that list, only on a
+  second, explicit confirmation. Anything else inside stops the whole call. It
+  cancels a planned module, never work begun on one, and never decides or
+  records an approval.
+outcomes:
+  desired:
+    - A planned module folder is removed whole when the folder and every folder at any depth beneath it hold nothing but proposed intent specs.
+    - The first call lists every intent spec it would remove, child specs included, and removes nothing. Only a second call that explicitly confirms removes, and it removes only what was listed.
+    - The whole call is refused, naming what stopped it, when the folder holds anything but intent specs, directly or at any depth beneath it. One plan, brief, todo or research file at any status, Markdown or code file, hidden file or folder, build or dependency folder, link or unreadable entry anywhere there stops the removal of everything.
+    - The whole call is refused, naming the spec, when any intent spec in the folder or beneath it is approved, records no approval, or has an approval that cannot be read.
+    - The project root and AIDE's own folder are never removed, however the folder is named.
+    - Every file that is not removed is left exactly as it was, and no approval or other governed value is ever changed.
+  undesired:
+    - A plan, brief, todo or research file removed with a planned module because it too was proposed or finished.
+    - A partial removal, where the proposed specs go and anything else is left behind, instead of the whole call being refused.
+    - An intent spec that is approved, or whose approval is missing, invalid or unreadable, treated as proposed and removed.
+    - Files removed on the first call, without an explicit confirmation, or that the listing the user saw never showed.
+    - A plan, code, Markdown, a hidden file or the target of a link at any depth beneath the folder deleted or passed over, or anything at all removed while one such file sits there.
+    - A file lowered to proposed, approved or otherwise changed by the tool so that the removal can proceed.
+---

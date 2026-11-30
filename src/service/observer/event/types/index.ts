@@ -11,9 +11,11 @@ export type RecordOutcome = {
 	 * What happened to the log line. `invalid`: the input failed `inputSchema`,
 	 * nothing written or posted. `repeat-session-start`: a second
 	 * `session_started` in this process, nothing written or posted.
+	 * `move-refused`: the input's kind is `folder_moved`, which only a finished
+	 * move records; nothing written or posted.
 	 * `write-failed`: the append failed. `written`: the line is on disk.
 	 */
-	logged: "written" | "write-failed" | "invalid" | "repeat-session-start";
+	logged: "written" | "write-failed" | "invalid" | "repeat-session-start" | "move-refused";
 	/** True only when the running observer answered 2xx. */
 	delivered: boolean;
 	/**
@@ -26,6 +28,14 @@ export type RecordOutcome = {
 	sessionId: string;
 	/** The Zod issue summary (`invalid`) or the fs error code or message (`write-failed`). */
 	detail?: string;
+};
+
+/** What `move` reports back; it never throws, so every outcome is a value. */
+export type MoveOutcome = {
+	/** `not-started`: no `session_started` was recorded in this process, nothing written or posted. `invalid`: the folders failed `movedInputSchema`. */
+	logged: "written" | "write-failed" | "not-started" | "invalid";
+	/** True only when the running observer answered 2xx. */
+	delivered: boolean;
 };
 
 /** One session's liveness as `judgeLiveness` decides it (brief commitments #76, #96). */

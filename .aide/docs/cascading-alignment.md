@@ -42,6 +42,8 @@ The aligner is invoked via `/aide:align` and reports a verdict (ALIGNED or MISAL
 
 ## The `alignment` Field Lifecycle
 
+`alignment` is separate from `approval`, the user's agreement to a spec (see [aide-spec.md](./aide-spec.md)). Alignment never changes an approval, and a spec returned to `proposed` changes nothing on its children: their approval stays, and a child that no longer fits its parent is caught here and by QA.
+
 The `alignment` field in a spec's frontmatter reflects whether alignment has been verified. It is always present and has three values. It is changed only through `aide_frontmatter`, never by hand.
 
 | Value | Set By | Meaning |
@@ -50,7 +52,7 @@ The `alignment` field in a spec's frontmatter reflects whether alignment has bee
 | `aligned` | Aligner only | A deliberate full-tree walk found no drift at this node |
 | `misaligned` | Aligner, or QA incidentally | Drift detected — see `todo.aide` for specifics |
 
-**`unreviewed` is the starting value.** A new spec starts `unreviewed`, and any edit to a spec's frontmatter or body moves it back to `unreviewed`, because an earlier `aligned` was a claim about the earlier text. `unreviewed` does not mean the spec is wrong — it means it has not been verified as it stands now. Older specs may still record the same values under the earlier `status` name; every reader treats that as the spec's alignment, and `aide_frontmatter` renames it on the next write.
+**`unreviewed` is the starting value.** A new spec starts `unreviewed`, and any edit to a spec's frontmatter or body, or a move to another place in the tree, moves it back to `unreviewed`, because an earlier `aligned` was a claim about the earlier text. `unreviewed` does not mean the spec is wrong — it means it has not been verified as it stands now. Older specs may still record the same values under the earlier `status` name; every reader treats that as the spec's alignment, and `aide_frontmatter` renames it on the next write.
 
 **Aligned requires a deliberate full-tree walk.** Only the aligner sets `aligned`, and only after walking the full ancestor chain from root to the target node. An agent that reads a spec and judges it "looks fine" cannot set `aligned` — that is not the same as a systematic comparison against every ancestor's outcomes. The distinction matters because `aligned` carries a specific claim: every ancestor's outcomes were checked, not just the immediate parent's.
 

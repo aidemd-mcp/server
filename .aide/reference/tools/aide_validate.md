@@ -21,7 +21,8 @@ Whenever the spec layout might have drifted: after moving folders, after writing
 
 | Finding | Meaning |
 |---|---|
-| Orphaned spec | A spec whose folder and subfolders hold no code, only AIDE files, Markdown and dot-files. The project root intent spec is never orphaned. |
+| Approved without code | An approved spec, or one recording no approval, whose folder and subfolders hold no code yet, only AIDE files, Markdown and dot-files. It is waiting for its build, or its code is gone. A `proposed` spec with no code is healthy and never reported, and neither is the project root intent spec. |
+| Orphaned spec | The same, for a spec whose approval cannot be read. |
 | Plan without a spec | A `plan.aide` with no intent spec beside it. Write the folder's spec; never delete the plan. |
 | Missing spec | An orchestrator with three or more helper imports and no spec. |
 | Naming conflict | `.aide` and `intent.aide` in the same folder. |
@@ -29,6 +30,7 @@ Whenever the spec layout might have drifted: after moving folders, after writing
 | Orphaned research | A `research.aide` with no intent spec beside it. |
 | Missing description | A spec with no `description` in its frontmatter. |
 | Unparseable frontmatter | A file whose frontmatter cannot be read. |
+| Missing or invalid approval | An intent spec without `approval`, or with a value other than `proposed` or `approved`. |
 | Missing or invalid alignment | An intent spec without `alignment`, or with a value other than `unreviewed`, `aligned` or `misaligned`. |
 
 ## Guarantees

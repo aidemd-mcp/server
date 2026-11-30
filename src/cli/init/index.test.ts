@@ -204,7 +204,7 @@ beforeEach(() => {
 		makeBrainMcpStep(),
 	]);
 	mockPlanSessionRecord.mockResolvedValue(makeSessionStep("exists"));
-	mockScaffold.mockResolvedValue("Created .aide/session.aide");
+	mockScaffold.mockResolvedValue({ text: "Created .aide/session.aide", isError: false });
 	mockEnsureGlobalAide.mockResolvedValue(undefined);
 	mockWriteMcpEntry.mockResolvedValue({ status: "created", message: "aide MCP server entry" });
 	mockDetectFramework.mockResolvedValue(CLAUDE_CONFIG);

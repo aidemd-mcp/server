@@ -4,13 +4,15 @@ import type { StartReply } from "@/tools/observer/start/types/index.js";
 
 // Registered request handlers keyed by their (mocked) schema object. A map, not
 // mock.calls, so afterEach(vi.clearAllMocks) cannot erase the capture.
-const { handlers, serverInfo, mockCleanup, mockScaffold, mockFrontmatter, mockBrainCategory, mockUpgrade, mockBrain, mockReadTemplateSection, mockListContract, mockValidateDraft, mockObserverStart, mockObserverEvent } =
+const { handlers, serverInfo, mockCleanup, mockScaffold, mockMove, mockDiscard, mockFrontmatter, mockBrainCategory, mockUpgrade, mockBrain, mockReadTemplateSection, mockListContract, mockValidateDraft, mockObserverStart, mockObserverEvent } =
 	vi.hoisted(() => ({
 		handlers: new Map<unknown, (request?: unknown) => Promise<any>>(),
 		// The Server constructor's first argument, captured for the same reason as `handlers`.
 		serverInfo: { current: undefined as { name: string; version: string } | undefined },
 		mockCleanup: vi.fn(),
 		mockScaffold: vi.fn(),
+		mockMove: vi.fn(),
+		mockDiscard: vi.fn(),
 		mockFrontmatter: vi.fn(),
 		mockBrainCategory: vi.fn(),
 		mockUpgrade: vi.fn(),
@@ -67,6 +69,18 @@ vi.mock("@/tools/scaffold/index.js", async (importOriginal) => {
 	return { ...original, default: mockScaffold };
 });
 
+// Keep the real MoveInput and formatResult (zod, report text); stub the work.
+vi.mock("@/tools/move/index.js", async (importOriginal) => {
+	const original = await importOriginal<typeof import("@/tools/move/index.js")>();
+	return { ...original, default: mockMove };
+});
+
+// Keep the real DiscardInput and formatResult (zod, report text); stub the work.
+vi.mock("@/tools/discard/index.js", async (importOriginal) => {
+	const original = await importOriginal<typeof import("@/tools/discard/index.js")>();
+	return { ...original, default: mockDiscard };
+});
+
 // Keep the real FrontmatterInput (zod) and formatResult so parsing and report text are exercised; stub the work.
 vi.mock("@/tools/frontmatter/index.js", async (importOriginal) => {
 	const original = await importOriginal<typeof import("@/tools/frontmatter/index.js")>();
@@ -105,6 +119,8 @@ import startServer from "./index.js";
 import { BrainInput } from "@/tools/brain/index.js";
 import { InitInput } from "@/service/install/index.js";
 import { UpgradeInput } from "@/tools/upgrade/index.js";
+import { MoveInput } from "@/tools/move/index.js";
+import { DiscardInput } from "@/tools/discard/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -116,6 +132,7 @@ import getSession from "@/service/observer/event/record/session/index.js";
 import brainContract from "@/service/brainContract/index.js";
 import obsidianBrainAideTemplate from "@/service/install/provisionBrain/obsidianBrainAideTemplate/index.js";
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
+import { APPROVAL_FIELD, GOVERNED_FIELDS } from "@/util/governedValue/fields/index.js";
 
 await startServer();
 
@@ -263,12 +280,22 @@ describe("aide_scaffold registration", () => {
 	});
 
 	it("accepts type session and passes it to scaffold", async () => {
-		mockScaffold.mockResolvedValue("Created .aide/session.aide");
+		mockScaffold.mockResolvedValue({ text: "Created .aide/session.aide", isError: false });
 
 		const response = await callTool("aide_scaffold", { directory: "src/anything", type: "session" });
 
 		expect(mockScaffold).toHaveBeenCalledWith(root, "src/anything", "session");
 		expect(response.content[0].text).toBe("Created .aide/session.aide");
+		expect(response.isError).toBe(false);
+	});
+
+	it("returns a refusal as an error carrying its text", async () => {
+		mockScaffold.mockResolvedValue({ text: "Refused: no approved intent spec", isError: true });
+
+		const response = await callTool("aide_scaffold", { directory: "src/anything", type: "plan" });
+
+		expect(response.content[0].text).toBe("Refused: no approved intent spec");
+		expect(response.isError).toBe(true);
 	});
 
 	it("describes the project root intent rule and the module research rename", async () => {
@@ -934,5 +961,245 @@ describe("aide_observer_end_session registration", () => {
 
 		expect(result.content).toEqual([{ type: "text", text: `refused: ${own} is this session` }]);
 		expect(result.isError).toBeUndefined();
+	});
+});
+
+describe("descriptions teach approval", () => {
+	it("aide_frontmatter names every field and value the governed lists hold", async () => {
+		const { description } = await findTool("aide_frontmatter");
+
+		for (const { field, values } of [...Object.values(GOVERNED_FIELDS), APPROVAL_FIELD]) {
+			expect(description).toContain(field);
+			for (const value of values) expect(description).toContain(value);
+		}
+		expect(description).toContain("reads as approved");
+		expect(description).toContain("user's yes");
+	});
+
+	it("aide_frontmatter still advertises exactly path, field and value, and its field text names both intent-spec fields", async () => {
+		const { inputSchema } = (await findTool("aide_frontmatter")) as unknown as {
+			inputSchema: { properties: Record<string, { description: string }> };
+		};
+
+		expect(Object.keys(inputSchema.properties)).toEqual(["path", "field", "value"]);
+		expect(inputSchema.properties.field.description).toBe(
+			"Governed field to change: alignment or approval (intent specs), or status (plans, todo lists, briefs). Omit with value to read.",
+		);
+	});
+
+	it("a frontmatter read of an intent spec replies with both lines", async () => {
+		mockFrontmatter.mockResolvedValue({
+			kind: "read",
+			path: "src/x/.aide",
+			field: "alignment",
+			current: { state: "set", value: "aligned" },
+			legacy: false,
+			approval: { state: "set", value: "proposed" },
+		});
+
+		const response = await callTool("aide_frontmatter", { path: "src/x/.aide" });
+
+		expect(response.content[0].text).toBe("src/x/.aide — alignment: aligned\nsrc/x/.aide — approval: proposed");
+	});
+
+	it("aide_scaffold teaches the proposed start and the approved-spec plan refusal", async () => {
+		const { description } = await findTool("aide_scaffold");
+
+		expect(description).toContain("alignment: unreviewed and approval: proposed");
+		expect(description).toContain("is approved (recording none counts as approved; proposed or unreadable is refused)");
+		expect(description).toContain("as an error");
+	});
+
+	it("aide_validate names the approval findings and the proposed-spec rule", async () => {
+		const { description } = await findTool("aide_validate");
+
+		for (const term of ["proposed spec with no code is healthy", "approved-without-code", "missing-approval", "invalid-approval", "plan-without-spec", "holds no code"]) {
+			expect(description).toContain(term);
+		}
+	});
+
+	it("aide_discover names the proposed tags", async () => {
+		const { description } = await findTool("aide_discover");
+
+		expect(description).toContain("[intent: proposed]");
+		expect(description).toContain("[proposed]");
+	});
+
+	it("aide_observer_event says a move is never reported, and the kind enum has no folder_moved", async () => {
+		const { description, inputSchema } = (await findTool("aide_observer_event")) as unknown as {
+			description: string;
+			inputSchema: { properties: { kind: { enum: string[] } } };
+		};
+
+		expect(description).toContain("recorded by aide_move itself; never report one");
+		expect(inputSchema.properties.kind.enum).not.toContain("folder_moved");
+	});
+});
+
+describe("aide_move and aide_discard registration", () => {
+	const root = process.cwd();
+
+	type ListedTool = {
+		description: string;
+		inputSchema: { properties: Record<string, { type: string; description: string }>; required: string[] };
+	};
+
+	async function listed(name: string): Promise<ListedTool> {
+		return (await findTool(name)) as unknown as ListedTool;
+	}
+
+	it("lists aide_move with from, to and confirm, requiring from and to, matching the zod input", async () => {
+		const { inputSchema } = await listed("aide_move");
+
+		expect(Object.keys(inputSchema.properties)).toEqual(["from", "to", "confirm"]);
+		expect(Object.keys(inputSchema.properties)).toEqual(Object.keys(MoveInput.shape));
+		expect(inputSchema.required).toEqual(["from", "to"]);
+		for (const property of Object.values(inputSchema.properties)) expect(property.type).toBe("string");
+		expect(inputSchema.properties.confirm.description).toContain("Omit it to preview");
+	});
+
+	it("lists aide_discard with path and confirm, requiring path, matching the zod input", async () => {
+		const { inputSchema } = await listed("aide_discard");
+
+		expect(Object.keys(inputSchema.properties)).toEqual(["path", "confirm"]);
+		expect(Object.keys(inputSchema.properties)).toEqual(Object.keys(DiscardInput.shape));
+		expect(inputSchema.required).toEqual(["path"]);
+		for (const property of Object.values(inputSchema.properties)) expect(property.type).toBe("string");
+		expect(inputSchema.properties.confirm.description).toContain("Omit it to list");
+	});
+
+	it("lists both directly after aide_cleanup", async () => {
+		const { tools } = await handlers.get(ListToolsRequestSchema)!();
+		const names = tools.map((t: { name: string }) => t.name);
+		const at = names.indexOf("aide_cleanup");
+
+		expect(names.slice(at, at + 3)).toEqual(["aide_cleanup", "aide_move", "aide_discard"]);
+	});
+
+	it("passes move arguments through with the root, and passes no confirm when none was given", async () => {
+		mockMove.mockResolvedValue({ kind: "refused", from: "a", to: "b", refusal: { kind: "stale-confirm" } });
+
+		await callTool("aide_move", { from: "src/a", to: "src/b" });
+		expect(mockMove).toHaveBeenLastCalledWith(root, { from: "src/a", to: "src/b" });
+
+		await callTool("aide_move", { from: "src/a", to: "src/b", confirm: "code1" });
+		expect(mockMove).toHaveBeenLastCalledWith(root, { from: "src/a", to: "src/b", confirm: "code1" });
+	});
+
+	it("passes discard arguments through with the root, and passes no confirm when none was given", async () => {
+		mockDiscard.mockResolvedValue({ kind: "refused", path: "a", refusal: { kind: "stale-confirm" } });
+
+		await callTool("aide_discard", { path: "src/a" });
+		expect(mockDiscard).toHaveBeenLastCalledWith(root, { path: "src/a" });
+
+		await callTool("aide_discard", { path: "src/a", confirm: "code1" });
+		expect(mockDiscard).toHaveBeenLastCalledWith(root, { path: "src/a", confirm: "code1" });
+	});
+
+	it("reports a move refusal as an error with its text", async () => {
+		mockMove.mockResolvedValue({ kind: "refused", from: "src/a", to: "src/b", refusal: { kind: "stale-confirm" } });
+
+		const response = await callTool("aide_move", { from: "src/a", to: "src/b", confirm: "old" });
+
+		expect(response.isError).toBe(true);
+		expect(response.content[0].text.length).toBeGreaterThan(0);
+	});
+
+	it("reports a discard refusal as an error with its text", async () => {
+		mockDiscard.mockResolvedValue({ kind: "refused", path: "src/a", refusal: { kind: "stale-confirm" } });
+
+		const response = await callTool("aide_discard", { path: "src/a", confirm: "old" });
+
+		expect(response.isError).toBe(true);
+		expect(response.content[0].text.length).toBeGreaterThan(0);
+	});
+
+	it("reports a move failure as an error", async () => {
+		mockMove.mockResolvedValue({ kind: "failed", from: "src/a", to: "src/b", error: "disk full", leftovers: [] });
+
+		const response = await callTool("aide_move", { from: "src/a", to: "src/b", confirm: "c" });
+
+		expect(response.isError).toBe(true);
+		expect(response.content[0].text).toContain("disk full");
+	});
+
+	it("reports a discard failure as an error", async () => {
+		mockDiscard.mockResolvedValue({ kind: "failed", path: "src/a", error: "disk full", leftovers: [] });
+
+		const response = await callTool("aide_discard", { path: "src/a", confirm: "c" });
+
+		expect(response.isError).toBe(true);
+		expect(response.content[0].text).toContain("disk full");
+	});
+
+	it("does not report a move preview or a finished move as an error", async () => {
+		const plan = {
+			root: "/p", from: "plans/mod", to: "plans/new", fromAbs: "/p/plans/mod", toAbs: "/p/plans/new", caseOnly: false,
+			newFolders: [], entries: [{ rel: ".aide", abs: "/p/plans/mod/.aide", kind: "file" }], specs: [], changes: [], edits: [],
+			keptScopes: [], session: { state: "absent" }, code: "c1",
+		};
+		mockMove.mockResolvedValue({ kind: "preview", plan });
+		expect((await callTool("aide_move", { from: "plans/mod", to: "plans/new" })).isError).toBe(false);
+
+		mockMove.mockResolvedValue({ kind: "moved", plan, stagingLeft: null });
+		expect((await callTool("aide_move", { from: "plans/mod", to: "plans/new", confirm: "c1" })).isError).toBe(false);
+	});
+
+	it("does not report a discard listing or a removal as an error", async () => {
+		const listing = {
+			folder: "plans/mod", abs: "/p/plans/mod", code: "c1",
+			entries: [{ rel: ".aide", abs: "/p/plans/mod/.aide", kind: "file" }],
+		};
+		mockDiscard.mockResolvedValue({ kind: "listed", listing });
+		expect((await callTool("aide_discard", { path: "plans/mod" })).isError).toBe(false);
+
+		mockDiscard.mockResolvedValue({ kind: "removed", listing, workLeft: null });
+		expect((await callTool("aide_discard", { path: "plans/mod", confirm: "c1" })).isError).toBe(false);
+	});
+
+	it("rejects a move without from or to, and a discard without path", async () => {
+		await expect(callTool("aide_move", { to: "src/b" })).rejects.toThrow();
+		await expect(callTool("aide_move", { from: "src/a" })).rejects.toThrow();
+		await expect(callTool("aide_discard", {})).rejects.toThrow();
+	});
+
+	it("aide_move names the confirm step, that a preview changes nothing, and its refusals", async () => {
+		const { description } = await listed("aide_move");
+
+		for (const term of [
+			"Without confirm it only previews",
+			"Nothing changes",
+			"the confirm code the preview gave",
+			"refused, as an error",
+			"A move never approves anything",
+			"The observer is told of a finished move by this tool, when the session has reported its start; never report one yourself.",
+			"aide_cleanup",
+		]) {
+			expect(description).toContain(term);
+		}
+		expect(description).not.toContain("@latest");
+	});
+
+	it("aide_discard names the confirm step, that a listing removes nothing, its refusals and aide_cleanup", async () => {
+		const { description } = await listed("aide_discard");
+
+		for (const term of [
+			"Without confirm it lists every intent spec it would remove and removes nothing",
+			"the confirm code the listing gave",
+			"refused, as an error",
+			"aide_cleanup, which never removes a spec",
+			"Removal cannot be undone by this tool.",
+		]) {
+			expect(description).toContain(term);
+		}
+		expect(description).not.toContain("@latest");
+	});
+
+	it("leaves the aide_cleanup description naming its ephemerals", async () => {
+		const { description } = await findTool("aide_cleanup");
+
+		expect(description).toContain("plan.aide");
+		expect(description).toContain("brief.aide");
+		expect(description).toContain("todo.aide");
 	});
 });

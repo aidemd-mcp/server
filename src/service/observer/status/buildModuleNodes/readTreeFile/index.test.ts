@@ -78,6 +78,40 @@ describe("readTreeFile", () => {
 		expect(entry).toMatchObject({ kind: "intent", file: "src/a/.aide", folder: "src/a", read: { state: "present", alignment: "misaligned", description: "does a" } });
 	});
 
+	it.each(["proposed", "approved", "unreadable"] as const)("carries the %s approval scan found on an intent spec", async (approval) => {
+		const file = await fileWith("---\nintent: x\n---\n", { relativePath: "src/a/.aide", type: "intent", approval });
+		const entry = await readTreeFile({ file, kind: "intent" });
+		expect(entry).toMatchObject({ kind: "intent", approval, read: { state: "present" } });
+	});
+
+	it("reads an intent spec whose scan set no approval as unreadable", async () => {
+		const entry = await readTreeFile({ file: await fileWith("---\nintent: x\n---\n", { relativePath: "src/a/.aide" }), kind: "intent" });
+		expect(entry).toMatchObject({ kind: "intent", approval: "unreadable" });
+	});
+
+	it("keeps a malformed intent spec's approval, whether scan flagged it or the frontmatter is missing", async () => {
+		const flagged = await readTreeFile({ file: makeAideFile({ parseError: "bad yaml", approval: "unreadable" }), kind: "intent" });
+		const noBlock = await readTreeFile({ file: await fileWith("just prose\n", { relativePath: "src/a/.aide", approval: "approved" }), kind: "intent" });
+		const unreadablePath = await readTreeFile({ file: makeAideFile({ path: join(tmpdir(), "does-not-exist-xyz", ".aide"), approval: "proposed" }), kind: "intent" });
+		expect(flagged).toMatchObject({ approval: "unreadable", read: { state: "malformed", error: "bad yaml" } });
+		expect(noBlock).toMatchObject({ approval: "approved", read: { state: "malformed", error: "no frontmatter" } });
+		expect(unreadablePath).toMatchObject({ approval: "proposed", read: { state: "malformed", error: "ENOENT" } });
+	});
+
+	it.each([
+		["plan", "src/a/plan.aide"],
+		["brief", "src/a/brief.aide"],
+		["todo", "src/a/todo.aide"],
+		["research", "src/a/research.aide"],
+		["session", ".aide/session.aide"],
+		["other", ".aide/config/brain.aide"],
+	] as const)("carries no approval on a %s entry, present or malformed", async (kind, relativePath) => {
+		const present = await readTreeFile({ file: await fileWith(FRONTMATTER, { relativePath, approval: "proposed" }), kind });
+		const malformed = await readTreeFile({ file: makeAideFile({ relativePath, parseError: "bad yaml", approval: "proposed" }), kind });
+		expect(present).not.toHaveProperty("approval");
+		expect(malformed).not.toHaveProperty("approval");
+	});
+
 	it("marks an intent spec with no frontmatter block malformed", async () => {
 		const entry = await readTreeFile({ file: await fileWith("just prose\n", { relativePath: "src/a/.aide" }), kind: "intent" });
 		expect(entry.read).toEqual({ state: "malformed", error: "no frontmatter" });

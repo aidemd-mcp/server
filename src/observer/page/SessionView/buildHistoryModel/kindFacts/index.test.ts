@@ -17,6 +17,7 @@ const HANDOFF = {
 	pass: ["qa", "done", "QA passed: "],
 	commit: ["commits", "commit", "commit: "],
 	release: ["commits", "tag", "release: "],
+	move: ["moves", "folder", "folder moved: "],
 	error: ["errors", "error", "error: "],
 	files: ["files", "files", "files written: "],
 	sub: ["files", "file", "file: "],

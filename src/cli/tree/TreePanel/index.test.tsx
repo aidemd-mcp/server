@@ -10,6 +10,8 @@ function fileRow(
 	type: AideFile["type"],
 	workStatus?: AideFile["workStatus"],
 	alignment?: AideFile["alignment"],
+	approval?: AideFile["approval"],
+	description?: string,
 ): FlatNode {
 	return {
 		depth: 1,
@@ -22,23 +24,30 @@ function fileRow(
 				summary: "",
 				...(workStatus ? { workStatus } : {}),
 				...(alignment ? { alignment } : {}),
+				...(approval ? { approval } : {}),
+				...(description ? { description } : {}),
 			},
 		},
 	};
 }
 
-function dirRow(path: string, intentAlignment?: AideFile["alignment"]): FlatNode {
+function dirRow(
+	path: string,
+	intentAlignment?: AideFile["alignment"],
+	approval?: AideFile["approval"],
+	description?: string,
+): FlatNode {
 	return {
 		depth: 0,
 		node: {
 			kind: "dir",
 			path,
-			children: [fileRow(`${path}/.aide`, "intent", undefined, intentAlignment).node],
+			children: [fileRow(`${path}/.aide`, "intent", undefined, intentAlignment, approval, description).node],
 		},
 	};
 }
 
-function renderRows(nodes: FlatNode[]): string {
+function renderRows(nodes: FlatNode[], width = 120): string {
 	const { lastFrame } = render(
 		<TreePanel
 			visibleNodes={nodes}
@@ -48,7 +57,7 @@ function renderRows(nodes: FlatNode[]): string {
 			expandedDirs={new Set()}
 			cursorOnDir={false}
 			cursorDirExpanded={false}
-			width={120}
+			width={width}
 		/>,
 	);
 	return lastFrame() ?? "";
@@ -124,6 +133,60 @@ describe("TreePanel alignment badge", () => {
 			const frame = renderRows([dirRow("src/cli")]);
 			expect(frame).toContain("src/cli/");
 			expect(frame).not.toContain("aligned]");
+		});
+	});
+});
+
+describe("TreePanel proposed marker", () => {
+	describe("file rows", () => {
+		it("renders [intent: proposed] for a proposed intent spec", () => {
+			expect(renderRows([fileRow("src/.aide", "intent", undefined, undefined, "proposed")])).toContain(
+				".aide [intent: proposed]",
+			);
+		});
+
+		it.each(["approved", "unreadable", undefined] as const)("keeps the plain [intent] tag for approval %s", (approval) => {
+			const frame = renderRows([fileRow("src/.aide", "intent", undefined, undefined, approval)]);
+			expect(frame).toContain(".aide [intent]");
+			expect(frame).not.toContain("proposed");
+		});
+
+		it("renders the proposed tag beside an aligned and a misaligned badge", () => {
+			expect(renderRows([fileRow("src/.aide", "intent", undefined, "aligned", "proposed")])).toContain(
+				".aide [intent: proposed] [aligned]",
+			);
+			expect(renderRows([fileRow("src/.aide", "intent", undefined, "misaligned", "proposed")])).toContain(
+				".aide [intent: proposed] [misaligned]",
+			);
+		});
+
+		it("ignores a stray approval on a plan row", () => {
+			const frame = renderRows([fileRow("src/plan.aide", "plan", "approved", undefined, "proposed")]);
+			expect(frame).toContain("plan.aide [plan: approved]");
+			expect(frame).not.toContain("[plan: proposed]");
+		});
+	});
+
+	describe("directory rows", () => {
+		it("renders [proposed] when the intent spec of the dir is proposed", () => {
+			expect(renderRows([dirRow("src/cli", undefined, "proposed")])).toContain("src/cli/ [proposed]");
+		});
+
+		it.each(["approved", "unreadable", undefined] as const)("renders no marker for approval %s", (approval) => {
+			expect(renderRows([dirRow("src/cli", undefined, approval)])).not.toContain("proposed");
+		});
+
+		it("renders [proposed] after an aligned and a misaligned badge", () => {
+			expect(renderRows([dirRow("src/cli", "aligned", "proposed")])).toContain("src/cli/ [aligned] [proposed]");
+			expect(renderRows([dirRow("src/cli", "misaligned", "proposed")])).toContain("src/cli/ [misaligned] [proposed]");
+		});
+
+		it("still truncates the description when the width is narrow", () => {
+			const description = "a very long description that cannot possibly fit inside the narrow panel width";
+			const frame = renderRows([dirRow("src/cli", "aligned", "proposed", description)], 60);
+			expect(frame).toContain("src/cli/ [aligned] [proposed] — ");
+			expect(frame).toContain("…");
+			expect(frame).not.toContain("narrow panel width");
 		});
 	});
 });

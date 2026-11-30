@@ -4,16 +4,21 @@ import type { AideFile, AideFrontmatter, AlignmentValue, ScanResult, WorkStatus 
 import { classifyFile } from "@/util/classify/index.js";
 import SKIP_DIRS from "@/util/skipDirs/index.js";
 import parseFrontmatter from "@/util/parseFrontmatter/index.js";
-import classifyAideFile from "@/tools/frontmatter/classifyAideFile/index.js";
-import readGovernedValue from "@/tools/frontmatter/readGovernedValue/index.js";
-import { GOVERNED_FIELDS, LEGACY_ALIGNMENT_KEY } from "@/tools/frontmatter/governedFields/index.js";
-import type { AideFileKind, GovernedKind } from "@/tools/frontmatter/types/index.js";
+import classifyAideFile from "@/util/governedValue/classifyAideFile/index.js";
+import readGovernedValue from "@/util/governedValue/read/index.js";
+import { GOVERNED_FIELDS, LEGACY_ALIGNMENT_KEY } from "@/util/governedValue/fields/index.js";
+import type { AideFileKind, GovernedKind, SpecApproval } from "@/util/governedValue/types/index.js";
+import readScanApproval from "./readScanApproval/index.js";
 
 /** Characters of a file shallow mode parses. */
 const SHALLOW_HEAD_CHARS = 500;
 
-/** Bytes that always cover `SHALLOW_HEAD_CHARS` characters: UTF-8 spends at most 3 bytes per UTF-16 code unit. */
-const SHALLOW_HEAD_BYTES = SHALLOW_HEAD_CHARS * 3;
+/**
+ * Bytes that cover `SHALLOW_HEAD_CHARS` characters and one byte more: UTF-8 spends at
+ * most 3 bytes per UTF-16 code unit, so a file that fits the buffer exactly holds at
+ * most 500 characters, and a longer one always decodes to more than 500.
+ */
+const SHALLOW_HEAD_BYTES = SHALLOW_HEAD_CHARS * 3 + 1;
 
 /** The governed values a scanned file carries: alignment for intent specs, work status for plans and todo lists. */
 type GovernedFields = { alignment?: AlignmentValue; workStatus?: WorkStatus };
@@ -60,7 +65,8 @@ function readGovernedFields(content: string, kind: AideFileKind): GovernedFields
 /**
  * True when a shallow head opens a frontmatter block that the 500-byte cut never
  * closes (or cuts mid-structure), so `readGovernedValue` cannot decide and the
- * regex fallback must.
+ * regex fallback must. It serves alignment and work status only: it cannot tell a
+ * truncated head from a damaged file, which is why approval takes its own `cut`.
  */
 function isCutBlock(head: string, kind: AideFileKind): boolean {
 	if (!isScannedKind(kind)) return false;
@@ -120,14 +126,18 @@ function extractShallowDescription(head: string): string {
 /**
  * Reads the first `SHALLOW_HEAD_CHARS` characters of a file without reading the rest:
  * a bounded byte read through a file handle, decoded, then cut to the same character
- * count a full read would have been sliced to.
+ * count a full read would have been sliced to. `whole` says the file ended inside that
+ * one read, so the head is the entire file and nothing was cut: the buffer is one byte
+ * larger than 500 three-byte characters, which tells a file of exactly 500 characters
+ * from a longer one without a stat or a second read.
  */
-async function readHead(fullPath: string): Promise<string> {
+async function readHead(fullPath: string): Promise<{ text: string; whole: boolean }> {
 	const handle = await open(fullPath, "r");
 	try {
 		const buf = Buffer.alloc(SHALLOW_HEAD_BYTES);
 		const { bytesRead } = await handle.read(buf, 0, SHALLOW_HEAD_BYTES, 0);
-		return buf.toString("utf-8", 0, bytesRead).slice(0, SHALLOW_HEAD_CHARS);
+		const decoded = buf.toString("utf-8", 0, bytesRead);
+		return { text: decoded.slice(0, SHALLOW_HEAD_CHARS), whole: decoded.length <= SHALLOW_HEAD_CHARS };
 	} finally {
 		await handle.close();
 	}
@@ -175,6 +185,7 @@ async function walk(dir: string, root: string, files: AideFile[], shallow: boole
 		let summary = "";
 		let description = "";
 		let governed: GovernedFields = {};
+		let approval: SpecApproval | undefined;
 		let parseError: string | undefined;
 
 		const type = classifyFile(entry.name);
@@ -186,6 +197,7 @@ async function walk(dir: string, root: string, files: AideFile[], shallow: boole
 				const result = parseFrontmatter(buf);
 				description = deriveDescription(result.frontmatter);
 				governed = readGovernedFields(buf, kind);
+				approval = readScanApproval({ content: buf, kind, cut: false });
 				if (result.parseError) parseError = result.parseError;
 
 				if (type === "plan" || type === "todo") {
@@ -193,7 +205,8 @@ async function walk(dir: string, root: string, files: AideFile[], shallow: boole
 					summary = total > 0 ? `${done}/${total} done` : "";
 				}
 			} catch {
-				// skip unreadable files
+				// an unreadable file is skipped, but an intent spec must not read as approved
+				if (kind === "intent-spec") approval = "unreadable";
 			}
 		} else {
 			// In shallow mode, read only the first 500 characters of the file.
@@ -201,12 +214,15 @@ async function walk(dir: string, root: string, files: AideFile[], shallow: boole
 			// outcomes), so the 500-character head may not contain the closing `---`.
 			// When parseFrontmatter returns null, fall back to regex extraction.
 			try {
-				const head = await readHead(fullPath);
-				const { frontmatter } = parseFrontmatter(head);
-				description = frontmatter ? deriveDescription(frontmatter) : extractShallowDescription(head);
-				governed = isCutBlock(head, kind) ? extractGovernedFields(head, kind) : readGovernedFields(head, kind);
+				const { text, whole } = await readHead(fullPath);
+				const { frontmatter } = parseFrontmatter(text);
+				description = frontmatter ? deriveDescription(frontmatter) : extractShallowDescription(text);
+				const cut = isCutBlock(text, kind);
+				governed = cut ? extractGovernedFields(text, kind) : readGovernedFields(text, kind);
+				approval = readScanApproval({ content: text, kind, cut: !whole });
 			} catch {
-				// skip unreadable files
+				// an unreadable file is skipped, but an intent spec must not read as approved
+				if (kind === "intent-spec") approval = "unreadable";
 			}
 		}
 
@@ -217,6 +233,7 @@ async function walk(dir: string, root: string, files: AideFile[], shallow: boole
 			summary,
 			description,
 			...governed,
+			approval,
 			parseError,
 		});
 	}

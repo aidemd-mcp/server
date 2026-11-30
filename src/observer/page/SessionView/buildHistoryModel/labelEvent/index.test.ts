@@ -270,10 +270,29 @@ describe("labelEvent: kind and drawer item", () => {
 		["pipeline_started", { kind: "pipeline_started", seq: 15, pipeline: "p1", phase: "spec" }, "pipeline", { kind: "event", sessionId: "s1", seq: 15 }],
 		["pipeline_finished", { kind: "pipeline_finished", seq: 16, pipeline: "p1", result: "completed" }, "pipeline", { kind: "event", sessionId: "s1", seq: 16 }],
 		["phase_skipped", { kind: "phase_skipped", seq: 17, pipeline: "p1", phase: "research", reason: "r" }, "skip", { kind: "event", sessionId: "s1", seq: 17 }],
+		["folder_moved", { kind: "folder_moved", seq: 18, from: "src/a", to: "src/b" }, "move", { kind: "module", folder: "src/b" }],
 		["error", { kind: "error", seq: 14, message: "boom" }, "error", { kind: "event", sessionId: "s1", seq: 14 }],
 	] as const)("gives %s its kind and what a click opens", (_name, fields, kind, target) => {
 		const subject = event({ ...fields });
 		expect(labelEvent({ event: subject, events: [subject], projectRoot: ROOT })).toMatchObject({ kind, target });
+	});
+});
+
+describe("labelEvent: folder_moved", () => {
+	it("words a move as Moved with the old and new path, both project-relative, targeting the module at the new path", () => {
+		const subject = event({ kind: "folder_moved", seq: 1, from: `${ROOT}/src/old`, to: `${ROOT}/src/new` });
+		expect(labelEvent({ event: subject, events: [subject], projectRoot: ROOT })).toEqual({
+			kind: "move",
+			label: "Moved",
+			mono: "src/old → src/new",
+			meta: null,
+			target: { kind: "module", folder: "src/new" },
+		});
+	});
+
+	it("leaves already-relative paths as they are", () => {
+		const subject = event({ kind: "folder_moved", seq: 2, from: "src/old", to: "src/new" });
+		expect(labelEvent({ event: subject, events: [subject], projectRoot: ROOT }).mono).toBe("src/old → src/new");
 	});
 });
 

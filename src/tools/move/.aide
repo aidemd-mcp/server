@@ -1,0 +1,29 @@
+---
+scope: src/tools/move
+alignment: unreviewed
+description: Guarded mover that previews, then on explicit confirmation moves or renames a planned module folder holding only intent specs, correcting scopes and returning approvals to proposed.
+intent: >
+  A user reviewing planned structure in the intent tree must be able to
+  rearrange it before anything is built. This tool moves or renames a module
+  folder that holds nothing but intent specs, child folders included, and
+  keeps the scopes inside it true. Whatever was approved in it returns to
+  proposed, so the user reviews it in its new place. It rearranges planned
+  modules, never built ones or work begun on one. It shows what it would do
+  first, acts only on an explicit confirmation, and refuses anything else. A
+  move either completes or leaves the project as it was.
+outcomes:
+  desired:
+    - A planned module folder moves or is renamed whole, and lands complete at its new place, when the folder and every folder at any depth beneath it hold nothing but intent specs, whether proposed, approved or recording no approval.
+    - Every scope equal to or under the old path names the new one afterward, and any other scope inside the moved folder is reported, not changed. Session-record lines naming the old path are listed for the caller and never edited.
+    - Every moved spec that was approved or recorded no approval returns to proposed, and every moved spec's alignment returns to unreviewed, since it was judged against the old ancestors. The move never raises an approval.
+    - A call previews by default and changes nothing; it acts only on an explicit confirmation, and rechecks everything at that moment.
+    - The whole call is refused, naming what stopped it, for a plan, brief, todo or research file at any status, Markdown, code, a hidden file or folder, a build or dependency folder, a link or an unreadable entry anywhere at any depth beneath the folder, or a spec whose approval cannot be read. It is also refused for the project root or AIDE's own folder, and when the destination exists, lies inside the folder itself or outside the project, or has no intent spec above it.
+    - A failed move leaves the project exactly as it was. The old and new paths are recorded for the observer on a best-effort basis, and that recording never fails a move.
+  undesired:
+    - A plan, code, or any other entry that is not an intent spec, at any depth beneath the folder, carried along or left behind in a move that should have been refused, or a move that overwrites or merges into an existing folder.
+    - A half-done move, with files in both places, some scopes corrected and others not, or a success reported for a folder that did not arrive whole.
+    - A spec still approved or recording no approval at its new place, one the move itself approved, one whose approval could not be read moved anyway, or a moved spec still carrying the alignment it had before.
+    - A scope still naming the old path after the move, a scope outside the old path rewritten, or the session record edited.
+    - A folder moved without an explicit confirmation, or on the strength of a preview that no longer matches what is on disk.
+    - A move that stops or reports failure only because the observer could not be told about it.
+---

@@ -75,6 +75,25 @@ describe("buildTreeModel", () => {
 		expect(tree.entries.filter((entry) => entry.misaligned).map((entry) => entry.folder)).toEqual(["src/tools/t3", "src/tools/t7", "src/service/s1"]);
 	});
 
+	it("marks a proposed or unreadable spec and nothing else", () => {
+		const marked = buildTreeModel({
+			modules: [
+				makeModule({ folder: ".", overrides: { approval: "approved" } }),
+				makeModule({ folder: "src/p", overrides: { approval: "proposed" } }),
+				makeModule({ folder: "src/u", overrides: { approval: "unreadable" } }),
+				makeModule({ folder: "src/n", overrides: { intentFile: null } }),
+			],
+			current: null,
+			currentLabel: null,
+		});
+		expect(Object.fromEntries(marked.entries.map((entry) => [entry.folder, entry.approval]))).toEqual({
+			".": null,
+			"src/n": null,
+			"src/p": "proposed",
+			"src/u": "unreadable",
+		});
+	});
+
 	it("starts with every parent collapsed, the root and the current module's ancestors included", () => {
 		expect([...tree.initialCollapsed].sort()).toEqual([".", "src", "src/cli", "src/service", "src/tools"]);
 	});
