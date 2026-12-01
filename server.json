@@ -17,12 +17,12 @@
     "url": "https://github.com/aidemd-mcp/aidemd",
     "source": "github"
   },
-  "version": "0.23.0",
+  "version": "0.24.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@aidemd-mcp/aidemd",
-      "version": "0.23.0",
+      "version": "0.24.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

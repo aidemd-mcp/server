@@ -6,6 +6,8 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-01
+
 ### Changed
 
 - Sprints are named after their goal, not a date: the kanban index and the Plan Sprint and Manage guides use names such as `first-release`, the index lists good names with their goals and the tasks they combine, and names to avoid, and an agent asks the user for the name and bases any suggestion on the goal. A sprint already named after a date stays as it is unless the user renames it.
