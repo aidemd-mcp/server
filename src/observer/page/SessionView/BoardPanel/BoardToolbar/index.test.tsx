@@ -47,11 +47,6 @@ describe("BoardToolbar", () => {
 		expect(html).toContain('<div class="av-sprint conflict" role="status"><span>a and b are both marked active. A sprint start or close did not finish.</span></div>');
 	});
 
-	it("draws the old layout's hint as quiet text", () => {
-		const html = draw({ toolbar: { kind: "legacy", hint: "This board still uses the old layout." } });
-		expect(html).toContain('<div class="av-sprint"><span class="t2">This board still uses the old layout.</span></div>');
-	});
-
 	it("takes the note it is given for the outline explanation", () => {
 		const html = renderToStaticMarkup(<BoardToolbar toolbar={{ kind: "none", next: null }} countLine={COUNT} note="Tasks of the open plan are outlined." />);
 		expect(html).toContain('<span class="t2">Tasks of the open plan are outlined.</span>');

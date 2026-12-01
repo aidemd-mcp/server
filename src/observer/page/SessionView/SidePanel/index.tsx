@@ -36,9 +36,9 @@ function writeCollapsed(value: boolean): void {
  * corner collapses it to a slim vertical `Details` tab on the page's edge, which gives the main area
  * the room on a small screen; clicking the tab, or opening any item, brings it back. A handle on its
  * left edge resizes it (drag or arrow keys; double-click resets). Both choices are remembered for
- * this viewer.
+ * this viewer. `onOpen` opens an item from inside the details.
  */
-export default function SidePanel({ item, context }: { item: DrawerItem | null; context: DrawerContext }) {
+export default function SidePanel({ item, context, onOpen }: { item: DrawerItem | null; context: DrawerContext; onOpen(item: DrawerItem): void }) {
 	const [collapsed, setCollapsed] = useState(readCollapsed);
 	const width = useDetailWidth();
 	const itemKey = item === null ? null : JSON.stringify(item);
@@ -67,7 +67,7 @@ export default function SidePanel({ item, context }: { item: DrawerItem | null; 
 				<Icon name="chev-r" />
 			</button>
 			{item !== null ? (
-				<Drawer item={item} context={context} docked onClose={KEEP_OPEN} />
+				<Drawer item={item} context={context} docked onOpen={onOpen} onClose={KEEP_OPEN} />
 			) : (
 				<div className="av-side-empty">
 					<Icon name="doc" size="lg" />

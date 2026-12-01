@@ -147,14 +147,7 @@ describe("task/read", () => {
 		expect(vi.mocked(readFile)).not.toHaveBeenCalledWith(outside, expect.anything());
 	});
 
-	it("does not find a task that exists only in archive/ on a legacy board", async () => {
-		await writeTask({ column: "archive", slug: "old-task" });
-		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "old-task" });
-		expect(result).toEqual({ state: "not-found", slug: "old-task" });
-	});
-
-	it.each(["archive", "backlog"])("opens a task in %s/ on a sprint board with that column", async (column) => {
-		await mkdir(join(brain, "kanban", TAG, "sprints"), { recursive: true });
+	it.each(["archive", "backlog"])("opens a task only in %s/ on a board with no sprints/ folder, with that column", async (column) => {
 		await writeTask({ column, slug: "parked" });
 		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "parked" });
 		expect(result.state).toBe("found");
@@ -164,15 +157,75 @@ describe("task/read", () => {
 		}
 	});
 
-	it("opens a slug in Todo and archive as the Todo task on a sprint board", async () => {
-		await mkdir(join(brain, "kanban", TAG, "sprints"), { recursive: true });
+	it("opens a slug in Todo and archive as the Todo task", async () => {
 		await writeTask({ column: "todo", slug: "twice" });
 		await writeTask({ column: "archive", slug: "twice" });
 		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "twice" });
 		expect(result.state === "found" && result.column).toBe("todo");
 	});
 
-	it("does not find a sprint note by its name on a sprint board", async () => {
+	it("opens the readable backlog copy when the todo copy is broken", async () => {
+		await writeTask({ column: "todo", slug: "split", content: "---\npriority: [p1\n---\n# Broken\n" });
+		await writeTask({ column: "backlog", slug: "split" });
+		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "split" });
+		expect(result).toMatchObject({ state: "found", column: "backlog" });
+		expect(result.state === "found" && result.task.state).toBe("readable");
+	});
+
+	it("opens the first folder's copy when two are readable, and the first when two are broken", async () => {
+		await writeTask({ column: "todo", slug: "both", content: "---\npriority: p1\n---\n# First\n" });
+		await writeTask({ column: "done", slug: "both", content: "---\npriority: p0\n---\n# Second\n" });
+		const readable = await readTask({ reported: reportedFor(), projectRoot: project, slug: "both" });
+		expect(readable).toMatchObject({ state: "found", column: "todo" });
+
+		await writeTask({ column: "todo", slug: "broke", content: "---\n[\n---\n" });
+		await writeTask({ column: "done", slug: "broke", content: "---\npriority: [p1\n---\n" });
+		const broken = await readTask({ reported: reportedFor(), projectRoot: project, slug: "broke" });
+		expect(broken).toMatchObject({ state: "found", column: "todo" });
+		expect(broken.state === "found" && broken.task.state).toBe("unreadable");
+	});
+
+	it("opens the second copy when the first is linked outside the board, and refuses a lone one", async (context) => {
+		const outside = join(brain, "secret.md");
+		await writeFile(outside, "---\npriority: p0\n---\n# Secret\n");
+		await mkdir(join(brain, "kanban", TAG, "todo"), { recursive: true });
+		try {
+			await symlink(outside, join(brain, "kanban", TAG, "todo", "linked.md"));
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "EPERM") return context.skip();
+			throw error;
+		}
+		const alone = await readTask({ reported: reportedFor(), projectRoot: project, slug: "linked" });
+		expect(alone).toEqual({ state: "refused", slug: "linked", detail: "note resolves outside the board" });
+
+		await writeTask({ column: "archive", slug: "linked" });
+		const paired = await readTask({ reported: reportedFor(), projectRoot: project, slug: "linked" });
+		expect(paired).toMatchObject({ state: "found", column: "archive" });
+		expect(vi.mocked(readFile)).not.toHaveBeenCalledWith(outside, expect.anything());
+	});
+
+	it("names the references with no note in any folder, counting archive as present", async () => {
+		await writeTask({ column: "archive", slug: "old" });
+		await writeTask({ column: "todo", slug: "here" });
+		await writeTask({
+			column: "todo",
+			slug: "fix-it",
+			content: "---\nblocked-by: [old, gone]\nrelated: [here, gone, ../sprints/s4]\n---\n# Fix\n",
+		});
+		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "fix-it" });
+		expect(result.state === "found" && result.missingRefs).toEqual(["gone", "../sprints/s4"]);
+	});
+
+	it("answers no missing references for a task that names none, and for an unreadable one", async () => {
+		await writeTask({ column: "todo", slug: "plain" });
+		await writeTask({ column: "todo", slug: "broken", content: "---\npriority: [p1\n---\n" });
+		const plain = await readTask({ reported: reportedFor(), projectRoot: project, slug: "plain" });
+		const broken = await readTask({ reported: reportedFor(), projectRoot: project, slug: "broken" });
+		expect(plain.state === "found" && plain.missingRefs).toEqual([]);
+		expect(broken.state === "found" && broken.missingRefs).toEqual([]);
+	});
+
+	it("does not find a sprint note by its name", async () => {
 		await mkdir(join(brain, "kanban", TAG, "sprints"), { recursive: true });
 		await writeFile(join(brain, "kanban", TAG, "sprints", "s4.md"), "---\nstatus: active\n---\n");
 		const result = await readTask({ reported: reportedFor(), projectRoot: project, slug: "s4" });

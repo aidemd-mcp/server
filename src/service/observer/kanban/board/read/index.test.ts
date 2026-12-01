@@ -1,10 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import read from "@/service/observer/kanban/board/read/index.js";
-import MIGRATE_HINT from "@/service/observer/kanban/shared/migrateHint/index.js";
+import findCopies from "@/service/observer/kanban/shared/findCopies/index.js";
 import type { BoardColumnId } from "@/service/observer/kanban/types/index.js";
+
+vi.mock("@/service/observer/kanban/shared/findCopies/index.js", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@/service/observer/kanban/shared/findCopies/index.js")>();
+	return { default: vi.fn(actual.default) };
+});
 
 const TAG = "demo";
 
@@ -13,6 +18,7 @@ let brain: string;
 let project: string;
 
 beforeEach(async () => {
+	vi.mocked(findCopies).mockClear();
 	root = await mkdtemp(join(tmpdir(), "kanban-board-"));
 	brain = join(root, "brain");
 	project = join(root, "project");
@@ -49,7 +55,7 @@ async function writeTask({
 	tag = TAG,
 	column,
 	slug,
-	frontmatter = "priority: p2",
+	frontmatter = "priority: p2\nsprint: s4",
 	body,
 }: {
 	tag?: string;
@@ -97,21 +103,24 @@ function readBoard() {
 }
 
 describe("board read", () => {
-	it("returns the five columns in order with labels and each task's fields", async () => {
-		await writeTask({ column: "todo", slug: "add-thing", frontmatter: "priority: p1\ntype: feature\ntags: [a, b]" });
+	beforeEach(async () => {
+		await writeSprint({ name: "s4", frontmatter: "status: active" });
+	});
+
+	it("returns the four columns in order with labels and each task's fields", async () => {
+		await writeTask({ column: "todo", slug: "add-thing", frontmatter: "priority: p1\ntype: feature\ntags: [a, b]\nsprint: s4" });
 
 		const board = await readBoard();
 
 		if (board.state !== "available") throw new Error("expected an available board");
 		expect(board.kanbanTag).toBe(TAG);
 		expect(board.columns.map((column) => [column.id, column.label])).toEqual([
-			["backlog", "Backlog"],
 			["todo", "Todo"],
 			["in-progress", "In Progress"],
 			["in-review", "In Review"],
 			["done", "Done"],
 		]);
-		expect(board.columns[1].tasks).toEqual([
+		expect(board.columns[0].tasks).toEqual([
 			{
 				state: "readable",
 				slug: "add-thing",
@@ -121,6 +130,7 @@ describe("board read", () => {
 				type: "feature",
 				tags: ["a", "b"],
 				inSession: false,
+				sprint: "s4",
 			},
 		]);
 	});
@@ -167,43 +177,18 @@ describe("board read", () => {
 		expect(board.columns.flatMap((column) => column.tasks).every((task) => !task.inSession)).toBe(true);
 	});
 
-	it("shows one malformed note as unreadable while every other task stays readable", async () => {
-		await writeTask({ column: "todo", slug: "good-one" });
-		await writeTask({ column: "todo", slug: "bad-one", frontmatter: "priority: [p1" });
-		await writeTask({ column: "done", slug: "good-two" });
-
-		const board = await readBoard();
-
-		if (board.state !== "available") throw new Error("expected an available board");
-		const todo = board.columns.find((column) => column.id === "todo")!;
-		expect(todo.tasks.find((task) => task.slug === "bad-one")?.state).toBe("unreadable");
-		expect(todo.tasks.find((task) => task.slug === "good-one")?.state).toBe("readable");
-		expect(board.columns.find((column) => column.id === "done")?.tasks[0].state).toBe("readable");
-	});
-
-	it("never drops a note: the task count equals the .md file count", async () => {
-		await writeTask({ column: "todo", slug: "one" });
-		await writeTask({ column: "todo", slug: "two", frontmatter: "priority: [p1" });
-		await writeTask({ column: "backlog", slug: "three" });
-		await writeFile(join(brain, "kanban", TAG, "backlog", "four.md"), "no frontmatter at all");
-
-		const board = await readBoard();
-
-		if (board.state !== "available") throw new Error("expected an available board");
-		expect(board.columns.flatMap((column) => column.tasks)).toHaveLength(4);
-	});
-
 	it("sorts by priority, then updated descending, then slug", async () => {
-		await writeTask({ column: "todo", slug: "b-p2", frontmatter: "priority: p2" });
-		await writeTask({ column: "todo", slug: "a-p2", frontmatter: "priority: p2" });
-		await writeTask({ column: "todo", slug: "old-p1", frontmatter: 'priority: p1\nupdated: "2026-01-01T00:00:00"' });
-		await writeTask({ column: "todo", slug: "new-p1", frontmatter: 'priority: p1\nupdated: "2026-03-01T00:00:00"' });
-		await writeTask({ column: "todo", slug: "top-p0", frontmatter: "priority: p0" });
+		const sprint = "\nsprint: s4";
+		await writeTask({ column: "todo", slug: "b-p2", frontmatter: `priority: p2${sprint}` });
+		await writeTask({ column: "todo", slug: "a-p2", frontmatter: `priority: p2${sprint}` });
+		await writeTask({ column: "todo", slug: "old-p1", frontmatter: `priority: p1${sprint}\nupdated: "2026-01-01T00:00:00"` });
+		await writeTask({ column: "todo", slug: "new-p1", frontmatter: `priority: p1${sprint}\nupdated: "2026-03-01T00:00:00"` });
+		await writeTask({ column: "todo", slug: "top-p0", frontmatter: `priority: p0${sprint}` });
 
 		const board = await readBoard();
 
 		if (board.state !== "available") throw new Error("expected an available board");
-		expect(board.columns[1].tasks.map((task) => task.slug)).toEqual(["top-p0", "new-p1", "old-p1", "a-p2", "b-p2"]);
+		expect(board.columns[0].tasks.map((task) => task.slug)).toEqual(["top-p0", "new-p1", "old-p1", "a-p2", "b-p2"]);
 	});
 
 	it("answers no-brain-config for a project with no brain config, even when nothing was reported", async () => {
@@ -226,7 +211,7 @@ describe("board read", () => {
 
 		if (result.state !== "available") throw new Error("expected an available board");
 		expect(result.boardFolder).toBe(join(brain, "kanban", TAG));
-		expect(result.columns[1].tasks.map((task) => task.slug)).toEqual(["some-task"]);
+		expect(result.columns[0].tasks.map((task) => task.slug)).toEqual(["some-task"]);
 	});
 
 	it("uses the override kanban folder but still the reported tag", async () => {
@@ -267,50 +252,46 @@ describe("board read", () => {
 	});
 });
 
-describe("board read — legacy layout", () => {
-	it("reads a board without a sprints folder as the legacy layout with the migrate hint", async () => {
-		await writeTask({ column: "backlog", slug: "waiting" });
-		await writeTask({ column: "todo", slug: "doing", frontmatter: "priority: p2\nsprint: s4" });
-
-		const board = await readBoard();
-
-		if (board.state !== "available" || board.layout !== "legacy") throw new Error("expected a legacy board");
-		expect(board.hint).toBe(MIGRATE_HINT);
-		expect(board.columns.map((column) => column.id)).toEqual(["backlog", "todo", "in-progress", "in-review", "done"]);
-		expect(board.columns[0].tasks.map((task) => task.slug)).toEqual(["waiting"]);
-		expect(board).not.toHaveProperty("sprint");
-	});
-
-	it("adds no marks and does not dedupe a legacy board", async () => {
-		await writeTask({ column: "todo", slug: "twice", frontmatter: "priority: p2\nsprint: s9" });
-		await writeTask({ column: "done", slug: "twice" });
+describe("board read — a board with no sprints folder", () => {
+	it("reads the four columns with no sprint yet: none and no next", async () => {
+		await writeTask({ column: "todo", slug: "waiting", frontmatter: "priority: p2" });
+		await writeTask({ column: "done", slug: "finished", frontmatter: "priority: p2" });
 
 		const board = await readBoard();
 
 		if (board.state !== "available") throw new Error("expected an available board");
-		const tasks = board.columns.flatMap((column) => column.tasks);
-		expect(tasks).toHaveLength(2);
-		expect(tasks.every((task) => task.marks === undefined)).toBe(true);
+		expect(board.columns.map((column) => column.id)).toEqual(["todo", "in-progress", "in-review", "done"]);
+		expect(board.sprint).toEqual({ state: "none", next: null });
+		expect(board).not.toHaveProperty("layout");
+		expect(board).not.toHaveProperty("hint");
 	});
-	it("gives a legacy board no mark for an archive copy", async () => {
-		await writeTask({ column: "todo", slug: "twin" });
-		await writeTask({ column: "archive", slug: "twin" });
+
+	it("reads four empty columns from a board folder with no column folders at all", async () => {
+		const board = await readBoard();
+
+		if (board.state !== "available") throw new Error("expected an available board");
+		expect(board.columns.map((column) => column.tasks)).toEqual([[], [], [], []]);
+		expect(board.sprint).toEqual({ state: "none", next: null });
+	});
+
+	it("reads a board whose sprints folder is empty the same way", async () => {
+		await mkdir(join(brain, "kanban", TAG, "sprints"), { recursive: true });
 
 		const board = await readBoard();
 
 		if (board.state !== "available") throw new Error("expected an available board");
-		expect(board.columns.flatMap((column) => column.tasks).every((task) => task.marks === undefined)).toBe(true);
+		expect(board.sprint).toEqual({ state: "none", next: null });
 	});
 });
 
-describe("board read — sprint layout", () => {
+describe("board read — sprint notes", () => {
 	it("shows the four columns and the active sprint with its goal and dates", async () => {
 		await writeSprint({ name: "s4", frontmatter: "status: active\ngoal: Ship the reader\nstart: 2026-11-23\nend: 2026-12-06" });
 		await writeTask({ column: "todo", slug: "in-sprint", frontmatter: "priority: p2\nsprint: s4" });
 
 		const board = await readBoard();
 
-		if (board.state !== "available" || board.layout !== "sprint") throw new Error("expected a sprint board");
+		if (board.state !== "available") throw new Error("expected a sprint board");
 		expect(board.columns.map((column) => [column.id, column.label])).toEqual([
 			["todo", "Todo"],
 			["in-progress", "In Progress"],
@@ -330,7 +311,7 @@ describe("board read — sprint layout", () => {
 
 		const board = await readBoard();
 
-		if (board.state !== "available" || board.layout !== "sprint") throw new Error("expected a sprint board");
+		if (board.state !== "available") throw new Error("expected a sprint board");
 		expect(board.sprint).toEqual({ state: "none", next: { name: "s5", start: "2026-12-07" } });
 	});
 
@@ -339,7 +320,7 @@ describe("board read — sprint layout", () => {
 
 		const board = await readBoard();
 
-		if (board.state !== "available" || board.layout !== "sprint") throw new Error("expected a sprint board");
+		if (board.state !== "available") throw new Error("expected a sprint board");
 		expect(board.sprint).toEqual({ state: "none", next: null });
 	});
 
@@ -351,12 +332,69 @@ describe("board read — sprint layout", () => {
 
 		const board = await readBoard();
 
-		if (board.state !== "available" || board.layout !== "sprint") throw new Error("expected a sprint board");
+		if (board.state !== "available") throw new Error("expected a sprint board");
 		expect(board.sprint).toEqual({ state: "conflict", active: [{ name: "s4" }, { name: "s5" }] });
-		expect(Object.fromEntries(board.columns[0].tasks.map((task) => [task.slug, task.marks]))).toEqual({
-			a: undefined,
-			b: ["out-of-sprint"],
-		});
+		expect(board.columns[0].tasks.map((task) => task.slug)).toEqual(["a"]);
+	});
+
+	it("holds the tasks of both sprints of a conflict", async () => {
+		await writeSprint({ name: "s4", frontmatter: "status: active" });
+		await writeSprint({ name: "s5", frontmatter: "status: active" });
+		await writeTask({ column: "todo", slug: "a", frontmatter: "priority: p2\nsprint: s4" });
+		await writeTask({ column: "in-progress", slug: "b", frontmatter: "priority: p2\nsprint: s5" });
+		await writeTask({ column: "todo", slug: "c", frontmatter: "priority: p2\nsprint: s9" });
+
+		const board = await readBoard();
+
+		if (board.state !== "available") throw new Error("expected a sprint board");
+		expect(board.columns.map((column) => column.tasks.map((task) => task.slug))).toEqual([["a"], ["b"], [], []]);
+	});
+
+	it("leaves out a column task of another sprint, of none, and an unreadable one", async () => {
+		await writeSprint({ name: "s4", frontmatter: "status: active" });
+		await writeTask({ column: "todo", slug: "mine", frontmatter: "priority: p2\nsprint: s4" });
+		await writeTask({ column: "in-progress", slug: "strayed", frontmatter: "priority: p2\nsprint: s3" });
+		await writeTask({ column: "in-progress", slug: "untagged", frontmatter: "priority: p2" });
+		await writeTask({ column: "done", slug: "broken", frontmatter: "priority: [p1" });
+
+		const board = await readBoard();
+
+		if (board.state !== "available") throw new Error("expected a sprint board");
+		expect(board.columns.flatMap((column) => column.tasks.map((task) => task.slug))).toEqual(["mine"]);
+	});
+
+	it("shows four empty columns and looks up no copy when no sprint is active", async () => {
+		await writeSprint({ name: "s3", frontmatter: "status: closed" });
+		await writeTask({ column: "todo", slug: "a", frontmatter: "priority: p2\nsprint: s3" });
+		await writeTask({ column: "backlog", slug: "a", frontmatter: "priority: p2\nsprint: s3" });
+
+		const board = await readBoard();
+
+		if (board.state !== "available") throw new Error("expected a sprint board");
+		expect(board.columns.map((column) => column.tasks)).toEqual([[], [], [], []]);
+		expect(vi.mocked(findCopies).mock.calls.flatMap(([input]) => input.slugs)).toEqual([]);
+	});
+
+	it("looks up backlog and archive copies for the shown tasks only", async () => {
+		await writeSprint({ name: "s4", frontmatter: "status: active" });
+		await writeTask({ column: "todo", slug: "shown", frontmatter: "priority: p2\nsprint: s4" });
+		await writeTask({ column: "todo", slug: "hidden", frontmatter: "priority: p2\nsprint: s3" });
+
+		await readBoard();
+
+		expect(vi.mocked(findCopies).mock.calls.map(([input]) => [input.slugs, input.folders])).toEqual([[["shown"], ["backlog", "archive"]]]);
+	});
+
+	it("shows a slug readable in Done with a broken copy in Todo once, in Done, marked duplicated", async () => {
+		await writeSprint({ name: "s4", frontmatter: "status: active" });
+		await writeTask({ column: "todo", slug: "twice", frontmatter: "priority: [p1" });
+		await writeTask({ column: "done", slug: "twice", frontmatter: "priority: p2\nsprint: s4" });
+
+		const board = await readBoard();
+
+		if (board.state !== "available") throw new Error("expected a sprint board");
+		expect(board.columns.map((column) => column.tasks.map((task) => task.slug))).toEqual([[], [], [], ["twice"]]);
+		expect(board.columns[3].tasks[0]).toMatchObject({ state: "readable", column: "done", marks: ["duplicated"] });
 	});
 
 	it("shows only the column tasks on a half-done start: backlog stragglers tagged to the active sprint stay off the board", async () => {
@@ -374,21 +412,6 @@ describe("board read — sprint layout", () => {
 		const tasks = board.columns.flatMap((column) => column.tasks);
 		expect(tasks.map((task) => task.slug).sort()).toEqual(["one", "three", "two"]);
 		expect(tasks.every((task) => task.marks === undefined)).toBe(true);
-	});
-
-	it("marks a column task tagged with another sprint, or none, out-of-sprint", async () => {
-		await writeSprint({ name: "s4", frontmatter: "status: active" });
-		await writeTask({ column: "in-progress", slug: "strayed", frontmatter: "priority: p2\nsprint: s3" });
-		await writeTask({ column: "in-progress", slug: "untagged" });
-
-		const board = await readBoard();
-
-		if (board.state !== "available") throw new Error("expected an available board");
-		const inProgress = board.columns.find((column) => column.id === "in-progress")!;
-		expect(inProgress.tasks.map((task) => [task.slug, task.marks])).toEqual([
-			["strayed", ["out-of-sprint"]],
-			["untagged", ["out-of-sprint"]],
-		]);
 	});
 
 	it("shows a slug found in Todo and Done once, from Todo, marked duplicated", async () => {
@@ -429,52 +452,6 @@ describe("board read — sprint layout", () => {
 		const shown = board.columns.flatMap((column) => column.tasks);
 		expect(shown.map((task) => [task.slug, task.column])).toEqual([["twin", "todo"]]);
 		expect(shown[0].marks).toEqual(["duplicated"]);
-	});
-
-	it("puts duplicated before out-of-sprint when both apply", async () => {
-		await writeSprint({ name: "s4", frontmatter: "status: active" });
-		await writeTask({ column: "todo", slug: "twin", frontmatter: "priority: p2\nsprint: s3" });
-		await writeTask({ column: "archive", slug: "twin", frontmatter: "priority: p2\nsprint: s3" });
-
-		const board = await readBoard();
-
-		if (board.state !== "available") throw new Error("expected an available board");
-		expect(board.columns[0].tasks[0].marks).toEqual(["duplicated", "out-of-sprint"]);
-	});
-
-	it("keeps an unreadable column task with a backlog copy unreadable and marks it", async () => {
-		await writeSprint({ name: "s4", frontmatter: "status: active" });
-		await writeTask({ column: "todo", slug: "bad", frontmatter: "priority: [p1" });
-		await writeTask({ column: "backlog", slug: "bad", frontmatter: "priority: p2\nsprint: s4" });
-
-		const board = await readBoard();
-
-		if (board.state !== "available") throw new Error("expected an available board");
-		expect(board.columns[0].tasks[0]).toMatchObject({ state: "unreadable", slug: "bad", marks: ["duplicated"] });
-	});
-
-	it("changes nothing but the mark when the backlog copy of a column slug is malformed", async () => {
-		await writeSprint({ name: "s4", frontmatter: "status: active" });
-		await writeTask({ column: "todo", slug: "fine", frontmatter: "priority: p1\nsprint: s4" });
-		await writeTask({ column: "backlog", slug: "fine", frontmatter: "priority: [p1" });
-
-		const board = await readBoard();
-
-		if (board.state !== "available") throw new Error("expected an available board");
-		expect(board.columns[0].tasks).toEqual([
-			expect.objectContaining({ state: "readable", slug: "fine", priority: "p1", sprint: "s4", marks: ["duplicated"] }),
-		]);
-	});
-
-	it("keeps an unreadable column task unreadable and unmarked", async () => {
-		await writeSprint({ name: "s4", frontmatter: "status: active" });
-		await writeTask({ column: "todo", slug: "bad", frontmatter: "priority: [p1" });
-
-		const board = await readBoard();
-
-		if (board.state !== "available") throw new Error("expected an available board");
-		expect(board.columns[0].tasks[0]).toMatchObject({ state: "unreadable", slug: "bad" });
-		expect(board.columns[0].tasks[0].marks).toBeUndefined();
 	});
 
 	it("is read-only on a sprint board too", async () => {

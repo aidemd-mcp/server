@@ -6,8 +6,8 @@ import boardTasks from "@/observer/seedFixtures/scenarios/shared/tasks/index.js"
 import idle from "@/observer/seedFixtures/scenarios/idle/index.js";
 
 /**
- * `s-no-sprint`: the idle scenario's project, in a folder of its own, whose board is in the sprint layout with
- * no active sprint. The current sprint is still planned, so it is the board's `next`, and every task tagged
+ * `s-no-sprint`: the idle scenario's project, in a folder of its own, whose board has sprints but no active
+ * sprint. The current sprint is still planned, so it is the board's `next`, and every task tagged
  * with it sits back in `backlog/`, leaving the four columns empty.
  */
 export default function noActiveSprint(): FixtureScenario {

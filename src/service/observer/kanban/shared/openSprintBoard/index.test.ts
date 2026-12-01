@@ -3,7 +3,6 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import openSprintBoard from "@/service/observer/kanban/shared/openSprintBoard/index.js";
-import MIGRATE_HINT from "@/service/observer/kanban/shared/migrateHint/index.js";
 
 const TAG = "demo";
 
@@ -35,13 +34,13 @@ describe("openSprintBoard", () => {
 		expect(opened).toMatchObject({ state: "unavailable", reason: "no-kanban-tag" });
 	});
 
-	it("answers not-set-up with the migrate hint on a legacy board", async () => {
+	it("opens a board with no sprints folder: its folder, tag and an empty session section when there is no record", async () => {
 		const opened = await open();
 
-		expect(opened).toEqual({ state: "not-set-up", hint: MIGRATE_HINT });
+		expect(opened).toEqual({ state: "sprint", boardFolder: join(kanban, TAG), kanbanTag: TAG, sessionKanban: "" });
 	});
 
-	it("opens a sprint board with its folder, tag and an empty session section when there is no record", async () => {
+	it("opens a board that has a sprints folder the same way", async () => {
 		await mkdir(join(kanban, TAG, "sprints"));
 
 		const opened = await open();
@@ -50,7 +49,6 @@ describe("openSprintBoard", () => {
 	});
 
 	it("carries the session record's Kanban section", async () => {
-		await mkdir(join(kanban, TAG, "sprints"));
 		await writeFile(join(project, ".aide", "session.aide"), "---\nstatus: active\n---\n\n## Kanban\n\n- [[a-task]] moved\n");
 
 		const opened = await open();

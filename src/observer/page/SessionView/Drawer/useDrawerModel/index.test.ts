@@ -1,12 +1,14 @@
 import { Text } from "ink";
 import { render } from "ink-testing-library";
 import { createElement } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/observer/page/api/fetchFile/index.js", () => ({ default: vi.fn() }));
 vi.mock("@/observer/page/api/fetchTask/index.js", () => ({ default: vi.fn() }));
+vi.mock("@/observer/page/api/fetchSprint/index.js", () => ({ default: vi.fn() }));
 
 import fetchFile from "@/observer/page/api/fetchFile/index.js";
+import fetchSprint from "@/observer/page/api/fetchSprint/index.js";
 import fetchTask from "@/observer/page/api/fetchTask/index.js";
 import type { DrawerContext, DrawerItem, DrawerModel, Fetched } from "@/observer/page/types/index.js";
 import makeContext from "@/observer/page/__fixtures__/makeContext/index.js";
@@ -17,6 +19,7 @@ import useDrawerModel from "./index.js";
 
 const file = fetchFile as ReturnType<typeof vi.fn>;
 const task = fetchTask as ReturnType<typeof vi.fn>;
+const sprint = fetchSprint as ReturnType<typeof vi.fn>;
 
 /** Mounts `useDrawerModel` and exposes the latest value it returned. */
 function mount({ item, context }: { item: DrawerItem; context: DrawerContext }) {
@@ -112,6 +115,134 @@ describe("useDrawerModel", () => {
 		const probe = mount({ item: { kind: "module", folder: "src/none" }, context: WITH_TREE });
 		expect(probe.model).toMatchObject({ state: "ready", data: { kind: "Module", title: "src/none", blocks: [] } });
 		expect(file).not.toHaveBeenCalled();
+		probe.view.unmount();
+	});
+});
+
+/** A sprint answer whose goal names the call, so a test can tell reads apart. */
+function sprintAnswer(goal: string) {
+	return { ok: true, data: { state: "available", kanbanTag: "demo", sprint: { name: "s4", goal, status: "active" }, groups: [] } };
+}
+
+/** The goal row of a built sprint drawer, or null when it is not one. */
+function goalOf(model: Fetched<DrawerModel>): string | null {
+	if (model.state !== "ready") return null;
+	const block = model.data.blocks[0];
+	if (block?.type !== "kv") return null;
+	const row = block.rows.find((entry) => entry.key === "Goal");
+	return row !== undefined && "value" in row ? row.value : null;
+}
+
+describe("useDrawerModel, a sprint", () => {
+	const SPRINT: DrawerItem = { kind: "sprint", name: "s4", epic: "auth" };
+
+	/** Mounts the hook for one item with a status frame at `generatedAt`; `frame` re-renders with a later one. */
+	function mountAt({ item, generatedAt }: { item: DrawerItem; generatedAt: string }) {
+		const latest: { model: Fetched<DrawerModel> | null } = { model: null };
+		const contextAt = (at: string) => makeContext({ status: makeStatus({ tree: [SCORE_NODE], generatedAt: at }) });
+		function Probe({ at }: { at: string }) {
+			latest.model = useDrawerModel({ item, context: contextAt(at) });
+			return createElement(Text, null, latest.model.state);
+		}
+		const view = render(createElement(Probe, { at: generatedAt }));
+		return {
+			view,
+			frame: (at: string) => view.rerender(createElement(Probe, { at })),
+			settle: () => new Promise((resolve) => setImmediate(resolve)),
+			get model(): Fetched<DrawerModel> {
+				if (latest.model === null) throw new Error("hook did not run");
+				return latest.model;
+			},
+		};
+	}
+
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+		sprint.mockResolvedValue(sprintAnswer("first"));
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("reads the sprint through fetchSprint with the link's token and project, loading until it arrives", async () => {
+		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
+		expect(probe.model).toEqual({ state: "loading" });
+
+		await probe.settle();
+		expect(sprint).toHaveBeenCalledTimes(1);
+		expect(sprint).toHaveBeenCalledWith({ token: "tok", projectKey: "proj", name: "s4" });
+		expect(probe.model).toMatchObject({ state: "ready", data: { kind: "Sprint", title: "s4" } });
+		expect(goalOf(probe.model)).toBe("first");
+		probe.view.unmount();
+	});
+
+	it("reads again once, at the end of the 2 000 ms window, for status frames 500 ms apart", async () => {
+		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
+		await probe.settle();
+		sprint.mockResolvedValue(sprintAnswer("second"));
+
+		await vi.advanceTimersByTimeAsync(500);
+		probe.frame("t1");
+		await vi.advanceTimersByTimeAsync(500);
+		probe.frame("t2");
+		await probe.settle();
+		expect(sprint).toHaveBeenCalledTimes(1);
+
+		await vi.advanceTimersByTimeAsync(999);
+		expect(sprint).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1);
+		await probe.settle();
+		expect(sprint).toHaveBeenCalledTimes(2);
+		expect(goalOf(probe.model)).toBe("second");
+		probe.view.unmount();
+	});
+
+	it("reads at once for a frame that arrives after the window", async () => {
+		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
+		await probe.settle();
+
+		await vi.advanceTimersByTimeAsync(2500);
+		probe.frame("t1");
+		await probe.settle();
+		expect(sprint).toHaveBeenCalledTimes(2);
+		probe.view.unmount();
+	});
+
+	it("keeps the last drawer after a failed re-read", async () => {
+		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
+		await probe.settle();
+		sprint.mockResolvedValue({ ok: false, status: 500, message: "boom" });
+
+		await vi.advanceTimersByTimeAsync(2500);
+		probe.frame("t1");
+		await probe.settle();
+		expect(sprint).toHaveBeenCalledTimes(2);
+		expect(goalOf(probe.model)).toBe("first");
+		probe.view.unmount();
+	});
+
+	it("shows the observer's message when the first read fails", async () => {
+		sprint.mockResolvedValue({ ok: false, status: 500, message: "boom" });
+		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
+		await probe.settle();
+		expect(probe.model).toMatchObject({ state: "ready", data: { kind: "Sprint", blocks: [{ heading: "Message", type: "pre", text: "boom" }] } });
+		probe.view.unmount();
+	});
+
+	it("does not re-read any other item on a later status frame", async () => {
+		task.mockResolvedValue({
+			ok: true,
+			data: { slug: "fix-it", column: "todo", markdown: "# Fix it\n", task: { state: "readable", slug: "fix-it", column: "todo", title: "Fix it", priority: "p2", tags: [], inSession: false }, missingRefs: [] },
+		});
+		const probe = mountAt({ item: { kind: "task", slug: "fix-it" }, generatedAt: "t0" });
+		await probe.settle();
+
+		await vi.advanceTimersByTimeAsync(2500);
+		probe.frame("t1");
+		await probe.settle();
+		expect(task).toHaveBeenCalledTimes(1);
+		expect(sprint).not.toHaveBeenCalled();
 		probe.view.unmount();
 	});
 });

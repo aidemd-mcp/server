@@ -1,162 +1,157 @@
 import { describe, expect, it } from "vitest";
 import buildRoadmap from "@/service/observer/kanban/roadmap/read/buildRoadmap/index.js";
-import deriveBlocks from "@/service/observer/kanban/roadmap/read/deriveBlocks/index.js";
-import type { BoardTask, EpicEntry, ParsedRoadmap } from "@/service/observer/kanban/types/index.js";
+import type { BoardTask, EpicEntry, SprintNote, TaskFolderId } from "@/service/observer/kanban/types/index.js";
 
-type ReadableTask = Extract<BoardTask, { state: "readable" }>;
-
-/** A readable task with the given overrides. */
-function makeTask(slug: string, overrides: Partial<ReadableTask> = {}): BoardTask {
-	return { state: "readable", slug, column: "todo", title: slug, priority: "p2", tags: [], inSession: false, ...overrides };
+/** A readable task in a folder, optionally naming an epic and a sprint. */
+function makeTask({
+	slug,
+	column = "todo",
+	epic,
+	sprint,
+}: {
+	slug: string;
+	column?: TaskFolderId;
+	epic?: string;
+	sprint?: string;
+}): BoardTask {
+	return {
+		state: "readable",
+		slug,
+		column,
+		title: slug,
+		priority: "p2",
+		tags: [],
+		inSession: false,
+		...(epic !== undefined ? { epic } : {}),
+		...(sprint !== undefined ? { sprint } : {}),
+	};
 }
 
-/** A readable epic entry with the given overrides. */
-function makeEpic(slug: string, overrides: Partial<Extract<EpicEntry, { state: "readable" }>> = {}): EpicEntry {
-	return { state: "readable", slug, title: slug, status: "open", done: 0, total: 0, ...overrides };
+/** A readable epic entry. */
+function makeEpic(slug: string, status: "open" | "done" = "open"): EpicEntry {
+	return { state: "readable", slug, title: slug, status, done: 0, total: 0, derived: "backlog" };
 }
 
-/** Builds the roadmap, deriving blocks from the tasks as the read does. */
-function build({ parsed, tasks, epics = [] }: { parsed: ParsedRoadmap; tasks: BoardTask[]; epics?: EpicEntry[] }) {
-	return buildRoadmap({ parsed, tasks, epics, blocks: deriveBlocks(tasks) });
+/** A readable sprint note, dated when both sides are given. */
+function makeSprint(name: string, status: "planned" | "active" | "closed" = "planned", start?: string, end?: string): SprintNote {
+	return {
+		state: "readable",
+		name,
+		status,
+		...(start !== undefined ? { start } : {}),
+		...(end !== undefined ? { end } : {}),
+	};
 }
 
 describe("buildRoadmap", () => {
-	it("ranks entries by list position and lists archived tasks as their task", () => {
-		const tasks = [makeTask("a", { column: "archive" }), makeTask("b", { column: "done" }), makeTask("c")];
-		const roadmap = build({
-			parsed: { sections: [{ epicSlug: "auth", entries: ["a", "b", "c"] }], unplanned: [] },
-			tasks,
-			epics: [makeEpic("auth", { done: 2, total: 3 })],
-		});
+	const sprints = [
+		makeSprint("s3", "closed", "2026-03-01", "2026-03-14"),
+		makeSprint("s4", "active", "2026-03-15", "2026-03-28"),
+		makeSprint("s5", "planned", "2026-04-01", "2026-04-14"),
+	];
 
-		expect(roadmap.sections).toHaveLength(1);
-		expect(roadmap.sections[0]!.ranked).toBe(true);
-		expect(roadmap.sections[0]!.epic).toMatchObject({ slug: "auth", done: 2, total: 3 });
-		expect(roadmap.sections[0]!.entries.map((entry) => [entry.rank, entry.kind === "task" ? entry.task.column : "missing"])).toEqual([
-			[1, "archive"],
-			[2, "done"],
-			[3, "todo"],
-		]);
-		expect(roadmap.sections[0]!.unranked).toEqual([]);
-	});
-
-	it("marks a task ranked above its blocker and records what it blocks", () => {
-		const tasks = [makeTask("export-csv", { blockedBy: ["schema-v2"], epic: "data" }), makeTask("schema-v2", { epic: "data" })];
-		const roadmap = build({
-			parsed: { sections: [{ epicSlug: "data", entries: ["export-csv", "schema-v2"] }], unplanned: [] },
-			tasks,
-			epics: [makeEpic("data")],
-		});
-
-		const [first, second] = roadmap.sections[0]!.entries;
-		expect(first).toMatchObject({ kind: "task", rank: 1, aboveBlockers: ["schema-v2"], blocks: [] });
-		expect(first!.kind === "task" && first!.task.marks).toEqual(["above-blocker"]);
-		expect(second).toMatchObject({ kind: "task", rank: 2, aboveBlockers: [], blocks: ["export-csv"] });
-	});
-
-	it("does not mark a task whose blocker is ranked before it or outside the list", () => {
-		const tasks = [makeTask("a"), makeTask("b", { blockedBy: ["a", "elsewhere"] })];
-		const roadmap = build({ parsed: { sections: [{ epicSlug: "x", entries: ["a", "b"] }], unplanned: [] }, tasks });
-
-		expect(roadmap.sections[0]!.entries[1]).toMatchObject({ aboveBlockers: [] });
-	});
-
-	it("turns a dangling link into a missing entry", () => {
-		const roadmap = build({ parsed: { sections: [{ epicSlug: "x", entries: ["ghost"] }], unplanned: [] }, tasks: [] });
-
-		expect(roadmap.sections[0]!.entries).toEqual([{ kind: "missing", rank: 1, slug: "ghost" }]);
-	});
-
-	it("keeps a repeated slug at its first position, marked duplicated", () => {
-		const roadmap = build({
-			parsed: { sections: [{ epicSlug: "x", entries: ["a", "b", "a"] }], unplanned: [] },
-			tasks: [makeTask("a"), makeTask("b")],
-		});
-
-		const entries = roadmap.sections[0]!.entries;
-		expect(entries.map((entry) => [entry.kind, entry.rank])).toEqual([
-			["task", 1],
-			["task", 2],
-		]);
-		expect(entries[0]!.kind === "task" && entries[0]!.task.marks).toEqual(["duplicated"]);
-		expect(entries[1]!.kind === "task" && entries[1]!.task.marks).toBeUndefined();
-	});
-
-	it("reports a section whose epic has no note with a missing epic", () => {
-		const roadmap = build({ parsed: { sections: [{ epicSlug: "Billing", entries: [] }], unplanned: [] }, tasks: [] });
-
-		expect(roadmap.sections[0]!.epic).toEqual({ state: "missing", slug: "Billing" });
-	});
-
-	it("lists epic tasks the roadmap omits as unranked, archived ones excepted", () => {
+	it("gives each epic a row with its span and per-sprint counts; unsprinted tasks fall under no sprint", () => {
 		const tasks = [
-			makeTask("listed", { epic: "auth" }),
-			makeTask("loose", { epic: "auth" }),
-			makeTask("old", { epic: "auth", column: "archive" }),
-			makeTask("finished", { epic: "auth", column: "done" }),
+			makeTask({ slug: "a1", column: "archive", epic: "auth", sprint: "s3" }),
+			makeTask({ slug: "a2", column: "done", epic: "auth", sprint: "s3" }),
+			makeTask({ slug: "a3", column: "archive", epic: "auth", sprint: "s3" }),
+			makeTask({ slug: "a4", column: "done", epic: "auth", sprint: "s4" }),
+			makeTask({ slug: "a5", column: "in-progress", epic: "auth", sprint: "s4" }),
+			makeTask({ slug: "a6", column: "todo", epic: "auth", sprint: "s4" }),
+			makeTask({ slug: "a7", column: "backlog", epic: "auth" }),
+			makeTask({ slug: "a8", column: "backlog", epic: "auth" }),
 		];
-		const roadmap = build({
-			parsed: { sections: [{ epicSlug: "auth", entries: ["listed"] }], unplanned: [] },
+
+		const { rows, noEpic } = buildRoadmap({ tasks, sprints, epics: [makeEpic("auth")] });
+
+		expect(rows).toHaveLength(1);
+		expect(rows[0].span).toEqual({ start: "2026-03-01", end: "2026-03-28" });
+		expect(rows[0].sprints).toEqual([
+			{ name: "s3", status: "closed", span: { start: "2026-03-01", end: "2026-03-14" }, total: 3, done: 3 },
+			{ name: "s4", status: "active", span: { start: "2026-03-15", end: "2026-03-28" }, total: 3, done: 1 },
+		]);
+		expect(noEpic).toEqual([]);
+	});
+
+	it("counts a sprint under two epics separately", () => {
+		const tasks = [
+			makeTask({ slug: "a", column: "done", epic: "auth", sprint: "s4" }),
+			makeTask({ slug: "b", column: "todo", epic: "auth", sprint: "s4" }),
+			makeTask({ slug: "c", column: "todo", epic: "data", sprint: "s4" }),
+		];
+
+		const { rows } = buildRoadmap({ tasks, sprints, epics: [makeEpic("auth"), makeEpic("data")] });
+
+		expect(rows.map((row) => [row.epic.slug, row.sprints.map(({ name, total, done }) => ({ name, total, done }))])).toEqual([
+			["auth", [{ name: "s4", total: 2, done: 1 }]],
+			["data", [{ name: "s4", total: 1, done: 0 }]],
+		]);
+	});
+
+	it("puts tasks with no epic or an epic no note describes under noEpic", () => {
+		const tasks = [
+			makeTask({ slug: "a", sprint: "s4" }),
+			makeTask({ slug: "b", column: "done", epic: "ghost", sprint: "s4" }),
+			makeTask({ slug: "c", column: "todo", epic: "auth", sprint: "s5" }),
+		];
+
+		const { rows, noEpic } = buildRoadmap({ tasks, sprints, epics: [makeEpic("auth")] });
+
+		expect(noEpic).toEqual([{ name: "s4", status: "active", span: { start: "2026-03-15", end: "2026-03-28" }, total: 2, done: 1 }]);
+		expect(rows[0].sprints.map((entry) => entry.name)).toEqual(["s5"]);
+	});
+
+	it("lists only dated sprints on the axis, empty ones included, in sprint order", () => {
+		const { sprints: axis } = buildRoadmap({
+			tasks: [],
+			sprints: [makeSprint("undated"), sprints[2], { state: "unreadable", name: "broken", reason: "bad" }, sprints[0]],
+			epics: [],
+		});
+
+		expect(axis).toEqual([
+			{ name: "s3", status: "closed", start: "2026-03-01", end: "2026-03-14" },
+			{ name: "s5", status: "planned", start: "2026-04-01", end: "2026-04-14" },
+		]);
+	});
+
+	it("keeps a row for every epic note, done and unreadable ones included, undated epics after dated ones", () => {
+		const unreadable: EpicEntry = { state: "unreadable", slug: "broken", reason: "bad", done: 0, total: 0, derived: "backlog" };
+		const tasks = [makeTask({ slug: "a", epic: "late", sprint: "s5" }), makeTask({ slug: "b", epic: "early", sprint: "s3" })];
+
+		const { rows } = buildRoadmap({
 			tasks,
+			sprints,
+			epics: [unreadable, makeEpic("finished", "done"), makeEpic("late"), makeEpic("early")],
+		});
+
+		expect(rows.map((row) => row.epic.slug)).toEqual(["early", "late", "broken", "finished"]);
+		expect(rows[2]).toMatchObject({ span: null, sprints: [] });
+	});
+
+	it("gives an epic whose tasks are in no sprint a null span and no sprints", () => {
+		const { rows } = buildRoadmap({ tasks: [makeTask({ slug: "a", epic: "auth" })], sprints, epics: [makeEpic("auth")] });
+
+		expect(rows).toEqual([{ epic: makeEpic("auth"), span: null, sprints: [] }]);
+	});
+
+	it("carries no task or slug in its answer", () => {
+		const tasks = [makeTask({ slug: "needle-slug", epic: "auth", sprint: "s4" })];
+
+		const answer = buildRoadmap({ tasks, sprints, epics: [makeEpic("auth")] });
+
+		expect(JSON.stringify(answer)).not.toContain("needle-slug");
+	});
+
+	it("does not mutate its input", () => {
+		const input = {
+			tasks: [makeTask({ slug: "a", epic: "auth", sprint: "s4" })],
+			sprints: [...sprints].reverse(),
 			epics: [makeEpic("auth")],
-		});
+		};
+		const before = JSON.stringify(input);
 
-		expect(roadmap.sections[0]!.unranked.map((task) => [task.slug, task.marks])).toEqual([
-			["loose", ["unranked"]],
-			["finished", ["unranked"]],
-		]);
-	});
+		buildRoadmap(input);
 
-	it("appends an open epic with no section, not a done one, as an unranked section", () => {
-		const roadmap = build({
-			parsed: { sections: [], unplanned: [] },
-			tasks: [makeTask("t", { epic: "later" })],
-			epics: [
-				makeEpic("later"),
-				makeEpic("finished", { status: "done" }),
-				{ state: "unreadable", slug: "broken", reason: "no frontmatter", done: 0, total: 0 },
-				makeEpic("mystery", { status: "unknown" }),
-			],
-		});
-
-		expect(roadmap.sections.map((section) => [section.epic.slug, section.ranked, section.entries])).toEqual([
-			["later", false, []],
-			["mystery", false, []],
-		]);
-		expect(roadmap.sections[0]!.unranked.map((task) => task.slug)).toEqual(["t"]);
-	});
-
-	it("resolves the Unplanned list and lists epic-less tasks absent from it as unranked", () => {
-		const tasks = [
-			makeTask("misc"),
-			makeTask("stray"),
-			makeTask("archived-stray", { column: "archive" }),
-			makeTask("belongs", { epic: "auth" }),
-		];
-		const roadmap = build({ parsed: { sections: [], unplanned: ["misc"] }, tasks });
-
-		expect(roadmap.unplanned).toMatchObject([{ kind: "task", rank: 1, task: { slug: "misc" } }]);
-		expect(roadmap.unrankedUnplanned.map((task) => [task.slug, task.marks])).toEqual([["stray", ["unranked"]]]);
-	});
-
-	it("shows a task where the roadmap lists it whatever its own epic says, and unranks it nowhere", () => {
-		const tasks = [makeTask("moved", { epic: "b" })];
-		const roadmap = build({
-			parsed: { sections: [{ epicSlug: "a", entries: ["moved"] }, { epicSlug: "b", entries: [] }], unplanned: [] },
-			tasks,
-			epics: [makeEpic("a"), makeEpic("b")],
-		});
-
-		expect(roadmap.sections[0]!.entries).toMatchObject([{ kind: "task", task: { slug: "moved", epic: "b" } }]);
-		expect(roadmap.sections[1]!.unranked).toEqual([]);
-	});
-
-	it("gives a task of an epic with two sections to the first only", () => {
-		const roadmap = build({
-			parsed: { sections: [{ epicSlug: "a", entries: [] }, { epicSlug: "a", entries: [] }], unplanned: [] },
-			tasks: [makeTask("t", { epic: "a" })],
-		});
-
-		expect(roadmap.sections.map((section) => section.unranked.length)).toEqual([1, 0]);
+		expect(JSON.stringify(input)).toBe(before);
 	});
 });

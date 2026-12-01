@@ -1,3 +1,4 @@
+import type { MutableRefObject } from "react";
 import type {
 	ApiResponse,
 	HeldSession,
@@ -11,12 +12,16 @@ import type {
 	BoardColumnId,
 	EpicsResult,
 	RoadmapResult,
+	SprintResult,
 	BoardTask,
+	DerivedEpicStatus,
+	EpicOption,
 	ObserverEvent,
 	RailPhase,
 	SessionLiveness,
 	SessionRecord,
 	SpecApproval,
+	SprintStatus,
 	Status,
 	TaskFolderId,
 	WaitingFile,
@@ -32,10 +37,14 @@ export type SessionTab = "tree" | "plans" | "board" | "record" | "sessions" | "h
 /** What the board area shows, as a link carries it (`?view=`): the board itself or one of the read-only planning views. */
 export type BoardView = "board" | "backlog" | "epics" | "roadmap";
 
-/** What the drawer shows, as a link carries it (`?item=`). */
+/** A sprint as an item names it: its note's name and the epic whose group was clicked (`null` is No epic, absent is none). */
+export type SprintRef = { name: string; epic?: string | null };
+
+/** What the drawer shows, as a link carries it (`?item=`). A task's `from` is the sprint whose details it was opened from: held in memory, never in the link. */
 export type DrawerItem =
 	| { kind: "module"; folder: string }
-	| { kind: "task"; slug: string }
+	| { kind: "task"; slug: string; from?: SprintRef }
+	| ({ kind: "sprint" } & SprintRef)
 	| { kind: "file"; path: string }
 	| { kind: "event"; sessionId: string; seq: number };
 
@@ -106,14 +115,145 @@ export type Fetched<T> = { state: "loading" } | { state: "ready"; data: T } | { 
 export type PlanningData = BacklogResult | EpicsResult | RoadmapResult;
 
 /**
- * Where the selected planning view's read stands. `idle` is the board (nothing is fetched); `ready`
- * keeps its last data while `refreshing`; `error` keeps the last data it had, or null when it never had any.
+ * Where a live read stands. `idle` is no key (nothing is fetched); `ready` keeps its last data while
+ * `refreshing`; `error` keeps the last data it had, or null when it never had any.
  */
-export type PlanningState =
+export type LiveRead<T> =
 	| { state: "idle" }
 	| { state: "loading" }
-	| { state: "ready"; data: PlanningData; refreshing: boolean }
-	| { state: "error"; message: string; data: PlanningData | null };
+	| { state: "ready"; data: T; refreshing: boolean }
+	| { state: "error"; message: string; data: T | null };
+
+/** Where the selected planning view's read stands; `idle` is the board. */
+export type PlanningState = LiveRead<PlanningData>;
+
+/** The roadmap timeline's zoom: how many pixels one day takes. */
+export type TimelineScale = "weeks" | "months" | "quarters";
+
+/** A calendar unit the timeline axis is cut into: its ticks and its widening to whole units. */
+export type TimelineUnit = "week" | "month" | "quarter" | "year";
+
+/** One tick of the timeline axis: its `key`, the `label` drawn on it, and where it sits (`left`, `width`, in px). */
+export type TimelineTick = { key: string; label: string; left: number; width: number };
+
+/** One dated sprint's mark under the axis ticks: its `label` (the button's accessible name, `s4, Active, 23 Nov to 6 Dec`), the `tip` shown on hover or focus (`s4, 23 Nov – 6 Dec`), and the `lane` it sits in so no two overlap. */
+export type TimelineLabel = { name: string; label: string; tip: string; left: number; width: number; lane: number };
+
+/**
+ * The timeline's time axis: the days it runs over (`first` to `last`, widened to whole units), how wide
+ * a day is, the ticks and sprint marks laid on it, and where today's line sits (`todayLeft`, the middle of today).
+ */
+export type TimelineAxis = {
+	first: string;
+	last: string;
+	pxPerDay: number;
+	width: number;
+	major: TimelineTick[];
+	minor: TimelineTick[];
+	labels: TimelineLabel[];
+	lanes: number;
+	todayLeft: number;
+};
+
+/** How a timeline bar and its status word are coloured; the word is always drawn too. */
+export type TimelineTone = "backlog" | "progress" | "done" | "planned" | "active" | "closed" | "unknown";
+
+/** A bar on the axis: where it starts and how wide it is (px, at least 4), and its `tone`. */
+export type TimelineBar = { left: number; width: number; tone: TimelineTone };
+
+/**
+ * One row of the roadmap table. An epic row (the `No epic` row has key `""`, no status, dates,
+ * progress or bar) or a sprint row under an epic. `start` and `end` are worded days, `undated` the
+ * words that replace them (`Not scheduled`, `No dates`), `reason` why an unreadable note could not be
+ * read. `label` is the sprint button's accessible name.
+ */
+export type TimelineRow =
+	| {
+			kind: "epic";
+			key: string;
+			title: string;
+			progress: string | null;
+			open: boolean;
+			canOpen: boolean;
+			status: string | null;
+			start: string | null;
+			end: string | null;
+			undated: string | null;
+			bar: TimelineBar | null;
+			reason: string | null;
+	  }
+	| {
+			kind: "sprint";
+			key: string;
+			name: string;
+			epic: string | null;
+			progress: string;
+			label: string;
+			status: string;
+			start: string | null;
+			end: string | null;
+			undated: string | null;
+			bar: TimelineBar | null;
+			reason: string | null;
+	  };
+
+/**
+ * What the Roadmap view draws: the axis, the rows in order, how many rows the filters and closed
+ * epics hold back (`hidden`), whether there is nothing to draw at all (`nothing`) and what the
+ * filter menus offer. It holds no task.
+ */
+export type TimelineModel = {
+	axis: TimelineAxis;
+	rows: TimelineRow[];
+	hidden: number;
+	nothing: boolean;
+	options: { epics: EpicOption[]; hasNoEpic: boolean; sprints: string[] };
+};
+
+/**
+ * What the Roadmap view's controls hold:how the epics open (`hierarchy`), the rows a single toggle
+ * overrode (`toggled`, by row key), the status, epic and sprint filters (an empty `epics` or `sprints`
+ * means all) and the zoom. `""` stands for No epic in every epic list.
+ */
+export type RoadmapViewState = {
+	hierarchy: "epics" | "sprints";
+	toggled: Readonly<Record<string, boolean>>;
+	epicStatuses: readonly DerivedEpicStatus[];
+	sprintStatuses: readonly (SprintStatus | "unknown")[];
+	epics: readonly string[];
+	sprints: readonly string[];
+	scale: TimelineScale;
+};
+
+/** What the Backlog view's controls hold: the epic filter (empty means all, `""` is No epic) and the sort. */
+export type BacklogViewState = {
+	epics: readonly string[];
+	sort: "created" | "priority";
+};
+
+/** Where the timeline's scroll box was last left: the day in the middle of the axis and the vertical offset. */
+export type AxisScroll = {
+	centre: string | null;
+	top: number;
+};
+
+/**
+ * The planning views' state, held above them so it survives hiding the bottom drawer, another tab,
+ * a re-read and opening details. `scroll` is a ref, written on every scroll without a render.
+ */
+export type PlanningViews = {
+	roadmap: RoadmapViewState;
+	backlog: BacklogViewState;
+	setRoadmap(next: RoadmapViewState): void;
+	setBacklog(next: BacklogViewState): void;
+	scroll: MutableRefObject<AxisScroll>;
+};
+
+/**
+ * One checkbox of a `FilterMenu`: the `value` a choice list holds, the `label` drawn beside it, and
+ * the optional `group` it sits under (options of one group are listed together under that heading).
+ */
+export type FilterOption = { value: string; label: string; group?: string };
 
 /** The connection pill's three states. */
 export type ConnState = "live" | "idle" | "recon";
@@ -304,15 +444,14 @@ export type PlanRowModel = {
 	item: DrawerItem;
 };
 
-/** One task card on the board: its title and slug, the priority and type worded, whether this session picked it, and why the note was unreadable (null when it was read). */
+/** One task card on the board: its title and slug, the priority and type worded, and whether this session picked it. */
 export type TaskCardModel = {
 	slug: string;
 	title: string;
-	priority: "p0" | "p1" | "p2" | "p3" | null;
+	priority: "p0" | "p1" | "p2" | "p3";
 	type: string | null;
 	linked: boolean;
-	unreadable: string | null;
-	/** The reader's marks as words (`Not in this sprint`, `Unranked`, ...); empty when the task has none. */
+	/** The reader's marks as words (`Duplicate`, `Unknown sprint`, `Unknown epic`); empty when the task has none. */
 	chips: string[];
 };
 
@@ -321,16 +460,14 @@ export type BoardColumnModel = { id: BoardColumnId; name: string; total: number;
 
 /**
  * The line over the board's columns, already worded: the active sprint with its dates and goal, no
- * active sprint (with the next planned sprint as a control, or none), several sprints marked active,
- * or the old layout's migrate hint.
+ * active sprint (with the next planned sprint as a control, or none), or several sprints marked active.
  */
 export type BoardToolbarModel =
 	| { kind: "sprint"; name: string; dates: string | null; goal: string | null }
 	| { kind: "none"; next: { name: string; label: string } | null }
-	| { kind: "conflict"; text: string }
-	| { kind: "legacy"; hint: string };
+	| { kind: "conflict"; text: string };
 
-/** The board as the Board tab draws it: its toolbar, its columns (four, or five in the old layout) with their count line, or the notice that says why there is none. */
+/** The board as the Board tab draws it: its toolbar, its four columns with their count line, or the notice that says why there is none. */
 export type BoardModel =
 	| { kind: "board"; toolbar: BoardToolbarModel; columns: BoardColumnModel[]; countLine: string }
 	| { kind: "unavailable"; tone: "calm" | "err"; heading: string; text: string; meta: string | null };
@@ -349,54 +486,58 @@ export type PlanningTaskRow = {
 	epic: string | null;
 	chips: string[];
 	unreadable: string | null;
+	/** The sprint badge, already worded; null by default. */
+	sprint: string | null;
 };
 
+/** A task row of a planning list with the word shown first among its badges: the task's folder label (or its sprint, in Epics). */
+export type PlanningItem = { row: PlanningTaskRow; state: string };
+
 /**
- * One group of the backlog: a planned or active sprint (`sprint` names it, `badge` says which), or
- * the unknown-sprint and unassigned groups (`sprint` and `badge` null). Dates and goal are already worded.
+ * One group of the backlog: a planned or active sprint (`sprint` names it, `badge` says which), a
+ * sprint that is closed, of unknown status, unreadable or without a note (`badge` says why), or
+ * Unassigned (`sprint` and `badge` null). `key` tells groups apart, dates and goal are already
+ * worded, `countLine` is the group's real task count, filter or not, and `rows` are the tasks the
+ * epic filter lets through.
  */
 export type BacklogGroupModel = {
+	key: string;
 	sprint: string | null;
 	heading: string;
-	badge: "Active" | "Planned" | null;
+	badge: string | null;
 	dates: string | null;
 	goal: string | null;
 	countLine: string;
-	rows: PlanningTaskRow[];
+	rows: PlanningItem[];
 };
 
-/** The Backlog view: its groups in display order, then one muted line per sprint note that could not be read. */
-export type BacklogModel = { groups: BacklogGroupModel[]; unreadable: string[] };
+/**
+ * The Backlog view: its groups in display order, one muted line per sprint note that could not be
+ * read, how many task rows the epic filter hides over all groups, and the epics the filter offers.
+ */
+export type BacklogModel = { groups: BacklogGroupModel[]; unreadable: string[]; hidden: number; epicOptions: EpicOption[] };
 
-/** One epic of the Epics view: a readable note with its status, target and progress worded, or an unreadable one with its reason. */
+/**
+ * One epic of the Epics view, with every task naming it (archived ones too): a readable note with its
+ * derived status, target and progress worded (`noteChip` says the note's own status was unknown), or an
+ * unreadable one with its reason.
+ */
 export type EpicRowModel =
-	| { kind: "epic"; slug: string; title: string; goal: string | null; status: "Open" | "Done" | "Unknown status"; target: string | null; progress: string }
-	| { kind: "unreadable"; slug: string; reason: string };
+	| {
+			kind: "epic";
+			slug: string;
+			title: string;
+			goal: string | null;
+			status: "Backlog" | "In Progress" | "Done";
+			noteChip: "Unknown status in note" | null;
+			target: string | null;
+			progress: string;
+			items: PlanningItem[];
+	  }
+	| { kind: "unreadable"; slug: string; reason: string; progress: string; items: PlanningItem[] };
 
 /** The Epics view: one row per epic, then the tasks naming an epic that has no readable note (empty when none). */
-export type EpicsModel = { rows: EpicRowModel[]; unknownEpic: PlanningTaskRow[] };
-
-/** One relation line of a roadmap entry: its label and the task slugs it names. */
-export type RoadmapRelationModel = { label: "Blocked by" | "Blocks" | "Related"; slugs: string[] };
-
-/** One line of a roadmap list: a task with its rank, state label, target and relations, or a link that names no task. */
-export type RoadmapEntryModel =
-	| { kind: "task"; rank: number; task: PlanningTaskRow; state: string; target: string | null; relations: RoadmapRelationModel[] }
-	| { kind: "missing"; rank: number; slug: string; text: string };
-
-/** One block of the Roadmap view: an epic's heading, progress and target, its ranked entries, and its tasks the roadmap does not list. */
-export type RoadmapSectionModel = {
-	slug: string;
-	heading: string;
-	progress: string | null;
-	target: string | null;
-	badge: "Not ranked" | null;
-	entries: RoadmapEntryModel[];
-	unranked: PlanningTaskRow[];
-};
-
-/** The Roadmap view: one block per epic section, then the Unplanned list and its unranked rows. */
-export type RoadmapModel = { sections: RoadmapSectionModel[]; unplanned: RoadmapEntryModel[]; unrankedUnplanned: PlanningTaskRow[] };
+export type EpicsModel = { rows: EpicRowModel[]; unknownEpic: PlanningItem[] };
 
 /** Where a rail cell stands; `todo` is a phase no event has reported (the handoff's dashed cell). */
 export type RailCellState = "todo" | "run" | "wait" | "done" | "fail";
@@ -469,6 +610,9 @@ export type NowCardModel = {
 /** The tone of a badge in the page's own words: the handoff's `av-badge` modifiers. */
 export type BadgeTone = PlanRowModel["tone"];
 
+/** One key/value row of a drawer block: plain text (`mono` for a path or slug), or references to tasks, each present one a link and each missing one muted text. */
+export type DrawerKvRow = { key: string; value: string; mono: boolean } | { key: string; refs: { slug: string; missing: boolean }[] };
+
 /** One section of the drawer: its heading with icon and optional badge, then one body type. */
 export type DrawerBlockModel = {
 	heading: string;
@@ -479,7 +623,8 @@ export type DrawerBlockModel = {
 	| { type: "text"; paras: string[] }
 	| { type: "list"; items: string[] }
 	| { type: "pre"; text: string }
-	| { type: "kv"; rows: { key: string; value: string; mono: boolean }[] }
+	| { type: "kv"; rows: DrawerKvRow[] }
+	| { type: "tasks"; items: PlanningItem[] }
 	| { type: "check"; items: { no: string; text: string; done: boolean; sub: boolean; current: boolean }[] }
 	| { type: "issues"; items: { loc: string; text: string; done: boolean }[] }
 	| { type: "md"; markdown: string }
@@ -524,16 +669,18 @@ export type DrawerFileRole = keyof ModuleFiles | "file";
 export type DrawerFetchPlan =
 	| { type: "none" }
 	| { type: "files"; files: { role: DrawerFileRole; path: string }[] }
-	| { type: "task"; slug: string };
+	| { type: "task"; slug: string }
+	| { type: "sprint"; name: string };
 
-/** One kanban task as the observer serves it. */
-export type TaskNote = { slug: string; column: TaskFolderId; markdown: string; task: BoardTask };
+/** One kanban task as the observer serves it, with the slugs of its blocked-by and related references that name no task. */
+export type TaskNote = { slug: string; column: TaskFolderId; markdown: string; task: BoardTask; missingRefs: string[] };
 
 /** What a `DrawerFetchPlan` fetched: the texts by role, or the task. */
 export type DrawerSource =
 	| { type: "none" }
 	| { type: "files"; texts: Partial<Record<DrawerFileRole, string>> }
-	| { type: "task"; note: TaskNote };
+	| { type: "task"; note: TaskNote }
+	| { type: "sprint"; result: SprintResult };
 
 /** Which of a module's files an opened file stands for; it decides which block leads the module drawer. */
 export type ModuleFileKind = "spec" | "plan" | "todo" | "brief" | "research" | "session";

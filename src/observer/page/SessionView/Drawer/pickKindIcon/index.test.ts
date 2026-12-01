@@ -9,6 +9,7 @@ describe("pickKindIcon", () => {
 		["Prompt · 14:03", "prompt"],
 		["Commit", "commit"],
 		["Release", "tag"],
+		["Sprint", "flag"],
 		["Error", "error"],
 		["QA verdict", "issues"],
 		["Session started", "power"],

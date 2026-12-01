@@ -77,4 +77,13 @@ describe("planDrawerFetch", () => {
 		expect(planDrawerFetch({ item: { kind: "event", sessionId: "s1", seq: 2 }, context })).toEqual({ type: "none" });
 		expect(planDrawerFetch({ item: { kind: "event", sessionId: "s1", seq: 99 }, context })).toEqual({ type: "none" });
 	});
+
+	it("reads a sprint by its name, whichever epic was clicked", () => {
+		expect(planDrawerFetch({ item: { kind: "sprint", name: "s4", epic: "auth" }, context: WITH_TREE })).toEqual({ type: "sprint", name: "s4" });
+		expect(planDrawerFetch({ item: { kind: "sprint", name: "s4" }, context: WITH_TREE })).toEqual({ type: "sprint", name: "s4" });
+	});
+
+	it("reads a task opened from a sprint's details as the task alone", () => {
+		expect(planDrawerFetch({ item: { kind: "task", slug: "fix-it", from: { name: "s4", epic: null } }, context: WITH_TREE })).toEqual({ type: "task", slug: "fix-it" });
+	});
 });

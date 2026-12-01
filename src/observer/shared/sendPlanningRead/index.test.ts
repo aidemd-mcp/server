@@ -56,8 +56,8 @@ describe("sendPlanningRead", () => {
 
 	it.each([
 		{ state: "unavailable", reason: "no-brain-config", detail: "d", hint: "h" },
-		{ state: "not-set-up" },
-		{ state: "no-roadmap" },
+		{ state: "not-found" },
+		{ state: "refused" },
 	])("sends $state as 200 data, not an error", async (result) => {
 		read.mockResolvedValue(result);
 

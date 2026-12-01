@@ -102,7 +102,7 @@ export default async function startServer(): Promise<void> {
 			{
 				name: "aide_scaffold",
 				description:
-					"Create a new AIDE working file from its blank template, under its canonical name. It never overwrites: a request for a file that already exists, filled or empty, is a no-op reported as a skip line — remove a file first with aide_cleanup to replace it. New files start with their starting value: an intent spec alignment: unreviewed and approval: proposed, a plan or todo list status: proposed. Proposed specs are how a planned structure is put on disk for the user to look at before approving it. Handles the naming rules, so never pick a name yourself: in a module folder, intent specs are .aide by default, but become intent.aide when research.aide exists in the same folder. Creating a research.aide auto-renames any existing .aide to intent.aide. The project root intent spec always lands at .aide/intent.aide: pass directory \".aide\" or \".\" (both mean the project's .aide folder for intent, research and both). A bare .aide/.aide left by an older project, with no intent.aide beside it, is renamed to .aide/intent.aide with its content kept; if .aide/intent.aide exists, nothing changes. Folders are never treated as spec files. A plan needs an approved intent spec beside it: scaffolding a plan is refused, as an error, and creates nothing unless the folder holds an intent spec (.aide or intent.aide; a research.aide alone does not count) that is approved. A spec recording no approval counts as approved; a proposed or unreadable one is refused — write the folder's intent spec first and have the user approve it. For a root-level plan, pass directory \".aide\".\n\nTypes:\n- intent — Strategy, contracts, anti-patterns\n- research — Sources, data, patterns (triggers rename of existing .aide)\n- both — Creates research.aide + intent.aide pair\n- todo — QA re-alignment document for QA agents\n- plan — Architect's implementation plan; refused, as an error, unless the folder already holds an intent spec that is approved (recording none counts as approved; proposed or unreadable is refused)\n- session — The project's session record, always at .aide/session.aide whatever directory you pass: the empty placeholder with every section heading. Its single source; never write the placeholder by hand.",
+					"Create a new AIDE working file from its template, under its canonical name. It never overwrites: a request for a file that already exists, filled or empty, is a no-op reported as a skip line — remove a file first with aide_cleanup to replace it. New files start with their starting value: an intent spec alignment: unreviewed and approval: proposed, a plan or todo list status: proposed. Only directory and type are required: pass any of scope, description, intent and outcomes and the file is created holding them, with the template's placeholders for the rest. Each goes into the files whose format has that field; alignment, approval and status are always set by the tool. Proposed specs are how a planned structure is put on disk for the user to look at before approving it. Handles the naming rules, so never pick a name yourself: in a module folder, intent specs are .aide by default, but become intent.aide when research.aide exists in the same folder. Creating a research.aide auto-renames any existing .aide to intent.aide. The project root intent spec always lands at .aide/intent.aide: pass directory \".aide\" or \".\" (both mean the project's .aide folder for intent, research and both). A bare .aide/.aide left by an older project, with no intent.aide beside it, is renamed to .aide/intent.aide with its content kept; if .aide/intent.aide exists, nothing changes. Folders are never treated as spec files. A plan needs an approved intent spec beside it: scaffolding a plan is refused, as an error, and creates nothing unless the folder holds an intent spec (.aide or intent.aide; a research.aide alone does not count) that is approved. A spec recording no approval counts as approved; a proposed or unreadable one is refused — write the folder's intent spec first and have the user approve it. For a root-level plan, pass directory \".aide\".\n\nTypes:\n- intent — Strategy, contracts, anti-patterns\n- research — Sources, data, patterns (triggers rename of existing .aide)\n- both — Creates research.aide + intent.aide pair\n- todo — QA re-alignment document for QA agents\n- plan — Architect's implementation plan; refused, as an error, unless the folder already holds an intent spec that is approved (recording none counts as approved; proposed or unreadable is refused)\n- session — The project's session record, always at .aide/session.aide whatever directory you pass: the empty placeholder with every section heading. Its single source; never write the placeholder by hand.",
 				inputSchema: {
 					type: "object" as const,
 					properties: {
@@ -114,6 +114,38 @@ export default async function startServer(): Promise<void> {
 							type: "string",
 							enum: ["intent", "research", "both", "todo", "plan", "session"],
 							description: "Type of file to create: intent, research, both, todo, plan, or session (always .aide/session.aide)",
+						},
+						scope: {
+							type: "string",
+							description:
+								"The module path the spec covers. Held by the intent spec only; left out, it stays the template's placeholder",
+						},
+						description: {
+							type: "string",
+							description:
+								"One-line purpose statement. Held by the intent spec and the todo list; left out, it stays the template's placeholder",
+						},
+						intent: {
+							type: "string",
+							description:
+								"What the module does or the plan achieves, and the conditions of success. Held by the intent spec and the plan; left out, it stays the template's placeholder",
+						},
+						outcomes: {
+							type: "object",
+							description:
+								"The spec's desired and undesired outcomes. Held by the intent spec only; a list left out stays the template's placeholder",
+							properties: {
+								desired: {
+									type: "array",
+									items: { type: "string" },
+									description: "Observable success criteria",
+								},
+								undesired: {
+									type: "array",
+									items: { type: "string" },
+									description: "Failure modes that look correct but violate the intent",
+								},
+							},
 						},
 					},
 					required: ["directory", "type"],
@@ -402,8 +434,8 @@ export default async function startServer(): Promise<void> {
 				};
 			}
 			case "aide_scaffold": {
-				const parsed = ScaffoldInput.parse(args);
-				const result = await scaffold(root, parsed.directory, parsed.type);
+				const { directory, type, ...frontmatter } = ScaffoldInput.parse(args);
+				const result = await scaffold(root, directory, type, frontmatter);
 				return { content: [{ type: "text", text: result.text }], isError: result.isError };
 			}
 			case "aide_cleanup": {

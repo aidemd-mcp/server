@@ -6,7 +6,7 @@ import BoardToolbar from "./BoardToolbar/index.js";
 
 /**
  * The Board tab: a toolbar (the sprint line, the outline note and the count line) over the columns
- * the board carries (four in the sprint layout, even with no active sprint, five in the old one), or
+ * the board carries (four, even with no active sprint), or
  * the one notice that says why there is no board. A failed board shows its reason here only (`role=status`),
  * a board that was never located a calm notice. Which columns show every task is the caller's
  * (`expanded`, `onToggle`), so it survives a trip to another tab.

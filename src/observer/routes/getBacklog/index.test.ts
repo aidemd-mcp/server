@@ -57,10 +57,11 @@ describe("getBacklog", () => {
 		expect(mockRead).toHaveBeenCalledWith({ reported: { kanbanTag: "tag" }, kanbanOverride: undefined, projectRoot: "/project" });
 	});
 
-	it("answers 200 with a not-set-up result", async () => {
-		mockRead.mockResolvedValue({ state: "not-set-up" });
+	it("answers 200 with an unavailable result", async () => {
+		const unavailable = { state: "unavailable", reason: "no-brain-config", detail: "d", hint: "h" };
+		mockRead.mockResolvedValue(unavailable);
 
-		expect(await call()).toEqual({ status: 200, body: { data: { state: "not-set-up" } } });
+		expect(await call()).toEqual({ status: 200, body: { data: unavailable } });
 	});
 
 	it("answers 200 board-read-failed when the read throws", async () => {

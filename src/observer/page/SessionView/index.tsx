@@ -26,7 +26,9 @@ import SessionNotFound from "./SessionNotFound/index.js";
 import SidePanel from "./SidePanel/index.js";
 import TabPanel from "./TabPanel/index.js";
 import Tabs from "./Tabs/index.js";
+import toLocalDay from "./shared/toLocalDay/index.js";
 import useElementHeight from "./useElementHeight/index.js";
+import usePlanningViews from "./usePlanningViews/index.js";
 import useStepText from "./useStepText/index.js";
 import WaitBanner from "./WaitBanner/index.js";
 
@@ -37,7 +39,8 @@ import WaitBanner from "./WaitBanner/index.js";
  * the header, shrinking to one line once stuck. A detail in the link opens the drawer over the right
  * side. Reads the project's stream, ticks each second, and keeps the tab title saying so while a
  * gate is open. The header switcher changes which live session the card and history follow, never
- * the link. A project with no AIDE files gets the install notice in place of the pipeline. Until
+ * the link. It holds the planning views' state once (`usePlanningViews`) and hands it, with the
+ * viewer's local `today`, to the board area on desktop and through the tab panel on a phone. A project with no AIDE files gets the install notice in place of the pipeline. Until
  * the stream first answers (`connecting`) nothing is drawn, so a rejected link never shows a pill,
  * rail or data before the invalid-link notice.
  */
@@ -58,9 +61,11 @@ export default function SessionView({
 	const state = useObserverStream({ token, projectKey });
 	useTick(true);
 	const narrow = useNarrow();
+	const planningViews = usePlanningViews();
 	const [picked, setPicked] = useState(sessionId);
 
 	const now = new Date();
+	const today = toLocalDay(now);
 	const view = state.views[projectKey];
 	const stepText = useStepText({
 		token,
@@ -132,11 +137,11 @@ export default function SessionView({
 									<main id="main" className="av-primary">
 										<NowSection card={model.card} phases={model.phases} lanes={model.lanes} rail={model.rail} />
 										<Tabs tabs={model.tabs} selected={tab} onPick={setTab} />
-										<TabPanel tab={tab} model={model} now={now} token={token} projectKey={projectKey} routeSessionId={sessionId} view={route.view} onView={setBoardView} statusAt={statusAt} onOpen={openItem} />
+										<TabPanel tab={tab} model={model} now={now} token={token} projectKey={projectKey} routeSessionId={sessionId} view={route.view} onView={setBoardView} statusAt={statusAt} onOpen={openItem} views={planningViews} today={today} />
 									</main>
 									{narrow && <HistoryPanel history={model.history} onOpen={openItem} />}
 								</div>
-								{!narrow && <SidePanel item={route.item} context={drawerContext} />}
+								{!narrow && <SidePanel item={route.item} context={drawerContext} onOpen={openItem} />}
 							</div>
 							{!narrow && (
 								<BottomDrawer
@@ -160,6 +165,9 @@ export default function SessionView({
 													token={token}
 													projectKey={projectKey}
 													statusAt={statusAt}
+													views={planningViews}
+													today={today}
+													narrow={false}
 												/>
 											}
 											onOpen={openItem}
@@ -170,7 +178,7 @@ export default function SessionView({
 					)}
 				</div>
 			)}
-			{route.item !== null && narrow && !model.notFound && <Drawer item={route.item} context={drawerContext} onClose={closeItem} />}
+			{route.item !== null && narrow && !model.notFound && <Drawer item={route.item} context={drawerContext} onOpen={openItem} onClose={closeItem} />}
 		</>
 	);
 }

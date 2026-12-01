@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { SessionModel, SessionTab } from "@/observer/page/types/index.js";
+import type { PlanningViews, SessionModel, SessionTab } from "@/observer/page/types/index.js";
 import TabPanel from "./index.js";
 
 const model = {
@@ -12,9 +12,17 @@ const model = {
 	sessions: [],
 } as unknown as SessionModel;
 
+const VIEWS: PlanningViews = {
+	roadmap: { hierarchy: "epics", toggled: {}, epicStatuses: ["backlog", "in-progress"], sprintStatuses: ["planned", "active", "closed", "unknown"], epics: [], sprints: [], scale: "months" },
+	backlog: { epics: [], sort: "created" },
+	setRoadmap: () => undefined,
+	setBacklog: () => undefined,
+	scroll: { current: { centre: null, top: 0 } },
+};
+
 function render(tab: SessionTab, session: SessionModel = model): string {
 	return renderToStaticMarkup(
-		<TabPanel tab={tab} model={session} now={new Date()} token="tok" projectKey="k" routeSessionId="s1" view="board" onView={() => undefined} statusAt={null} onOpen={() => undefined} />,
+		<TabPanel tab={tab} model={session} now={new Date()} token="tok" projectKey="k" routeSessionId="s1" view="board" onView={() => undefined} statusAt={null} onOpen={() => undefined} views={VIEWS} today="2026-12-01" />,
 	);
 }
 

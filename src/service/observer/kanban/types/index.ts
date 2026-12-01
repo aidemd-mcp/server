@@ -42,17 +42,14 @@ export interface BoardUnavailable {
 	hint: string;
 }
 
-/** The sprint layout's four board columns: every column folder except `backlog`, which sits beside the board. */
+/** The four board columns: every column folder except `backlog`, which sits beside the board. */
 export type SprintColumnId = Exclude<BoardColumnId, "backlog">;
 
 /** Every folder a task note can sit in: the board's column folders plus `archive`. */
 export type TaskFolderId = BoardColumnId | "archive";
 
-/** Which on-disk format a board uses: `sprint` when it has a `sprints/` folder, else `legacy`. */
-export type BoardLayout = "sprint" | "legacy";
-
 /** A flag the reader puts on a task it shows: why the task is out of the ordinary in the view it appears in. */
-export type TaskMark = "out-of-sprint" | "duplicated" | "unknown-sprint" | "unknown-epic" | "unranked" | "above-blocker";
+export type TaskMark = "duplicated" | "unknown-sprint" | "unknown-epic";
 
 /** One task on the board: either parsed from its note, or marked unreadable. */
 export type BoardTask =
@@ -72,6 +69,8 @@ export type BoardTask =
 			tags: string[];
 			/** The frontmatter `updated` as a string, when present. */
 			updated?: string;
+			/** The frontmatter `created` as a string, when present; a YAML date is rendered like `updated`. */
+			created?: string;
 			/** True when the session record's `## Kanban` section names this slug. */
 			inSession: boolean;
 			/** The frontmatter `sprint`: the name of the sprint the task is tagged with, when a non-empty string. */
@@ -101,11 +100,14 @@ export type BoardTask =
 			marks?: TaskMark[];
 	  };
 
+/** A task whose note was parsed: the only kind a board column holds. */
+export type ReadableTask = Extract<BoardTask, { state: "readable" }>;
+
 /** One column of the board with its tasks. */
 export interface BoardColumn {
-	id: BoardColumnId;
-	label: "Backlog" | "Todo" | "In Progress" | "In Review" | "Done";
-	tasks: BoardTask[];
+	id: SprintColumnId;
+	label: "Todo" | "In Progress" | "In Review" | "Done";
+	tasks: ReadableTask[];
 }
 
 /** The lifecycle a sprint note's `status` names. */
@@ -134,6 +136,12 @@ export type SprintNote =
 			reason: string;
 	  };
 
+/** A run of calendar days, `YYYY-MM-DD` on both sides, the end day included. */
+export interface Span {
+	start: string;
+	end: string;
+}
+
 /** A sprint as the board and the backlog show it. */
 export interface SprintSummary {
 	name: string;
@@ -148,33 +156,16 @@ export type BoardSprint =
 	| { state: "none"; next: SprintSummary | null }
 	| { state: "conflict"; active: SprintSummary[] };
 
-/** A located board in the sprint layout: four columns, in `SPRINT_COLUMNS` order, and the sprint they show. */
-export interface SprintBoard {
+/** A located board: four columns, in `SPRINT_COLUMNS` order, and the sprint they show. */
+export interface Board {
 	state: "available";
 	/** The project's kanban tag. */
 	kanbanTag: string;
 	/** Absolute path of the project's board folder. */
 	boardFolder: string;
 	columns: BoardColumn[];
-	layout: "sprint";
 	sprint: BoardSprint;
 }
-
-/** A located board in the old layout: five columns, in `BOARD_COLUMNS` order, and the hint to migrate. */
-export interface LegacyBoard {
-	state: "available";
-	/** The project's kanban tag. */
-	kanbanTag: string;
-	/** Absolute path of the project's board folder. */
-	boardFolder: string;
-	columns: BoardColumn[];
-	layout: "legacy";
-	/** What the user can do about the old layout: the text of `shared/migrateHint`. */
-	hint: string;
-}
-
-/** A located board, by layout. */
-export type Board = SprintBoard | LegacyBoard;
 
 /** Result of reading the board. */
 export type BoardResult = Board | BoardUnavailable;
@@ -188,17 +179,12 @@ export type TaskReadResult =
 			/** The note's full text exactly as stored. */
 			markdown: string;
 			task: BoardTask;
+			/** The `blocked-by` then `related` slugs of the task that have no note in any task folder; `[]` when none. */
+			missingRefs: string[];
 	  }
 	| { state: "not-found"; slug: string }
 	| { state: "refused"; slug: string; detail: string }
 	| BoardUnavailable;
-
-/** Answer of a planning read on a board still in the old layout: not an error, with what to do about it. */
-export interface KanbanNotSetUp {
-	state: "not-set-up";
-	/** What the user can do about it: the text of `shared/migrateHint`. */
-	hint: string;
-}
 
 /** The lifecycle an epic note's `status` names. */
 export type EpicStatus = "open" | "done";
@@ -226,82 +212,114 @@ export type EpicNote =
 			reason: string;
 	  };
 
-/** An epic note with its derived counts: `total` tasks name it, `done` of them sit in `done/` or `archive/`. */
-export type EpicEntry = EpicNote & { done: number; total: number };
+/** The status the tasks give an epic: `done` by its note, `in-progress` once a member is started, else `backlog`. */
+export type DerivedEpicStatus = "backlog" | "in-progress" | "done";
 
-/** The backlog tasks of one planned or active sprint. */
+/**
+ * An epic note with its derived counts and status: `total` tasks name it, `done` of them sit in
+ * `done/` or `archive/`, and `derived` is the status the note and its tasks give together.
+ */
+export type EpicEntry = EpicNote & { done: number; total: number; derived: DerivedEpicStatus };
+
+/** The unarchived tasks of one planned or active sprint, whatever folder each sits in. */
 export interface BacklogGroup {
 	sprint: SprintSummary & { status: "planned" | "active" };
 	tasks: BoardTask[];
 }
 
-/** The backlog, read on request: grouped by the sprint each task is tagged with. */
+/** An epic as the backlog's filter offers it: the slug tasks name and the title to show. */
+export interface EpicOption {
+	slug: string;
+	title: string;
+}
+
+/** The unarchived tasks naming one sprint that is not planned or active, and why it is not listed as a group. */
+export interface BacklogOtherSprint {
+	name: string;
+	/** `closed` and `unknown-status` are readable notes, `unreadable` a note that failed, `missing` a name with no note. */
+	reason: "closed" | "unknown-status" | "unreadable" | "missing";
+	tasks: BoardTask[];
+}
+
+/** The backlog, read on request: every unarchived task, grouped by the sprint it is tagged with. */
 export interface AvailableBacklog {
 	state: "available";
 	kanbanTag: string;
 	groups: BacklogGroup[];
-	/** Tasks tagged with a sprint that has no planned or active note. */
-	unknownSprint: BoardTask[];
-	/** Tasks tagged with no sprint. */
+	/** Tasks tagged with a sprint that is closed, of unknown status, unreadable or has no note, by sprint name. */
+	otherSprints: BacklogOtherSprint[];
+	/** Tasks tagged with no sprint, and notes that could not be parsed. */
 	unassigned: BoardTask[];
 	/** Sprint notes that could not be read, with why. */
 	unreadableSprints: { name: string; reason: string }[];
+	/** Every epic note, for the page's epic filter. */
+	epicOptions: EpicOption[];
 }
 
 /** Result of the backlog read. */
-export type BacklogResult = AvailableBacklog | KanbanNotSetUp | BoardUnavailable;
+export type BacklogResult = AvailableBacklog | BoardUnavailable;
 
-/** The epics, read on request: each with its derived done count. */
+/** An epic with every task that names it, archived ones included: `total` equals `tasks.length`. */
+export type EpicWithTasks = EpicEntry & { tasks: BoardTask[] };
+
+/** The epics, read on request: each with its derived done count and its tasks, in roadmap order. */
 export interface AvailableEpics {
 	state: "available";
 	kanbanTag: string;
-	epics: EpicEntry[];
+	epics: EpicWithTasks[];
 	/** Tasks naming an epic that has no readable note. */
 	unknownEpic: BoardTask[];
 }
 
 /** Result of the epics read. */
-export type EpicsResult = AvailableEpics | KanbanNotSetUp | BoardUnavailable;
+export type EpicsResult = AvailableEpics | BoardUnavailable;
 
-/** One line of a roadmap list: a resolved task with its relations, or a link naming no task. */
-export type RoadmapEntry =
-	| { kind: "task"; rank: number; task: BoardTask; blocks: string[]; aboveBlockers: string[] }
-	| { kind: "missing"; rank: number; slug: string };
-
-/** One epic's section of the roadmap: its ranked entries and the epic's tasks the roadmap does not list. */
-export interface RoadmapSection {
-	epic: EpicEntry | { state: "missing"; slug: string };
-	/** False for an open epic the roadmap has no section for. */
-	ranked: boolean;
-	entries: RoadmapEntry[];
-	unranked: BoardTask[];
+/** One sprint under an epic (or the no-epic group): how many of that group's tasks it holds and how many are done. */
+export interface RoadmapSprint {
+	name: string;
+	status: SprintStatus | "unknown";
+	/** The sprint's span; null when its note is unreadable or undated. */
+	span: Span | null;
+	/** The group's tasks that name this sprint. */
+	total: number;
+	/** Those of them sitting in `done/` or `archive/`. */
+	done: number;
+	/** Why the sprint note could not be read; absent for a readable note. */
+	unreadable?: string;
 }
 
-/** The ranked roadmap, read on request. */
+/** One epic's row of the roadmap: its span and the sprints its tasks name. */
+export interface RoadmapRow {
+	epic: EpicEntry;
+	/** The earliest start and latest end over the epic's dated sprints; null when none is dated. */
+	span: Span | null;
+	sprints: RoadmapSprint[];
+}
+
+/** One dated sprint on the roadmap's time axis. */
+export interface RoadmapAxisSprint {
+	name: string;
+	status: SprintStatus | "unknown";
+	start: string;
+	end: string;
+}
+
+/** The roadmap, derived on request from the tasks' fields and the sprint and epic notes: no task, slug or blocker in it. */
 export interface AvailableRoadmap {
 	state: "available";
 	kanbanTag: string;
-	sections: RoadmapSection[];
-	/** The roadmap's Unplanned list. */
-	unplanned: RoadmapEntry[];
-	/** Tasks with no epic that the Unplanned list does not name. */
-	unrankedUnplanned: BoardTask[];
+	/** Every epic note, in roadmap order. */
+	rows: RoadmapRow[];
+	/** The sprints of tasks that name no epic, or one no note describes. */
+	noEpic: RoadmapSprint[];
+	/** Every dated sprint note, tasks or none, in sprint order. */
+	sprints: RoadmapAxisSprint[];
 }
 
 /** Result of the roadmap read. */
-export type RoadmapResult =
-	| AvailableRoadmap
-	| { state: "no-roadmap"; kanbanTag: string; detail: string }
-	| KanbanNotSetUp
-	| BoardUnavailable;
+export type RoadmapResult = AvailableRoadmap | BoardUnavailable;
 
-/** What `parseRoadmap` reads out of `roadmap.md`: epic sections and the Unplanned list, each a list of task slugs in order. Internal. */
-export interface ParsedRoadmap {
-	sections: { epicSlug: string; entries: string[] }[];
-	unplanned: string[];
-}
-
-/** A sprint-layout board located and ready to read: what every planning read starts from. Internal. */
+/** A board located and ready to read: what every planning read starts from. Internal. */
 export interface OpenedSprintBoard {
 	state: "sprint";
 	boardFolder: string;
@@ -309,3 +327,44 @@ export interface OpenedSprintBoard {
 	/** The session record's `## Kanban` section text. */
 	sessionKanban: string;
 }
+
+/** A task a sprint's task names in `blocked-by`, with whether it is finished: `missing` when no note has that slug. */
+export interface SprintBlocker {
+	slug: string;
+	/** `done` in `done/` or `archive/`, `open` in any other folder (unreadable notes included), `missing` when no task has the slug. */
+	state: "done" | "open" | "missing";
+}
+
+/** One task of an opened sprint with the blockers it names. */
+export interface SprintTask {
+	task: BoardTask;
+	blockers: SprintBlocker[];
+}
+
+/** The tasks of one epic inside an opened sprint; `epic` is null for tasks with no epic or one no note describes. */
+export interface SprintGroup {
+	epic: EpicEntry | null;
+	tasks: SprintTask[];
+}
+
+/** The sprint an opened sprint read describes: its summary, its status and, for an unreadable note, why. */
+export type SprintDetail = SprintSummary & {
+	status: SprintStatus | "unknown";
+	/** Why the sprint note could not be read; absent for a readable note. */
+	unreadable?: string;
+};
+
+/** One sprint, opened on request: every task naming it, grouped by epic in roadmap order, each with its blockers. */
+export interface AvailableSprint {
+	state: "available";
+	kanbanTag: string;
+	sprint: SprintDetail;
+	groups: SprintGroup[];
+}
+
+/** Result of reading one sprint. */
+export type SprintResult =
+	| AvailableSprint
+	| { state: "not-found"; name: string }
+	| { state: "refused"; name: string; detail: string }
+	| BoardUnavailable;

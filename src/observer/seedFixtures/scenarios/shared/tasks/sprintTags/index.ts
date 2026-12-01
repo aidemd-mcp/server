@@ -30,7 +30,7 @@ const EPIC_OF: Record<string, string> = {
 const DONE_CYCLE = ["observer", "scoring", "cli"];
 const OPEN_CYCLE = ["observer", "scoring"];
 
-/** The one task with a blocker: it is ranked above that blocker in the shared roadmap. */
+/** The one task with a blocker. */
 const BLOCKED_BY: Record<string, string[]> = { "aide-validate-path-scope": ["aide-score-misaligned-rank"] };
 
 /**

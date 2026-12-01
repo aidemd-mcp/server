@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { BoardColumn, BoardTask } from "@/types/index.js";
+import type { BoardColumn, ReadableTask } from "@/types/index.js";
 import buildColumn from "./index.js";
 
-function task(slug: string, overrides: Partial<Extract<BoardTask, { state: "readable" }>> = {}): BoardTask {
+function task(slug: string, overrides: Partial<ReadableTask> = {}): ReadableTask {
 	return { state: "readable", slug, column: "todo", title: slug, priority: "p2", tags: [], inSession: false, ...overrides };
 }
 
-function column(id: BoardColumn["id"], label: BoardColumn["label"], tasks: BoardTask[]): BoardColumn {
+function column(id: BoardColumn["id"], label: BoardColumn["label"], tasks: ReadableTask[]): BoardColumn {
 	return { id, label, tasks };
 }
 
@@ -22,7 +22,7 @@ describe("buildColumn", () => {
 	});
 
 	it("keeps the observer's order outside Done", () => {
-		const model = buildColumn({ column: column("backlog", "Backlog", [task("z"), task("a")]), linkedSlugs: NO_LINKS });
+		const model = buildColumn({ column: column("todo", "Todo", [task("z"), task("a")]), linkedSlugs: NO_LINKS });
 		expect(model.tasks.map((card) => card.slug)).toEqual(["z", "a"]);
 	});
 
@@ -40,7 +40,6 @@ describe("buildColumn", () => {
 	it("caps Done at 5 and every other column at 8", () => {
 		expect(buildColumn({ column: column("done", "Done", []), linkedSlugs: NO_LINKS }).cap).toBe(5);
 		for (const [id, label] of [
-			["backlog", "Backlog"],
 			["todo", "Todo"],
 			["in-progress", "In Progress"],
 			["in-review", "In Review"],

@@ -39,26 +39,34 @@ export type FixtureTask = {
 	related?: string[];
 	/** The frontmatter `target`: the date or text the task aims at. */
 	target?: string;
+	/** The frontmatter `created` stamp (an ISO time); left out when the note carries none. */
+	created?: string;
 	/** The frontmatter `updated` stamp (an ISO time); left out when the note carries none. */
 	updated?: string;
 	/** The note body; defaults to `# <title>`. */
 	markdown?: string;
+	/** A whole note text written as it is, frontmatter included, for a note the board cannot parse; every other field is ignored. */
+	raw?: string;
 };
 
-/** One sprint note of a sprint-layout board: `sprints/<name>.md`. */
-export type FixtureSprint = {
-	name: string;
-	goal: string;
-	start: string;
-	end: string;
-	status: "planned" | "active" | "closed";
-};
+/** One sprint note of a board with a plan: `sprints/<name>.md`; a `raw` one is written as given, for a note the board cannot parse. A date left out is left out of the note. */
+export type FixtureSprint =
+	| {
+			name: string;
+			goal: string;
+			start?: string;
+			end?: string;
+			status: "planned" | "active" | "closed";
+	  }
+	| { name: string; raw: string };
 
-/** One epic note of a sprint-layout board: `epics/<slug>.md`. */
-export type FixtureEpic = { slug: string; title: string; goal: string; target?: string; status: "open" | "done" };
+/** One epic note of a board with a plan: `epics/<slug>.md`; a `raw` one is written as given, for a note the board cannot parse. */
+export type FixtureEpic =
+	| { slug: string; title: string; goal: string; target?: string; status: "open" | "done" }
+	| { slug: string; raw: string };
 
-/** The sprint layout's records beside the tasks: its sprints, its epics and the text of `roadmap.md`. */
-export type FixtureBoardPlan = { sprints: FixtureSprint[]; epics: FixtureEpic[]; roadmap: string };
+/** The records beside the tasks of a board with a plan: its sprints and its epics. */
+export type FixtureBoardPlan = { sprints: FixtureSprint[]; epics: FixtureEpic[] };
 
 /** One fixture project: its files, its board, and the sessions recorded for it. */
 export type FixtureProject = {
@@ -68,7 +76,7 @@ export type FixtureProject = {
 	installed: boolean;
 	/** Project files by root-relative path. */
 	files: Record<string, string>;
-	/** The board to write (with a `plan` the sprint layout, without one the old five-column layout), a board whose brain folder is never created, or no board at all. */
+	/** The board to write (with a `plan` the sprint and epic folders are written too, without one neither exists), a board whose brain folder is never created, or no board at all. */
 	board:
 		| { kanbanTag: string; tasks: FixtureTask[]; plan?: FixtureBoardPlan }
 		| { kanbanTag: string; missingBrain: true }

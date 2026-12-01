@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import buildEpicEntries from "@/service/observer/kanban/shared/buildEpicEntries/index.js";
-import type { BoardTask, EpicNote, TaskFolderId } from "@/service/observer/kanban/types/index.js";
+import type { BoardTask, DerivedEpicStatus, EpicNote, TaskFolderId } from "@/service/observer/kanban/types/index.js";
 
 /** A readable epic note. */
 function makeEpic(slug: string, overrides: Partial<Extract<EpicNote, { state: "readable" }>> = {}): EpicNote {
@@ -24,7 +24,7 @@ describe("buildEpicEntries", () => {
 			makeTask("other", "archive", "billing"),
 		];
 
-		const { epics, unknownEpic } = buildEpicEntries({ notes: [makeEpic("auth"), makeEpic("billing")], tasks, order: [] });
+		const { epics, unknownEpic } = buildEpicEntries({ notes: [makeEpic("auth"), makeEpic("billing")], tasks });
 
 		expect(epics.map((epic) => [epic.slug, epic.done, epic.total])).toEqual([
 			["auth", 4, 8],
@@ -33,21 +33,16 @@ describe("buildEpicEntries", () => {
 		expect(unknownEpic).toEqual([]);
 	});
 
-	it("orders by the given order first, then the rest by slug, skipping order slugs without a note", () => {
-		const { epics } = buildEpicEntries({
-			notes: [makeEpic("a"), makeEpic("b"), makeEpic("c"), makeEpic("d")],
-			tasks: [],
-			order: ["ghost", "c", "a"],
-		});
+	it("keeps the notes' order", () => {
+		const { epics } = buildEpicEntries({ notes: [makeEpic("c"), makeEpic("a"), makeEpic("b")], tasks: [] });
 
-		expect(epics.map((epic) => epic.slug)).toEqual(["c", "a", "b", "d"]);
+		expect(epics.map((epic) => epic.slug)).toEqual(["c", "a", "b"]);
 	});
 
 	it("sends tasks naming an epic without a note to unknownEpic, marked, and ignores tasks with no epic", () => {
 		const { epics, unknownEpic } = buildEpicEntries({
 			notes: [makeEpic("auth")],
 			tasks: [makeTask("lost", "todo", "gone"), makeTask("free", "todo"), makeTask("in", "todo", "auth")],
-			order: [],
 		});
 
 		expect(unknownEpic).toEqual([{ ...makeTask("lost", "todo", "gone"), marks: ["unknown-epic"] }]);
@@ -59,9 +54,58 @@ describe("buildEpicEntries", () => {
 		const { epics } = buildEpicEntries({
 			notes: [{ state: "unreadable", slug: "auth", reason: "no frontmatter" }],
 			tasks: [makeTask("t", "done", "auth"), unreadable],
-			order: [],
 		});
 
-		expect(epics).toEqual([{ state: "unreadable", slug: "auth", reason: "no frontmatter", done: 1, total: 1 }]);
+		expect(epics).toEqual([{ state: "unreadable", slug: "auth", reason: "no frontmatter", done: 1, total: 1, derived: "in-progress" }]);
+	});
+
+	describe("derived status", () => {
+		it.each<[string, TaskFolderId[], DerivedEpicStatus]>([
+			["no tasks", [], "backlog"],
+			["only todo and backlog tasks", ["todo", "backlog"], "backlog"],
+			["a task in in-progress", ["todo", "in-progress"], "in-progress"],
+			["a task in in-review", ["in-review"], "in-progress"],
+			["a task in done", ["done"], "in-progress"],
+			["a task in archive", ["archive"], "in-progress"],
+		])("of an open epic with %s", (_label, columns, expected) => {
+			const tasks = columns.map((column, index) => makeTask(`t${index}`, column, "auth"));
+
+			const { epics } = buildEpicEntries({ notes: [makeEpic("auth")], tasks });
+
+			expect(epics[0]?.derived).toBe(expected);
+		});
+
+		it("is done when the note says done, even with unstarted tasks", () => {
+			const { epics } = buildEpicEntries({
+				notes: [makeEpic("auth", { status: "done" })],
+				tasks: [makeTask("t", "todo", "auth"), makeTask("b", "backlog", "auth")],
+			});
+
+			expect(epics[0]?.derived).toBe("done");
+		});
+
+		it("treats an unknown note status by its tasks", () => {
+			const { epics } = buildEpicEntries({
+				notes: [makeEpic("idle", { status: "unknown" }), makeEpic("busy", { status: "unknown" })],
+				tasks: [makeTask("a", "todo", "idle"), makeTask("b", "in-review", "busy")],
+			});
+
+			expect(epics.map((epic) => [epic.slug, epic.derived])).toEqual([
+				["idle", "backlog"],
+				["busy", "in-progress"],
+			]);
+		});
+
+		it("derives an unreadable note by its tasks alone", () => {
+			const { epics } = buildEpicEntries({
+				notes: [
+					{ state: "unreadable", slug: "idle", reason: "x" },
+					{ state: "unreadable", slug: "busy", reason: "x" },
+				],
+				tasks: [makeTask("a", "backlog", "idle"), makeTask("b", "in-progress", "busy")],
+			});
+
+			expect(epics.map((epic) => epic.derived)).toEqual(["backlog", "in-progress"]);
+		});
 	});
 });

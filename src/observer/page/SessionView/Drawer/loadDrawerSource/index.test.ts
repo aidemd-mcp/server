@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/observer/page/api/fetchFile/index.js", () => ({ default: vi.fn() }));
 vi.mock("@/observer/page/api/fetchTask/index.js", () => ({ default: vi.fn() }));
+vi.mock("@/observer/page/api/fetchSprint/index.js", () => ({ default: vi.fn() }));
 
 import fetchFile from "@/observer/page/api/fetchFile/index.js";
+import fetchSprint from "@/observer/page/api/fetchSprint/index.js";
 import fetchTask from "@/observer/page/api/fetchTask/index.js";
 import loadDrawerSource from "./index.js";
 
 const file = fetchFile as ReturnType<typeof vi.fn>;
 const task = fetchTask as ReturnType<typeof vi.fn>;
+const sprint = fetchSprint as ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -68,5 +71,24 @@ describe("loadDrawerSource", () => {
 		task.mockResolvedValue(failure);
 
 		expect(await loadDrawerSource({ plan: { type: "task", slug: "s" }, token: "t", projectKey: "k" })).toBe(failure);
+	});
+
+	it("reads a sprint with the link's token and wraps the answer as a sprint source", async () => {
+		const answer = { state: "not-found", name: "s4" };
+		sprint.mockResolvedValue({ ok: true, data: answer });
+
+		const result = await loadDrawerSource({ plan: { type: "sprint", name: "s4" }, token: "tok", projectKey: "proj" });
+
+		expect(sprint).toHaveBeenCalledWith({ token: "tok", projectKey: "proj", name: "s4" });
+		expect(result).toEqual({ ok: true, data: { type: "sprint", result: answer } });
+		expect(file).not.toHaveBeenCalled();
+		expect(task).not.toHaveBeenCalled();
+	});
+
+	it("returns the observer's failure when a sprint cannot be read", async () => {
+		const failure = { ok: false, status: 500, message: "Boom" };
+		sprint.mockResolvedValue(failure);
+
+		expect(await loadDrawerSource({ plan: { type: "sprint", name: "s4" }, token: "t", projectKey: "k" })).toBe(failure);
 	});
 });

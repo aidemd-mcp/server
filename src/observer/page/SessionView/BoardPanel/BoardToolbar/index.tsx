@@ -4,8 +4,7 @@ import type { BoardToolbarModel } from "@/observer/page/types/index.js";
  * The board's toolbar: the line that names the sprint, then the outline note and the count line.
  * An active sprint reads name (strong), dates and goal (`t2`). With no active sprint it says so and
  * offers the next planned sprint as a button that calls `onNext(name)`, or says none is planned.
- * Several sprints marked active read as a `role="status"` line. An old-layout board shows the
- * migrate hint as quiet text. When the caller gives no `onNext`, the next sprint is text only.
+ * Several sprints marked active read as a `role="status"` line. When the caller gives no `onNext`, the next sprint is text only.
  */
 export default function BoardToolbar({
 	toolbar,
@@ -43,11 +42,6 @@ export default function BoardToolbar({
 			{toolbar.kind === "conflict" && (
 				<div className="av-sprint conflict" role="status">
 					<span>{toolbar.text}</span>
-				</div>
-			)}
-			{toolbar.kind === "legacy" && (
-				<div className="av-sprint">
-					<span className="t2">{toolbar.hint}</span>
 				</div>
 			)}
 			<div className="av-toolbar">

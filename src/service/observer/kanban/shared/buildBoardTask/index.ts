@@ -13,8 +13,8 @@ function toTags(value: unknown): string[] {
 	return [];
 }
 
-/** Renders the frontmatter `updated` value as a string; YAML may have parsed it into a Date. */
-function toUpdated(value: unknown): string | undefined {
+/** Renders a frontmatter timestamp (`updated`, `created`) as a string; YAML may have parsed it into a Date. */
+function toTimestamp(value: unknown): string | undefined {
 	if (value instanceof Date) return value.toISOString().slice(0, 19);
 	if (typeof value === "string") return value;
 	return undefined;
@@ -58,7 +58,8 @@ export default function buildBoardTask({
 }): BoardTask {
 	const heading = body.split(/\r?\n/).find((line) => line.startsWith("# "));
 	const priority = PRIORITIES.find((candidate) => candidate === data.priority) ?? DEFAULT_PRIORITY;
-	const updated = toUpdated(data.updated);
+	const updated = toTimestamp(data.updated);
+	const created = toTimestamp(data.created);
 	const sprint = toNonEmptyString(data.sprint);
 	const epic = toNonEmptyString(data.epic);
 	const blockedBy = toSlugList(data["blocked-by"]);
@@ -74,6 +75,7 @@ export default function buildBoardTask({
 		...(typeof data.type === "string" && data.type !== "" ? { type: data.type } : {}),
 		tags: toTags(data.tags),
 		...(updated !== undefined ? { updated } : {}),
+		...(created !== undefined ? { created } : {}),
 		inSession,
 		...(sprint !== undefined ? { sprint } : {}),
 		...(epic !== undefined ? { epic } : {}),

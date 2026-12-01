@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BacklogResult, RoadmapResult } from "@/types/index.js";
-import type { BoardModel, BoardView, PlanningState } from "@/observer/page/types/index.js";
+import type { BacklogResult } from "@/types/index.js";
+import makeRoadmap from "@/observer/page/__fixtures__/makeRoadmap/index.js";
+import type { BoardModel, BoardView, PlanningState, PlanningViews } from "@/observer/page/types/index.js";
 import usePlanningRead from "./usePlanningRead/index.js";
 import BoardArea from "./index.js";
 
@@ -21,17 +22,24 @@ const BACKLOG: BacklogResult = {
 	state: "available",
 	kanbanTag: "app",
 	groups: [],
-	unknownSprint: [],
-	unassigned: [{ slug: "fix-it", title: "Fix it", priority: "p1", type: "bug", marks: [] }] as never,
+	otherSprints: [],
+	unassigned: [{ state: "readable", slug: "fix-it", column: "todo", title: "Fix it", priority: "p1", tags: [], inSession: false }],
 	unreadableSprints: [],
-} as never;
+	epicOptions: [],
+};
 
-const ROADMAP: RoadmapResult = { state: "available", kanbanTag: "app", sections: [], unplanned: [], unrankedUnplanned: [{ slug: "lone", title: "Lone task", priority: "p2", type: "bug", marks: [] }] as never };
+const VIEWS: PlanningViews = {
+	roadmap: { hierarchy: "epics", toggled: {}, epicStatuses: ["backlog", "in-progress"], sprintStatuses: ["planned", "active", "closed", "unknown"], epics: [], sprints: [], scale: "months" },
+	backlog: { epics: [], sort: "created" },
+	setRoadmap: () => undefined,
+	setBacklog: () => undefined,
+	scroll: { current: { centre: null, top: 0 } },
+};
 
 function draw({ board = BOARD, view = "board" as BoardView, planning = { state: "idle" } as PlanningState } = {}): string {
 	vi.mocked(usePlanningRead).mockReturnValue(planning);
 	return renderToStaticMarkup(
-		<BoardArea board={board} view={view} onView={() => undefined} expanded={new Set()} onToggle={() => undefined} onOpen={() => undefined} token="tok" projectKey="k" statusAt={null} />,
+		<BoardArea board={board} view={view} onView={() => undefined} expanded={new Set()} onToggle={() => undefined} onOpen={() => undefined} token="tok" projectKey="k" statusAt={null} views={VIEWS} today="2026-12-01" narrow={false} />,
 	);
 }
 
@@ -78,22 +86,27 @@ describe("BoardArea", () => {
 		expect(html).toContain("Unassigned");
 	});
 
-	it("builds the Roadmap from a ready read", () => {
-		const html = draw({ view: "roadmap", planning: { state: "ready", data: ROADMAP, refreshing: true } });
-		expect(html).toContain("Lone task");
+	it("draws the Roadmap from a ready read: controls, then the timeline over the read's rows", () => {
+		const html = draw({ view: "roadmap", planning: { state: "ready", data: makeRoadmap(), refreshing: false } });
+		expect(html).toMatch(/aria-pressed="true">Roadmap</);
+		expect(html).toContain('aria-label="Roadmap timeline"');
+		expect(html).toContain("Auth");
+		expect(html).toContain("Scoring");
+		expect(html).not.toContain("av-board");
 	});
 
-	it("draws the not-set-up notice with the reader's hint in the view only", () => {
-		const html = draw({ view: "epics", planning: { state: "ready", data: { state: "not-set-up", hint: "Run /aide:upgrade." }, refreshing: false } });
-		expect(html).toContain("Sprints not set up");
-		expect(html).toContain("Run /aide:upgrade.");
+	it("says Nothing planned yet in the Roadmap when the read holds nothing", () => {
+		const html = draw({ view: "roadmap", planning: { state: "ready", data: makeRoadmap({ rows: [], noEpic: [], sprints: [] }), refreshing: false } });
+		expect(html).toContain("Nothing planned yet");
 		expect(html).toContain("Board view");
 	});
 
-	it("draws the no-roadmap notice", () => {
-		const html = draw({ view: "roadmap", planning: { state: "ready", data: { state: "no-roadmap", kanbanTag: "app", detail: "roadmap.md is missing" }, refreshing: false } });
-		expect(html).toContain("No roadmap yet");
-		expect(html).toContain("roadmap.md is missing");
+	it("draws an unavailable board's notice in the view only", () => {
+		const unavailable = { state: "unavailable", reason: "no-kanban-tag", detail: "no session reported a kanban tag", hint: "Report the folder." } as const;
+		const html = draw({ view: "epics", planning: { state: "ready", data: unavailable, refreshing: false } });
+		expect(html).toContain("Board unavailable");
+		expect(html).toContain("Report the folder.");
+		expect(html).toContain("Board view");
 	});
 
 	it("draws a failed read with no data as an error notice inside the view", () => {

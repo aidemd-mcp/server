@@ -51,18 +51,16 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 Look for \`<slug>.md\` in the project's board columns and \`backlog/\` under \`kanban/<project>/\`. If it is not found, tell the user and stop. If it is already in the target, tell the user and stop.
 
-## Step 5 — Propose a move that changes the sprint
+## Step 5 — Propose the move
 
-A move within the board needs no extra yes: skip to Step 6.
-
-A move that crosses between the backlog and the board changes the task's sprint. Propose it first and get a clear yes:
+Propose every move first. The approval names the task, where it is and its target, its sprint (the one it joins or leaves, when the move crosses between the backlog and the board) and its epic. Get a clear yes.
 
 - From the backlog onto the board: the task joins the active sprint, named. With no active sprint, tell the user and stop.
 - From the board to the backlog: the task leaves the active sprint, named, and goes back unassigned, or into the planned sprint the user names.
 
 ## Step 6 — Move the task
 
-Move the file to \`kanban/<project>/<target folder>/<slug>.md\` and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). For a move that changed the sprint, in the same change set or remove its \`sprint\` field and move its \`[[<slug>]]\` link between the sprint notes as approved.
+Move the file to \`kanban/<project>/<target folder>/<slug>.md\` and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). For a move that changed the sprint, in the same change set or remove its \`sprint\` field as approved.
 
 ## Step 7 — Confirm
 

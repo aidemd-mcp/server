@@ -77,7 +77,7 @@ const brainContract = [
 		marker: "kanban-index",
 		field: "kanbanIndex",
 		purpose:
-			"Kanban index the kanban skill sends agents to first: the per-project folders (the active sprint's board columns, backlog, archive, sprints, epics and roadmap), the task format, priorities, project linking, the cleanup rules, how to reach the tasks, and a link to each operation's guide.",
+			"Kanban index the kanban skill sends agents to first: the per-project folders (the active sprint's board columns, backlog, archive, sprints and epics), the task format, priorities, project linking, the cleanup rules, how to reach the tasks, and a link to each operation's guide.",
 		role: "seed",
 		seedPath: "kanban/kanban.md",
 	},
@@ -85,7 +85,7 @@ const brainContract = [
 		marker: "kanban-create",
 		field: "kanbanCreate",
 		purpose:
-			"Kanban guide for creating a task: gather its details, propose where it lands, then write it with its sprint, epic and roadmap links.",
+			"Kanban guide for creating a task: gather its details, propose where it lands, then write it with its sprint and epic.",
 		role: "seed",
 		seedPath: "kanban/guide/create.md",
 	},
@@ -160,14 +160,6 @@ const brainContract = [
 			"Kanban guide for closing the active sprint: unfinished tasks return to the backlog for the sprint the user names, done tasks are archived, and the sprint is marked closed last.",
 		role: "seed",
 		seedPath: "kanban/guide/close-sprint.md",
-	},
-	{
-		marker: "kanban-rank",
-		field: "kanbanRank",
-		purpose:
-			"Kanban guide for ranking the roadmap one level at a time, with a blocked task kept after its blockers unless the user confirms the named exception.",
-		role: "seed",
-		seedPath: "kanban/guide/rank.md",
 	},
 	{
 		marker: "kanban-epic",

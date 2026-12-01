@@ -26,9 +26,9 @@ describe("dedupeTasks", () => {
 	});
 
 	it("keeps marks the task already had and appends duplicated", () => {
-		const [kept] = dedupeTasks([makeTask("a", "todo", { marks: ["unranked"] }), makeTask("a", "done")]);
+		const [kept] = dedupeTasks([makeTask("a", "todo", { marks: ["unknown-epic"] }), makeTask("a", "done")]);
 
-		expect(kept.marks).toEqual(["unranked", "duplicated"]);
+		expect(kept.marks).toEqual(["unknown-epic", "duplicated"]);
 	});
 
 	it("dedupes unreadable notes by slug as well", () => {
@@ -38,6 +38,44 @@ describe("dedupeTasks", () => {
 
 		expect(result).toHaveLength(1);
 		expect(result[0]).toMatchObject({ state: "readable", marks: ["duplicated"] });
+	});
+
+	it("keeps the readable copy over an unreadable one that comes first, marked duplicated", () => {
+		const unreadable: BoardTask = { state: "unreadable", slug: "a", column: "todo", reason: "bad", inSession: false };
+
+		const result = dedupeTasks([unreadable, makeTask("a", "backlog")]);
+
+		expect(result).toHaveLength(1);
+		expect(result[0]).toMatchObject({ state: "readable", column: "backlog", marks: ["duplicated"] });
+	});
+
+	it("places the kept readable copy at its own position", () => {
+		const unreadable: BoardTask = { state: "unreadable", slug: "a", column: "todo", reason: "bad", inSession: false };
+
+		const result = dedupeTasks([unreadable, makeTask("b", "todo"), makeTask("a", "done")]);
+
+		expect(result.map((task) => [task.slug, task.column])).toEqual([
+			["b", "todo"],
+			["a", "done"],
+		]);
+	});
+
+	it("keeps the first of two unreadable copies, marked duplicated", () => {
+		const first: BoardTask = { state: "unreadable", slug: "a", column: "todo", reason: "first", inSession: false };
+		const second: BoardTask = { state: "unreadable", slug: "a", column: "done", reason: "second", inSession: false };
+
+		const result = dedupeTasks([first, second]);
+
+		expect(result).toHaveLength(1);
+		expect(result[0]).toMatchObject({ state: "unreadable", column: "todo", reason: "first", marks: ["duplicated"] });
+	});
+
+	it("keeps the first of two readable copies even when an unreadable one lies between", () => {
+		const unreadable: BoardTask = { state: "unreadable", slug: "a", column: "in-progress", reason: "bad", inSession: false };
+
+		const [kept] = dedupeTasks([makeTask("a", "todo"), unreadable, makeTask("a", "done")]);
+
+		expect(kept).toMatchObject({ state: "readable", column: "todo", marks: ["duplicated"] });
 	});
 
 	it("does not change the input tasks", () => {

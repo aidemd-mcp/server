@@ -979,7 +979,7 @@ describe("schema does not include intent-spec or deprecated fields", () => {
 
 
 // ---------------------------------------------------------------------------
-// Kanban seed sections: index and the twelve operation guides
+// Kanban seed sections: index and the eleven operation guides
 // ---------------------------------------------------------------------------
 
 type KanbanField = Extract<(typeof brainContract)[number]["field"], `kanban${string}`>;
@@ -987,7 +987,7 @@ type KanbanField = Extract<(typeof brainContract)[number]["field"], `kanban${str
 /** The eight kanban contract fields, index first. */
 const KANBAN_FIELDS = brainContract.map(({ field }) => field).filter((field): field is KanbanField => field.startsWith("kanban"));
 
-/** The twelve operation guides: contract field, `# ` title, and the outline brief commitment #5 fixes. */
+/** The eleven operation guides: contract field, `# ` title, and the outline brief commitment #5 fixes. */
 const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string[] }> = [
 	{
 		field: "kanbanCreate",
@@ -997,7 +997,7 @@ const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string
 			"## Who does what",
 			"## Step 1 — Gather task details",
 			"## Step 2 — Propose where it lands",
-			"## Step 3 — Write the task and its links",
+			"## Step 3 — Write the task",
 			"## Step 4 — Confirm",
 		],
 	},
@@ -1060,7 +1060,7 @@ const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string
 			"## Step 2 — Identify the task from session context",
 			"## Step 3 — Determine the project",
 			"## Step 4 — Find the task",
-			"## Step 5 — Propose a move that changes the sprint",
+			"## Step 5 — Propose the move",
 			"## Step 6 — Move the task",
 			"## Step 7 — Confirm",
 		],
@@ -1151,18 +1151,6 @@ const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string
 		],
 	},
 	{
-		field: "kanbanRank",
-		title: "Rank",
-		outline: [
-			"# Rank",
-			"## Step 1 — Determine the project",
-			"## Step 2 — Read the roadmap and the blockers",
-			"## Step 3 — Propose the new order",
-			"## Step 4 — Rewrite the roadmap",
-			"## Step 5 — Confirm",
-		],
-	},
-	{
 		field: "kanbanEpic",
 		title: "Epic",
 		outline: [
@@ -1170,7 +1158,7 @@ const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string
 			"## Step 1 — Determine the project",
 			"## Step 2 — Gather the epic's details",
 			"## Step 3 — Propose the change",
-			"## Step 4 — Write the epic and its links",
+			"## Step 4 — Write the epic",
 			"## Step 5 — Mark an epic done",
 			"## Step 6 — Confirm",
 		],
@@ -1189,7 +1177,6 @@ const OPERATIONS = [
 	"plan-sprint",
 	"start-sprint",
 	"close-sprint",
-	"rank",
 	"epic",
 ];
 
@@ -1201,6 +1188,7 @@ const SHARED_HEADINGS = [
 	"## Epics",
 	"## Roadmap",
 	"## Project",
+	"## Listing Tasks",
 	"## Cleanup Rules",
 	"## Reaching the Tasks",
 ];
@@ -1217,7 +1205,7 @@ const PROJECT_SPECIFIC_TOKENS = [
 
 /** The orientation's final paragraph (brief commitment #8), spelled out independently of the template. */
 const ORIENTATION_POINTER =
-	"Project work is tracked as kanban tasks in per-project folders under `kanban/<project>/`: the active sprint's board columns, the backlog, the archive, and the project's sprint, epic and roadmap notes. Before any task operation, read the kanban index at `kanban/kanban.md`, then read only the guide it links for the operation you are performing.";
+	"Project work is tracked as kanban tasks in per-project folders under `kanban/<project>/`: the active sprint's board columns, the backlog, the archive, and the project's sprint and epic notes. Before any task operation, read the kanban index at `kanban/kanban.md`, then read only the guide it links for the operation you are performing.";
 
 /** Parses the template and returns the ok result, failing the test if the template does not parse. */
 async function parseTemplate() {
@@ -1279,6 +1267,7 @@ describe("kanbanIndex section ships the shared rules and the operations list", (
 			"## Epics",
 			"## Roadmap",
 			"## Project",
+			"## Listing Tasks",
 			"## Cleanup Rules",
 			"## Reaching the Tasks",
 		];
@@ -1309,8 +1298,6 @@ describe("kanbanIndex section ships the shared rules and the operations list", (
 		"**Wrong or missing project.**",
 		"**Two active sprints.**",
 		"**Task outside the active sprint.**",
-		"**Link to a missing task.**",
-		"**Unranked task.**",
 	])("keeps the folder-board anchor %s", async (anchor) => {
 		const result = await parseTemplate();
 
@@ -1326,6 +1313,12 @@ describe("kanbanIndex section ships the shared rules and the operations list", (
 		"kanban/board.md",
 		"**Done overflow.**",
 		"Archive action",
+		"roadmap.md",
+		"kanban/guide/rank",
+		"**Old layout.**",
+		"**Link to a missing task.**",
+		"**Unranked task.**",
+		"for navigation only",
 	])("drops the retired anchor %s", async (anchor) => {
 		const result = await parseTemplate();
 
@@ -1375,7 +1368,7 @@ describe("kanbanIndex section teaches the sprint layout", () => {
 		},
 	);
 
-	it.each(["sprints/<name>.md", "epics/<slug>.md", "roadmap.md"])("names the note kind %s", async (note) => {
+	it.each(["sprints/<name>.md", "epics/<slug>.md"])("names the note kind %s", async (note) => {
 		const result = await parseTemplate();
 
 		expect(result.kanbanIndex).toContain(note);
@@ -1388,13 +1381,49 @@ describe("kanbanIndex section teaches the sprint layout", () => {
 		expect(result.kanbanIndex).toContain("`status`: `open` or `done`");
 	});
 
-	it("stops every operation on an old-layout board and names /aide:upgrade", async () => {
+});
+
+describe("kanbanIndex section carries every board rule", () => {
+	it.each([
+		["open tasks", "Open tasks are those in the column folders other than `done/` and those in `backlog/`."],
+		["the three places a task can be", "A project's tasks can be anywhere in the four columns, `backlog/` and `archive/`, and nowhere else."],
+		["the group order", "then the backlog groups: the active sprint's tasks still in `backlog/`, each planned sprint by `start` then name, any other sprint's tasks by name, and the unassigned rest."],
+		["a column task outside the active sprint", "A task in a column folder that is not the active sprint's is listed in its backlog group with its folder named, and is still an `outside-sprint` finding."],
+		["empty columns with no active sprint", "holding only the active sprint's tasks and nothing when no sprint is active"],
+		["the finished-task count", "Finished tasks (Done and `archive/`) are given as a count unless the user asks for them."],
+		["the observer Backlog as a different view", "The observer's Backlog is a different view and shows every task of the project, the active sprint's board tasks included."],
+		["a missing sprints, epics or archive folder", "a missing one means none yet."],
+		["both sort rules", "Sort the columns by priority, then newest `updated`; sort each backlog group by newest `created`."],
+		["the title rule", "A task's title is its `# ` heading."],
+		["the long-title fix", "The fix rewrites the `# ` heading and puts the removed detail at the top of the description."],
+		["the project-field fix", "The fix sets the field to the folder's project or moves the task to the project folder its field names, as the user chose."],
+		["the updated rule for fixes", "Every fix updates the task's `updated` field."],
+		["the confirm rule", "confirm it landed: list every folder it touched and read again every note it changed."],
+		["the no-order-field rule", "A task has no field for its order."],
+		["the derived roadmap", "The roadmap is not a note and nothing writes it."],
+		["the one-home rule", "No note lists tasks."],
+		["the sprint note body", "Body: `# <name>` and nothing else."],
+		["the epic note body", "Body: `# <title>` and nothing else."],
+		["the approvals rule", "its folder or column, its sprint and its epic; a close that creates a sprint also names that sprint's name, goal and dates."],
+		["the Close Sprint line", "unfinished tasks go back to the backlog, for a sprint you name or unassigned, and Done tasks to the archive."],
+	])("states %s", async (_rule, anchor) => {
 		const result = await parseTemplate();
 
-		expect(result.kanbanIndex).toContain("**Old layout.**");
-		expect(result.kanbanIndex).toContain("no `sprints/` folder");
-		expect(result.kanbanIndex).toContain("stop");
-		expect(result.kanbanIndex).toContain("`/aide:upgrade`");
+		expect(result.kanbanIndex).toContain(anchor);
+	});
+
+	it.each(["long-title", "stale-review", "project-field", "two-active-sprints", "outside-sprint"])("names the cleanup rule short name %s", async (name) => {
+		const result = await parseTemplate();
+
+		expect(result.kanbanIndex).toContain(`Short name \`${name}\`.`);
+	});
+
+	it("lists the backlog groups after the board columns and places Listing Tasks between Project and Cleanup Rules", async () => {
+		const result = await parseTemplate();
+
+		const listing = result.kanbanIndex.indexOf("\n## Listing Tasks\n");
+		expect(listing).toBeGreaterThan(result.kanbanIndex.indexOf("\n## Project\n"));
+		expect(listing).toBeLessThan(result.kanbanIndex.indexOf("\n## Cleanup Rules\n"));
 	});
 });
 
@@ -1406,19 +1435,33 @@ describe("each new sprint guide keeps its load-bearing rule", () => {
 			["## Step 4 — Mark the sprint active", "Set `status: active` in the sprint note. Do this first, before any task moves.", "## Step 5 — Move its tasks into Todo"],
 		],
 		[
-			"kanbanCloseSprint",
-			"asks once where unfinished tasks go and marks the sprint closed last",
-			["ask once where they go", "## Step 5 — Archive the Done tasks", "## Step 6 — Mark the sprint closed", "Set `status: closed` in the sprint note. Do this last."],
+			"kanbanStartSprint",
+			"refuses while another sprint is active",
+			["## Step 2 — Check that no other sprint is active", "Another sprint is `active`: refuse.", "tell the user to close it first"],
 		],
 		[
-			"kanbanRank",
-			"names a task above its blocker and places it so only on that named yes",
-			["`<task>` above its blocker `<blocker>`", "Place it there only on a yes that names that exception."],
+			"kanbanPlanSprint",
+			"writes the sprint note before it tags the tasks",
+			["## Step 5 — Write the plan", "Create or rewrite `kanban/<project>/sprints/<name>.md`", "Set `sprint` to this sprint's name"],
+		],
+		[
+			"kanbanCloseSprint",
+			"offers a new sprint and the unassigned backlog, writes the new note before the tasks move and marks the sprint closed last",
+			[
+				"ask once, for all of them",
+				"**A new sprint:**",
+				"**The unassigned backlog.**",
+				"write its note first",
+				"Then move every task in",
+				"## Step 5 — Archive the Done tasks",
+				"## Step 6 — Mark the sprint closed",
+				"Set `status: closed` in the sprint note. Do this last.",
+			],
 		],
 		[
 			"kanbanEpic",
-			"removes the roadmap section only on the user's yes that marks the epic done",
-			["Only on the user's yes: set `status: done` in the epic note and remove its section from `roadmap.md`."],
+			"marks an epic done by its status alone, on the user's yes",
+			["## Step 5 — Mark an epic done", "Only on the user's yes: set `status: done` in the epic note."],
 		],
 	] as const)("%s %s", async (field, _rule, anchors) => {
 		const result = await parseTemplate();
@@ -1438,6 +1481,47 @@ describe("Create guide lands tasks in the backlog by default", () => {
 
 		expect(result.kanbanCreate).toContain("`backlog/`");
 	});
+
+	it("describes only the current flags: no --backlog", async () => {
+		const result = await parseTemplate();
+
+		expect(result.kanbanCreate).not.toContain("--backlog");
+	});
+});
+
+describe("each guide says what its approval names", () => {
+	it.each([
+		[
+			"kanbanCreate",
+			"the title, priority, folder, sprint and epic, plus blockers, related tasks and target when given",
+			["A title and a priority are required.", "the task's title, priority, folder, sprint and epic, plus its blockers, related tasks and target when given"],
+		],
+		[
+			"kanbanMove",
+			"the task, where it is and its target, and the sprint it joins or leaves on every move",
+			["Propose every move first.", "The approval names the task, where it is and its target, its sprint (the one it joins or leaves, when the move crosses between the backlog and the board) and its epic."],
+		],
+		[
+			"kanbanEpic",
+			"each task's folder or column, sprint and epic",
+			["Each task added or removed: name it with its folder or column, its sprint and the epic it leaves or joins."],
+		],
+		[
+			"kanbanComplete",
+			"the task, where it is, its target and the sprint a backlog task joins",
+			["The approval names the task, where it is, its target (In Review unless the user asked for Done) and, for a task from the backlog, the active sprint it joins."],
+		],
+	] as const)("%s names %s", async (field, _rule, anchors) => {
+		const result = await parseTemplate();
+
+		for (const anchor of anchors) expect(result[field]).toContain(anchor);
+	});
+
+	it("Move no longer waives the yes for a move within the board", async () => {
+		const result = await parseTemplate();
+
+		expect(result.kanbanMove).not.toContain("needs no extra yes");
+	});
 });
 
 describe("return-format and gate anchors live in the guide that owns them", () => {
@@ -1451,6 +1535,8 @@ describe("return-format and gate anchors live in the guide that owns them", () =
 				"MODE: NO_TASKS",
 				"MODE: NO_PROJECT",
 				"MISMATCHES:",
+				"**Find the active sprint.** List `kanban/<project>/sprints/` (none yet if the folder is missing)",
+				"ACTIVE_SPRINT: <name or none>",
 				"Hard stop. Do not activate the task or write code until the user approves the plan.",
 				"DONE (resumed)",
 				"VERDICT: LGTM | CHANGES_REQUESTED | NEEDS_DISCUSSION",
@@ -1496,6 +1582,19 @@ describe("every kanban section is project-neutral and standalone", () => {
 		const result = await parseTemplate();
 
 		expect(result[field]).not.toContain("kanban/board.md");
+	});
+
+	it.each(["orientation", ...KANBAN_FIELDS] as const)("%s names no roadmap note and no ranking", async (field) => {
+		const result = await parseTemplate();
+
+		expect(result[field]).not.toContain("roadmap.md");
+		expect(result[field]).not.toMatch(/\brank(ed|ing|s)?\b/i);
+	});
+
+	it.each(["kanbanPlanSprint", "kanbanCloseSprint", "kanbanEpic"] as const)("%s lists no task links in a sprint or epic note", async (field) => {
+		const result = await parseTemplate();
+
+		expect(result[field]).not.toMatch(/^\s*- \[\[/m);
 	});
 
 	it.each(KANBAN_FIELDS)("%s has no feature-linking section and no feature field", async (field) => {

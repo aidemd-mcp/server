@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SprintGroup } from "@/types/index.js";
 import type { DrawerSource, TaskNote } from "@/observer/page/types/index.js";
 import makeContext from "@/observer/page/__fixtures__/makeContext/index.js";
 import makeEvent from "@/observer/page/__fixtures__/makeEvent/index.js";
@@ -44,6 +45,7 @@ describe("buildDrawer", () => {
 			column: "todo",
 			markdown: "# Fix it\n\nWords.\n",
 			task: { state: "readable", slug: "fix-it", column: "todo", title: "Fix it", priority: "p2", type: "bug", tags: [], inSession: false },
+			missingRefs: [],
 		};
 		expect(buildDrawer({ item: { kind: "task", slug: "fix-it" }, source: { type: "task", note }, context: WITH_TREE })).toMatchObject({
 			kind: "Task",
@@ -68,6 +70,7 @@ describe("buildDrawer", () => {
 			column: "todo",
 			markdown: "# Fix it\n\nWords.\n",
 			task: { state: "readable", slug: "fix-it", column: "todo", title: "Fix it", priority: "p2", tags: [], inSession: false },
+			missingRefs: [],
 		};
 		const source: DrawerSource = { type: "task", note };
 
@@ -112,5 +115,24 @@ describe("buildDrawer", () => {
 				blocks: [{ type: "pre", text: "This event is no longer held by the viewer." }],
 			});
 		}
+	});
+
+	it("builds a sprint from its read, the clicked epic first", () => {
+		const epicGroup = (slug: string): SprintGroup => ({
+			epic: { state: "readable", slug, title: slug, status: "unknown", done: 0, total: 0, derived: "backlog" },
+			tasks: [],
+		});
+		const source: DrawerSource = {
+			type: "sprint",
+			result: { state: "available", kanbanTag: "demo", sprint: { name: "s4", status: "planned" }, groups: [epicGroup("auth"), epicGroup("billing")] },
+		};
+		const drawer = buildDrawer({ item: { kind: "sprint", name: "s4", epic: "billing" }, source, context: WITH_TREE });
+		expect(drawer).toMatchObject({ kind: "Sprint", title: "s4" });
+		expect(drawer.blocks.map((block) => block.heading)).toEqual(["Sprint", "billing", "auth"]);
+	});
+
+	it("answers the failure drawer for a sprint whose read is missing", () => {
+		const drawer = buildDrawer({ item: { kind: "sprint", name: "s4" }, source: NONE, context: WITH_TREE });
+		expect(drawer).toMatchObject({ kind: "Sprint", title: "s4", blocks: [{ heading: "Message", type: "pre", text: "This sprint could not be read." }] });
 	});
 });

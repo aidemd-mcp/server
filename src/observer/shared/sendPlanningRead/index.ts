@@ -8,11 +8,11 @@ import pickReportedLocation from "../pickReportedLocation/index.js";
 import sendJson from "../sendJson/index.js";
 
 /**
- * The shared body of the three planning routes (backlog, epics, roadmap): resolves the project
- * (404 for an unknown project or one with no reported root), then runs the kanban read it is given
- * and sends whatever it answers as 200 `{ data }`. `unavailable`, `not-set-up` and `no-roadmap` are
- * answers the view renders in place, not request errors; a read that throws becomes a
- * `board-read-failed` unavailable answer.
+ * The shared body of the four planning routes (backlog, epics, roadmap, one sprint): resolves the
+ * project (404 for an unknown project or one with no reported root), then runs the kanban read it is
+ * given and sends whatever it answers as 200 `{ data }`. `unavailable`, and a sprint's `not-found`
+ * and `refused`, are answers the view renders in place, not request errors; a read that throws
+ * becomes a `board-read-failed` unavailable answer.
  */
 export default async function sendPlanningRead<Result>({
 	res,

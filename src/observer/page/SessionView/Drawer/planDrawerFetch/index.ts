@@ -27,12 +27,14 @@ function planModule({ folder, opened, context }: { folder: string; opened: { kin
 /**
  * What an item needs fetched before its drawer can be built: a module its spec, plan and todo files
  * (those its tree row lists), an AIDE file the same for its module with that file always included,
- * any other file itself, a task its note, a QA verdict its module's todo, any other event nothing.
+ * any other file itself, a task its note, a sprint its read, a QA verdict its module's todo, any other event nothing.
  */
 export default function planDrawerFetch({ item, context }: { item: DrawerItem; context: DrawerContext }): DrawerFetchPlan {
 	switch (item.kind) {
 		case "task":
 			return { type: "task", slug: item.slug };
+		case "sprint":
+			return { type: "sprint", name: item.name };
 		case "module":
 			return planModule({ folder: item.folder, opened: null, context });
 		case "file": {

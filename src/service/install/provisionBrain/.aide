@@ -1,6 +1,7 @@
 ---
 scope: src/service/install/provisionBrain
 alignment: unreviewed
+approval: approved
 description: "Provisions the brain layer at install time by scaffolding the user-owned brain config from the bundled template and planning the brain MCP entry derived from it."
 intent: >
   provisionBrain is the install category that stands up the brain layer on
@@ -45,11 +46,11 @@ The template also seeds the kanban format, the one contract between parties that
 
 **Each kanban fact has one home, and no note lists tasks.** A task is one note, and its folder is its state: board columns hold only the active sprint, the backlog every other unfinished task, the archive every task done in a closed sprint. Membership is the task's own sprint and epic fields. Sprint and epic notes hold only their own details, so re-tagging a task is one write and no list can contradict a field.
 
-**A sprint stays active while any of its tasks is on the board.** Planning writes the sprint note, then tags backlog tasks with its name. Starting, refused while another is active, marks the sprint active first, then batch-moves its tagged tasks into Todo. Closing asks once whether unfinished tasks go to the next planned sprint or the unassigned backlog, moves Done tasks to the archive, and marks the sprint closed last. Cut off halfway, each reads correctly, and a rerun finishes it.
+**A sprint stays active while any of its tasks is on the board.** Planning writes the sprint note, then tags backlog tasks with its name. Starting, refused while another is active, marks the sprint active first, then batch-moves its tagged tasks into Todo. Closing asks once whether unfinished tasks go to any planned sprint, a new one whose note is written first, or the unassigned backlog, then moves Done tasks to the archive and marks the sprint closed last. Cut off halfway, each reads correctly, and a rerun finishes it.
 
 **The roadmap is derived when read, never written.** Epics follow their earliest sprint, sprints their start date, a sprint's tasks their priority, and dates come only from sprint notes. Planning a task is tagging it with a sprint; re-planning is changing a sprint's dates. A stored roadmap would be rewritten with every move and could disagree with the fields it repeats, and Jira's rank strings solve an order nobody keeps here. A blocker labels, never orders.
 
-**Writers act only through approved changes that name where each task lands; the observer only reads.** The skill and its agent read the seeded index and only the operation's guide. Each change names every touched task's folder, sprint and epic, writes those task notes and nothing that mirrors them, and touches a sprint or epic note only when its own details change. The observer reads what stands: a board without a sprints folder in the old five-column layout, with a hint, until migrated.
+**Writers act only through approved changes that name where each task lands; the observer only reads.** The skill and its agent read the seeded index and only the operation's guide. Each change names every touched task's folder, sprint and epic, writes those task notes and nothing that mirrors them, and touches a sprint or epic note only when its own details change. The observer reads what stands, a change cut off halfway or a board with no sprints yet included.
 
 ## Good examples
 
@@ -70,8 +71,9 @@ A start that moves the tasks first and marks the sprint active last, cut off bet
 ## References
 
 - research/project-management/2026-11-29-jira-roadmaps-and-timeline-patterns.md -- a Jira scrum timeline taking child dates from sprints and an epic's from its children, its blocks relation, and LexoRank's rank strings, for the derived roadmap decision.
-- Jira-style kanban design settled with the user, relayed by the orchestrator (2026-11-29) -- board as the active sprint only, backlog grouped by planned sprint, archive on close, one note per task, one active sprint, the close question, and the observer reading old boards old-style with a hint.
+- Jira-style kanban design settled with the user, relayed by the orchestrator (2026-11-29) -- board as the active sprint only, backlog grouped by planned sprint, archive on close, one note per task, one active sprint, the close question, and the observer only reading.
 - Derived roadmap decided by the user, relayed by the orchestrator (2026-11-30) -- no roadmap note, rank or task order, sprint and epic notes holding only their own details, membership only in task fields, with sprint order and task priority on the roadmap and creation date in the backlog.
+- Rulings on Jira parity decided by the user, relayed by the orchestrator (2026-11-30) -- a close asking once whether unfinished tasks go to any planned sprint, a new sprint created in that close, or the unassigned backlog, never automatically.
 - Brain config repair flow, settled with the user and relayed by the orchestrator (2026-10-10) -- the five-step order, the tool-side versus agent-side split, the byte-exact stale-diff guard, the backend check on insertion, and the recovery and re-entry rules.
 - Observed brain-aide-invalid repair session in another project (2026-10-10, relayed by the orchestrator) -- the 74 KB of 77 KB response size, eight already-present seeds, and the about-3 KB target.
 - `.aide/intent.aide` (Strategy) -- the proportional-cost decision the repair flow narrows to tool-response size.

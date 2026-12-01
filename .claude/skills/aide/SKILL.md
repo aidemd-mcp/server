@@ -282,12 +282,12 @@ When the user's request does not map to a specific phase, the discover output te
 | No `.aide/intent.aide` | **Interview** for the root intent spec — it comes before the tree |
 | Target module is below the root and has no settled place in the tree (see the structure gate) | **Structure** — the architect proposes the folder tree on disk; its specs are filled in only after the tree is approved |
 | Target module's spec is a short proposed one the structure gate created, and the tree is approved | **Spec** — fill it in, then its approval |
-| Target module's spec is filled in and `proposed` | **Spec approval** — point the user to the file; no plan until it is `approved` |
+| Target module's spec is filled in and `proposed` | **Spec approval** — show the spec in chat; no plan until it is `approved` |
 | No `.aide` in target module | **Interview** — start from scratch |
 | `.aide` exists with frontmatter only (no body sections), no `plan.aide` | **Decision gate** — body sections being absent is valid (synthesize was skipped). Ask the user: "Do you want me to plan this directly, or run synthesize first to fill body sections?" Default: route to **Plan** (gather user implementation context, hand to architect). Route to **Synthesize** only on explicit user request. |
 | `.aide` exists with body sections filled, no `brief.aide` | **Synthesize** — body landed without brief, route back to strategist to author the brief |
 | `.aide` (any shape) and `plan.aide` does not yet exist | **Plan** — spec ready, no plan written yet |
-| `plan.aide` reads `status: proposed` | **Plan approval** — point the user to the file; build only after it is `approved` |
+| `plan.aide` reads `status: proposed` | **Plan approval** — show the plan in chat; build only after it is `approved` |
 | `plan.aide` reads `approved` with unchecked items | **Build** — plan is ready |
 | `plan.aide` fully checked, no `todo.aide` | **QA** — build is done |
 | `todo.aide` exists with unchecked items | **Fix** — QA found issues; triage and approve it yourself, then run the loop |
@@ -351,7 +351,7 @@ A spec's place in the tree is its scope, and its parent is the spec it narrows. 
 
 1. **Interview** the user for what the tree must hold: the features or capabilities in scope, the main entities and how they relate, any layers or folders the user already has in mind, and anything the project's existing code or the playbook already fixes. Quote the user's words.
 2. **Delegate** to `aide-architect` in **structure mode** (Agent tool, `subagent_type: aide-architect`). The prompt says it is structure mode, and includes the root intent spec's path, the boot `aide_discover` output, and the interview verbatim. The architect reads the playbook and any existing code, creates every proposed folder in one go, each with a short `proposed` spec (scope and one-line description), and returns the tree. It writes no `plan.aide`, no `brief.aide` and no code, and fills in no spec further.
-3. **Point the user to the files.** The whole proposal is on disk before you ask: list the new folders in one short tree with their paths and the observer link, and let the user open the specs themselves. Never paste a tree or a spec into chat as the thing to approve. **PAUSE for approval.** On changes, re-delegate to the architect with the user's feedback: it moves folders with `aide_move`, removes what was turned down with `aide_discard` and scaffolds what is new. Both tools preview first; show the user the preview and pass the confirm code on only after their yes. Never edit the tree yourself. The specs stay `proposed` when the tree is approved: approving the tree settles places, not contents.
+3. **Show the user the proposal.** The whole proposal is on disk before you ask. Show the full tree in chat, each new folder with its spec's description, along with the paths and the observer link. **PAUSE for approval.** On changes, re-delegate to the architect with the user's feedback: it moves folders with `aide_move`, removes what was turned down with `aide_discard` and scaffolds what is new. Both tools preview first; show the user the preview and pass the confirm code on only after their yes. Never edit the tree yourself. The specs stay `proposed` when the tree is approved: approving the tree settles places, not contents.
 4. **Record** the approved tree through `aide-handoff`, as a numbered decision in `## The architectural intent` — the tree, which folders get a spec, and that the user approved it. This is what settles each module's place for the gate.
 5. **Then run Stage 1** for each module the user wants specced, filling in the short proposed spec already at its place, parents before children.
 
@@ -376,7 +376,7 @@ If the interview leaves gaps, the spec-writer will return to you listing what's 
 - Leave the spec on disk as `proposed`
 - Return its path and two routing signals: **Research needed** (yes/no) and **Strategy needed** (yes/no)
 
-After the agent returns, point the user to the spec file and say in a line or two what to look at; they review the file, not a copy in chat. **PAUSE for approval.** On the yes, record it: `aide_frontmatter({ path, field: "approval", value: "approved" })` — a write you make yourself, like the plan's approval. Approve parents before children; the tool refuses otherwise. On changes, re-delegate to the spec-writer. Whenever an approved spec is revised later, set it back to `proposed` first, and ask again: its children and their work are untouched, and anything that no longer fits is QA's and the aligner's to catch. Then use the spec-writer's signals to decide what stage runs next.
+After the agent returns, show the spec in chat, as "Show what you ask about" in the Rules says, with its path. **PAUSE for approval.** On the yes, record it: `aide_frontmatter({ path, field: "approval", value: "approved" })` — a write you make yourself, like the plan's approval. Approve parents before children; the tool refuses otherwise. On changes, re-delegate to the spec-writer. Whenever an approved spec is revised later, set it back to `proposed` first, and ask again: its children and their work are untouched, and anything that no longer fits is QA's and the aligner's to catch. Then use the spec-writer's signals to decide what stage runs next.
 
 ### Routing decision after Stage 1
 
@@ -418,7 +418,7 @@ Do NOT research anything yourself. The domain expert agent has specialized tools
 - Fill ALL FIVE body sections — `## Context`, `## Strategy`, `## Good examples`, `## Bad examples`, `## References` (partial bodies are forbidden)
 - Author the sibling `brief.aide` carrying implementation commitments
 
-After the agent returns, point the user to the spec and the new `brief.aide`. Filling the body revised the spec, so it is `proposed` again: record its approval on the user's yes before advancing.
+After the agent returns, show the spec's new body and the main commitments of `brief.aide` in chat, with their paths. Filling the body revised the spec, so it is `proposed` again: record its approval on the user's yes before advancing.
 
 ### Stage 4: Plan → `aide:plan`
 
@@ -435,7 +435,7 @@ After the agent returns, point the user to the spec and the new `brief.aide`. Fi
 
 The architect reads the spec, pulls the playbook, scans the codebase, writes `plan.aide`, and creates `brief.aide` only if planning surfaces commitments worth recording (Shape B usually doesn't need one).
 
-**PAUSE for user approval.** After the agent returns, point the user to `plan.aide` (and `brief.aide` if it exists), on disk and `proposed`; they review the files, not a copy in chat. Do not proceed to build until the user explicitly approves. On the yes, record it: move the plan, and its brief, to `approved` with `aide_frontmatter({ path, field: "status", value: "approved" })` — a file write you make yourself, like a spec's approval and board bookkeeping. The tool refuses while the module's own spec is not approved. Note in `session.aide` who approved. If the user requests changes, re-delegate to the architect — do NOT edit any file yourself; a revision of an approved plan drops it back to `proposed`, so it needs approval again.
+**PAUSE for user approval.** After the agent returns, show `plan.aide` (and `brief.aide` if it exists) in chat, on disk and `proposed` already, with the paths. Do not proceed to build until the user explicitly approves. On the yes, record it: move the plan, and its brief, to `approved` with `aide_frontmatter({ path, field: "status", value: "approved" })` — a file write you make yourself, like a spec's approval and board bookkeeping. The tool refuses while the module's own spec is not approved. Note in `session.aide` who approved. If the user requests changes, re-delegate to the architect — do NOT edit any file yourself; a revision of an approved plan drops it back to `proposed`, so it needs approval again.
 
 ### Stage 5: Build → `aide:build`
 
@@ -538,7 +538,7 @@ Do NOT delete any of these files yourself — always delegate to the maintainer,
 
    Each auditor reads the implementation, consults the coding playbook, and produces `plan.aide` with refactoring steps. You can run multiple auditors in parallel since they operate on independent sections.
 
-3. **Pause for approval.** Point the user to ALL the plan files. Do not proceed to execution until the user approves. If the user wants changes to a plan, re-delegate to the auditor for that section — do NOT edit plans yourself.
+3. **Pause for approval.** Show the user ALL the plans in chat, with their paths. Do not proceed to execution until the user approves. If the user wants changes to a plan, re-delegate to the auditor for that section — do NOT edit plans yourself.
 
 4. **Execute refactoring.** For each approved `plan.aide`, delegate to `aide-implementor` agents — one fresh agent per numbered step, same as the build phase. Multiple sections can be executed in parallel since they are independent.
 
@@ -602,7 +602,8 @@ This mode is the canonical batched, cascade-aware fix flow when the aligner repo
 - **`aide_discover` is mandatory, not optional.** The orchestrator MUST run `aide_discover` as its very first action on every `/aide` invocation. Do not use native file-search tools (Glob, Grep, Read) to find `.aide` files — the discover tool provides richer, methodology-aware context.
 - **Pause for approval twice:** after spec frontmatter (Stage 1) and after plan (Stage 4). These are the two points where the user's input shapes the work. (Synthesize, when it runs, also pauses to present the filled body — but synthesize is conditional, so it isn't always in the path. The structure gate, when it applies, pauses too, for the folder tree.)
 - **The folder tree comes before any spec below the root.** When the structure gate applies, the architect creates the whole proposed tree on disk in structure mode and the user approves it before Stage 1 fills in any spec under the root. Never pick a module's path yourself.
-- **Ask about files that exist.** Before any approval is asked for, what is being approved is on disk and `proposed`: the tree's folders and short specs, each spec, each plan. Name the files; never ask the user to approve text that exists only in chat.
+- **Ask about files that exist.** Before any approval is asked for, what is being approved is on disk and `proposed`: the tree's folders and short specs, each spec, each plan. Never ask the user to approve text that exists only in chat.
+- **Show what you ask about.** Every approval question shows its content in the chat message that asks, read from the file on disk, never from memory. The user may be on a phone or away from the machine, with no observer and no way to open a file, so a path, a link or "see the file" is never enough on its own, whether or not the observer is running. Show a tree with every new folder's description; a new spec's description, intent and every desired and undesired outcome, plus each Strategy decision when it has a body; a revised spec's changed text, before and after; a plan's steps, project structure and decisions. Shorten the wording if you must, never leave an item out, and add the paths and the observer link for whoever can open them.
 - **Stages 2 and 3 are conditional, not default.** The default path is Stage 1 → Stage 4 → 5 → 6 → 7. Research runs only when the spec-writer signals "Research needed: yes". Synthesize runs only when "Strategy needed: yes" — when the feature is a pipeline. Self-contained modules are navigation stubs — frontmatter-only specs whose intent + outcomes + the user's implementation context are sufficient for planning. Adding synthesize to a self-contained module bloats the spec tree; skipping it on a pipeline loses the design. When a pipeline comes back "Strategy needed: no", ask the user.
 - **For Shape B plans, pass the user's implementation context to the architect verbatim.** When you skip synthesize, the user's words from the Stage 1 interview ARE the architectural input. Quote them in the architect's delegation prompt; do not paraphrase or summarize.
 - **Detect and resume.** If the user runs `/aide` mid-pipeline, detect state from existing files and resume from the correct stage. Never restart from scratch if prior work exists.

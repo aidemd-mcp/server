@@ -1,0 +1,30 @@
+---
+status: approved
+intent: >
+  Pass the reshaped kanban shapes through the shared vocabulary and drop the
+  retired ones.
+---
+
+## Project Structure
+
+```
+types/
+├── .aide
+└── index.ts    ← MODIFIED: only the kanban re-export line (line 14). Shapes are re-exported from `@/service/observer/kanban/types`, never restated
+```
+
+## Prerequisites
+
+- `src/service/observer/kanban/types` must export `ReadableTask`, `Span`, `DerivedEpicStatus`, `EpicWithTasks`, `RoadmapSprint`, `RoadmapRow`, `RoadmapAxisSprint`, `SprintBlocker`, `SprintTask`, `SprintGroup`, `SprintDetail`, `AvailableSprint`, `SprintResult`, `EpicOption`, `BacklogOtherSprint`, and must no longer export `BoardLayout`, `SprintBoard`, `LegacyBoard`, `KanbanNotSetUp`, `RoadmapEntry`, `RoadmapSection`.
+
+## Plan
+
+### 1. Follow the kanban vocabulary
+
+Read: `coding-playbook/workflow/type-system.md`, `coding-playbook/architecture/folder-structure.md` — section "Types Organization"
+
+- [x] On the kanban re-export line remove `BoardLayout`, `SprintBoard`, `LegacyBoard`, `KanbanNotSetUp`, `RoadmapEntry`, `RoadmapSection` and add the fifteen names listed under Prerequisites. Change no other line. `npx tsc --noEmit` no longer names this file; what remains is under `src/observer`.
+
+## Decisions
+
+- **Pass-through, not restated.** The kanban module owns these shapes; this spec requires deriving or passing through.

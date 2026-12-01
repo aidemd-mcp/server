@@ -205,10 +205,6 @@ Open a planned sprint and move its tasks onto the board.
 
 Close the active sprint and carry unfinished tasks forward.
 `,
-	"kanban-rank": `# Rank the roadmap
-
-Order the backlog by priority so the next task is clear.
-`,
 	"kanban-epic": `# Create or edit an epic
 
 Group related tasks under an epic and keep its description current.

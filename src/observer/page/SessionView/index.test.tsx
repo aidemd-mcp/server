@@ -9,6 +9,7 @@ import type { PlanningState } from "@/observer/page/types/index.js";
 import usePlanningRead from "./BoardArea/usePlanningRead/index.js";
 import SessionView from "./index.js";
 import makeLiveness from "@/observer/page/__fixtures__/makeLiveness/index.js";
+import makeRoadmap from "@/observer/page/__fixtures__/makeRoadmap/index.js";
 
 vi.mock("@/observer/page/useObserverStream/index.js", () => ({ default: vi.fn() }));
 vi.mock("./BoardArea/usePlanningRead/index.js", () => ({ default: vi.fn() }));
@@ -307,11 +308,19 @@ describe("SessionView", () => {
 	});
 
 	describe("the board view named in the link", () => {
-		const sprintBoard = { state: "available", kanbanTag: "app", boardFolder: "/brain/kanban/app", columns: [], layout: "sprint", sprint: { state: "none", next: null } } as unknown as Status["board"];
-		const roadmap: PlanningState = {
+		const sprintBoard = { state: "available", kanbanTag: "app", boardFolder: "/brain/kanban/app", columns: [], sprint: { state: "none", next: null } } as unknown as Status["board"];
+		const backlog: PlanningState = {
 			state: "ready",
 			refreshing: false,
-			data: { state: "available", kanbanTag: "app", sections: [], unplanned: [], unrankedUnplanned: [{ slug: "lone", title: "Lone task", priority: "p2", type: "bug", marks: [] }] as never },
+			data: {
+				state: "available",
+				kanbanTag: "app",
+				groups: [],
+				otherSprints: [],
+				unassigned: [{ state: "readable", slug: "lone", column: "todo", title: "Lone task", priority: "p2", tags: [], inSession: false }],
+				unreadableSprints: [],
+				epicOptions: [],
+			},
 		};
 
 		function streamWithBoard(): void {
@@ -320,12 +329,24 @@ describe("SessionView", () => {
 
 		it("opens the bottom drawer on the Board panel for a tab=board link on desktop and draws the selected view", () => {
 			streamWithBoard();
-			vi.mocked(usePlanningRead).mockReturnValue(roadmap);
-			const html = render(routeOf({ tab: "board", view: "roadmap" }));
+			vi.mocked(usePlanningRead).mockReturnValue(backlog);
+			const html = render(routeOf({ tab: "board", view: "backlog" }));
 			expect(html).toContain('<div class="av-drawer-bottom open');
 			expect(html).toContain("Lone task");
-			expect(html).toMatch(/aria-pressed="true">Roadmap</);
-			expect(usePlanningRead).toHaveBeenCalledWith(expect.objectContaining({ view: "roadmap", token: "tok", projectKey: KEY }));
+			expect(html).toMatch(/aria-pressed="true">Backlog</);
+			expect(usePlanningRead).toHaveBeenCalledWith(expect.objectContaining({ view: "backlog", token: "tok", projectKey: KEY }));
+		});
+
+		it("draws the Roadmap view from a roadmap answer, in the drawer on desktop and in the Board tab on a phone", () => {
+			streamWithBoard();
+			vi.mocked(usePlanningRead).mockReturnValue({ state: "ready", refreshing: false, data: makeRoadmap() });
+			const desktop = render(routeOf({ tab: "board", view: "roadmap" }));
+			expect(desktop).toContain('aria-label="Roadmap timeline"');
+			expect(desktop).toMatch(/aria-pressed="true">Roadmap</);
+			stubBrowser({ narrow: true });
+			const phone = render(routeOf({ tab: "board", view: "roadmap" }));
+			expect(phone).toContain('aria-label="Roadmap timeline"');
+			expect(phone).toContain("View");
 		});
 
 		it("leaves the drawer closed for a link to another tab", () => {
@@ -336,8 +357,8 @@ describe("SessionView", () => {
 		it("draws the selected view in the Board tab on a phone", () => {
 			stubBrowser({ narrow: true });
 			streamWithBoard();
-			vi.mocked(usePlanningRead).mockReturnValue(roadmap);
-			const html = render(routeOf({ tab: "board", view: "roadmap" }));
+			vi.mocked(usePlanningRead).mockReturnValue(backlog);
+			const html = render(routeOf({ tab: "board", view: "backlog" }));
 			expect(html).toContain("Lone task");
 			expect(html).toContain('id="tab-board" aria-selected="true"');
 		});

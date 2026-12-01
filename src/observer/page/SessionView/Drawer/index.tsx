@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from "react";
 import Icon from "@/observer/page/shared/Icon/index.js";
 import joinClasses from "@/observer/page/shared/joinClasses/index.js";
-import type { DrawerContext, DrawerItem } from "@/observer/page/types/index.js";
+import type { DrawerContext, DrawerItem, SprintRef } from "@/observer/page/types/index.js";
+import BackLink from "./BackLink/index.js";
 import describeItem from "./describeItem/index.js";
 import DrawerBlock from "./DrawerBlock/index.js";
 import ModuleSections from "./ModuleSections/index.js";
@@ -14,6 +15,7 @@ function titleCaption(kind: string): string {
 	if (kind.startsWith("Module")) return "Module path";
 	if (kind.startsWith("File")) return "File path";
 	if (kind.startsWith("Task")) return "Task title";
+	if (kind.startsWith("Sprint")) return "Sprint name";
 	return "Title";
 }
 
@@ -29,16 +31,37 @@ import useEscapeToClose from "./useEscapeToClose/index.js";
  * visible title. Escape and the close button dismiss it; focus moves to the close button on open and
  * back to what opened it on close. While the item's files load it shows the header alone; a failed
  * read shows the observer's message in the body. `docked` draws it in the history column instead
- * (desktop), so it covers nothing; closing it brings History back.
+ * (desktop), so it covers nothing; closing it brings History back. `onOpen` opens an item from
+ * inside it (a task of a sprint, a task's reference): focus then moves to the title, and a task opened
+ * from a sprint carries that sprint as `from`, which its own drawer offers as `Back to <name>`.
  */
-export default function Drawer({ item, context, docked = false, onClose }: { item: DrawerItem; context: DrawerContext; docked?: boolean; onClose(): void }) {
+export default function Drawer({
+	item,
+	context,
+	docked = false,
+	onOpen,
+	onClose,
+}: {
+	item: DrawerItem;
+	context: DrawerContext;
+	docked?: boolean;
+	onOpen(item: DrawerItem): void;
+	onClose(): void;
+}) {
 	const titleId = useId();
 	const closeButton = useRef<HTMLButtonElement>(null);
+	const title = useRef<HTMLSpanElement>(null);
 	const [body, setBody] = useState<HTMLDivElement | null>(null);
 	const moreBelow = useMoreBelow(body);
 	useEscapeToClose({ onClose });
-	useDrawerFocus({ target: closeButton });
+	const { focusTitleNext } = useDrawerFocus({ target: closeButton, title, itemKey: JSON.stringify(item) });
 	const model = useDrawerModel({ item, context });
+	const from: SprintRef | undefined = item.kind === "sprint" ? { name: item.name, ...(item.epic !== undefined && { epic: item.epic }) } : item.kind === "task" ? item.from : undefined;
+	const openInside = (next: DrawerItem): void => {
+		focusTitleNext();
+		onOpen(next.kind === "task" && from !== undefined ? { ...next, from } : next);
+	};
+	const back = item.kind === "task" && item.from !== undefined ? <BackLink from={item.from} onOpen={openInside} /> : null;
 	const drawer = model.state === "ready" ? model.data : { ...describeItem({ item, context }), meta: null, blocks: [] };
 
 	return (
@@ -53,8 +76,9 @@ export default function Drawer({ item, context, docked = false, onClose }: { ite
 			) : (
 				<div className="av-drawer-h">
 					<div className="grow stack" style={{ gap: "2px" }}>
+						{back}
 						<span className="d-k">{drawer.kind}</span>
-						<span id={titleId} className={joinClasses("d-t", drawer.titleMono && "mono")}>
+						<span id={titleId} ref={title} tabIndex={-1} className={joinClasses("d-t", drawer.titleMono && "mono")}>
 							{drawer.title}
 						</span>
 						{drawer.meta !== null && <span className="meta">{drawer.meta}</span>}
@@ -67,8 +91,9 @@ export default function Drawer({ item, context, docked = false, onClose }: { ite
 			<div ref={setBody} className="av-drawer-b">
 				{docked && (
 					<div className="d-titleblock">
+						{back}
 						<span className="d-cap">{titleCaption(drawer.kind)}</span>
-						<span id={titleId} className={joinClasses("d-t", drawer.titleMono && "mono")}>
+						<span id={titleId} ref={title} tabIndex={-1} className={joinClasses("d-t", drawer.titleMono && "mono")}>
 							{drawer.title}
 						</span>
 						{drawer.alignment != null ? (
@@ -92,9 +117,9 @@ export default function Drawer({ item, context, docked = false, onClose }: { ite
 					<p className="t3 d-empty">This note has no details beyond its title.</p>
 				)}
 				{drawer.sections !== undefined ? (
-					<ModuleSections key={`${drawer.title}:${drawer.sections.open}`} list={drawer.sections.list} open={drawer.sections.open} />
+					<ModuleSections key={`${drawer.title}:${drawer.sections.open}`} list={drawer.sections.list} open={drawer.sections.open} onOpen={openInside} />
 				) : (
-					drawer.blocks.map((block, index) => <DrawerBlock key={index} block={block} />)
+					drawer.blocks.map((block, index) => <DrawerBlock key={index} block={block} onOpen={openInside} />)
 				)}
 			</div>
 			{moreBelow && (

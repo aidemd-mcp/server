@@ -2,29 +2,7 @@ import type { FixtureBoardPlan } from "@/observer/seedFixtures/types/index.js";
 import SPRINT_NAMES from "@/observer/seedFixtures/scenarios/shared/sprintNames/index.js";
 
 /**
- * The shared board's `roadmap.md`: the observer epic's tasks then the scoring epic's, in rank order. The scoring
- * list ranks `aide-validate-path-scope` above `aide-score-misaligned-rank`, its blocker, and ends on a link to
- * a task that does not exist; the Unplanned list names a task whose epic has no note.
- */
-const ROADMAP = `# Roadmap
-
-## [[observer|Observer page]]
-1. [[viewer-reconnect]]
-2. [[install-root-intent]]
-3. [[brain-path-spaces]]
-
-## [[scoring|Spec scoring]]
-1. [[aide-validate-path-scope]]
-2. [[aide-score-misaligned-rank]]
-3. [[golden-plan-steps]]
-4. [[retired-ranking-pass]]
-
-## Unplanned
-1. [[cli-spec-search]]
-`;
-
-/**
- * The sprints, epics and roadmap of the shared QA board. Three sprints: `2026-11-s2` closed, `2026-11-s3`
+ * The sprints and epics of the shared QA board. Three sprints: `2026-11-s2` closed, `2026-11-s3`
  * (`active` when given, else planned, which leaves the board with no active sprint) and `2026-12-s1` planned.
  * Three epics: `observer`, `scoring` (with a target date) and `cli` (done).
  */
@@ -58,6 +36,5 @@ export default function sprintPlan({ active }: { active: boolean }): FixtureBoar
 			{ slug: "scoring", title: "Spec scoring", goal: "Rank specs so the next agent starts in the right place", target: "2026-12-20", status: "open" },
 			{ slug: "cli", title: "Terminal commands", goal: "Keep the command line as capable as the tools", status: "done" },
 		],
-		roadmap: ROADMAP,
 	};
 }

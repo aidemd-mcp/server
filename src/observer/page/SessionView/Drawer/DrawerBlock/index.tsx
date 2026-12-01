@@ -3,16 +3,19 @@ import Icon from "@/observer/page/shared/Icon/index.js";
 import joinClasses from "@/observer/page/shared/joinClasses/index.js";
 import Inline from "@/observer/page/shared/Markdown/Inline/index.js";
 import Markdown from "@/observer/page/shared/Markdown/index.js";
-import type { DrawerBlockModel } from "@/observer/page/types/index.js";
+import type { DrawerBlockModel, DrawerItem } from "@/observer/page/types/index.js";
+import PlanningRow from "@/observer/page/SessionView/PlanningRow/index.js";
 
 /**
  * One section of the drawer: its `h4` (icon, heading, optional badge) and one body by type, with the
  * handoff's classes: `av-fm` for frontmatter, paragraphs, `out` lists, `av-pre`, `av-kv`, and the
  * `av-check` list for plan steps (`on`, `sub`, `cur`) and todo issues (`issue`, `on`). A check or
  * issue row says its state in words for screen readers (the box is decoration). The handoff's inline
- * one-off spacings are kept as `style` props, which the page's CSP allows.
+ * one-off spacings are kept as `style` props, which the page's CSP allows. A `tasks` block draws
+ * `PlanningRow`s keyed by slug, and a `kv` row of references draws one link button per present slug
+ * and muted `<slug> (missing)` text for a missing one; both open through `onOpen` and nothing else.
  */
-export default function DrawerBlock({ block }: { block: DrawerBlockModel }) {
+export default function DrawerBlock({ block, onOpen }: { block: DrawerBlockModel; onOpen(item: DrawerItem): void }) {
 	return (
 		<section>
 			<h4>
@@ -65,10 +68,33 @@ export default function DrawerBlock({ block }: { block: DrawerBlockModel }) {
 					{block.rows.map((row, index) => (
 						<Fragment key={index}>
 							<dt>{row.key}</dt>
-							<dd className={row.mono ? "mono" : undefined}>{row.value}</dd>
+							{"refs" in row ? (
+								<dd className="mono dd-refs">
+									{row.refs.map((ref) =>
+										ref.missing ? (
+											<span key={ref.slug} className="t3">
+												{ref.slug} (missing)
+											</span>
+										) : (
+											<button key={ref.slug} type="button" className="av-linkbtn" onClick={() => onOpen({ kind: "task", slug: ref.slug })}>
+												{ref.slug}
+											</button>
+										),
+									)}
+								</dd>
+							) : (
+								<dd className={row.mono ? "mono" : undefined}>{row.value}</dd>
+							)}
 						</Fragment>
 					))}
 				</dl>
+			)}
+			{block.type === "tasks" && (
+				<ul className="pl-list">
+					{block.items.map((item) => (
+						<PlanningRow key={item.row.slug} row={item.row} state={item.state} onOpen={(slug) => onOpen({ kind: "task", slug })} />
+					))}
+				</ul>
 			)}
 			{block.type === "check" && (
 				<ol className="av-check">

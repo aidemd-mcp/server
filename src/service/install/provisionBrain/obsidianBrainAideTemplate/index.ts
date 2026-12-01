@@ -9,7 +9,6 @@ import kanbanReviewSeed from "./kanbanSeeds/guide/review/index.js";
 import kanbanPlanSprintSeed from "./kanbanSeeds/guide/planSprint/index.js";
 import kanbanStartSprintSeed from "./kanbanSeeds/guide/startSprint/index.js";
 import kanbanCloseSprintSeed from "./kanbanSeeds/guide/closeSprint/index.js";
-import kanbanRankSeed from "./kanbanSeeds/guide/rank/index.js";
 import kanbanEpicSeed from "./kanbanSeeds/guide/epic/index.js";
 
 /**
@@ -38,7 +37,7 @@ export const MCPVAULT_COMMAND = "mcpvault";
  * including the post-sync seeding step, which reads the published section
  * contract instead of restating a list of artifacts.
  *
- * The returned string has nineteen body sections. The authoritative list, order and
+ * The returned string has eighteen body sections. The authoritative list, order and
  * per-section roles are owned by `@/service/brainContract`; the parser enforces
  * it and this template must carry a block for every entry. By role:
  *
@@ -54,11 +53,10 @@ export const MCPVAULT_COMMAND = "mcpvault";
  *   - the coding-playbook index, the study-playbook navigation methodology, the
  *     update-playbook maintenance methodology (backend-agnostic: no MCP tool
  *     names) and the research index;
- *   - `kanban-index` and the twelve operation guides (`kanban-create`,
+ *   - `kanban-index` and the eleven operation guides (`kanban-create`,
  *     `kanban-work`, `kanban-manage`, `kanban-move`, `kanban-complete`,
  *     `kanban-stash`, `kanban-review`, `kanban-plan-sprint`,
- *     `kanban-start-sprint`, `kanban-close-sprint`, `kanban-rank`,
- *     `kanban-epic`): an exact, lossless split of the user's
+ *     `kanban-start-sprint`, `kanban-close-sprint`, `kanban-epic`): an exact, lossless split of the user's
  *     working kanban guide into a short index (task folders, tasks, project, cleanup rules, how to
  *     reach the tasks) and one guide per operation. They are Obsidian-specific by
  *     design (wiki links, the `Related:` line, the
@@ -112,7 +110,7 @@ export default function obsidianBrainAideTemplate(): string {
 		`your task, follow the references it lists to deepen context, and check those\n` +
 		`files' references too. Stay in scope; don't follow references into unrelated topics.\n` +
 		`\n` +
-		`Project work is tracked as kanban tasks in per-project folders under \`kanban/<project>/\`: the active sprint's board columns, the backlog, the archive, and the project's sprint, epic and roadmap notes. Before any task operation, read the kanban index at \`kanban/kanban.md\`, then read only the guide it links for the operation you are performing.\n` +
+		`Project work is tracked as kanban tasks in per-project folders under \`kanban/<project>/\`: the active sprint's board columns, the backlog, the archive, and the project's sprint and epic notes. Before any task operation, read the kanban index at \`kanban/kanban.md\`, then read only the guide it links for the operation you are performing.\n` +
 		`\n` +
 		`<!-- aide-orientation-end -->\n` +
 		`\n` +
@@ -585,12 +583,6 @@ export default function obsidianBrainAideTemplate(): string {
 		kanbanCloseSprintSeed +
 		`\n` +
 		`<!-- aide-kanban-close-sprint-end -->\n` +
-		`\n` +
-		`<!-- aide-kanban-rank-start -->\n` +
-		`\n` +
-		kanbanRankSeed +
-		`\n` +
-		`<!-- aide-kanban-rank-end -->\n` +
 		`\n` +
 		`<!-- aide-kanban-epic-start -->\n` +
 		`\n` +

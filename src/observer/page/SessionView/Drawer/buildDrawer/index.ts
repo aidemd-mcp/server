@@ -4,6 +4,7 @@ import findLinkedSlugs from "@/observer/page/SessionView/buildBoardModel/findLin
 import buildEventDrawer from "@/observer/page/SessionView/Drawer/buildEventDrawer/index.js";
 import buildFailureDrawer from "@/observer/page/SessionView/Drawer/buildFailureDrawer/index.js";
 import buildFileDrawer from "@/observer/page/SessionView/Drawer/buildFileDrawer/index.js";
+import buildSprintDrawer from "@/observer/page/SessionView/Drawer/buildSprintDrawer/index.js";
 import buildModuleDrawer from "@/observer/page/SessionView/Drawer/buildModuleDrawer/index.js";
 import buildTaskDrawer from "@/observer/page/SessionView/Drawer/buildTaskDrawer/index.js";
 import classifyFile from "@/observer/page/SessionView/Drawer/classifyFile/index.js";
@@ -18,8 +19,8 @@ function pickModuleFiles({ source }: { source: DrawerSource }): ModuleFiles {
 /**
  * Builds an item's drawer from what was fetched for it (`planDrawerFetch` says what that is): a
  * module or an AIDE file as its module's drawer (the opened file's blocks first), any other file as
- * plain text, a task from its note, an event from the held events. An event the page does not hold,
- * or one the history never opens, is the failure drawer, with a message saying so.
+ * plain text, a task from its note, a sprint from its read, an event from the held events. An event the page does not hold,
+ * or one the history never opens, is the failure drawer, with a message saying so, as is a task or sprint whose read is missing.
  */
 export default function buildDrawer({ item, source, context }: { item: DrawerItem; source: DrawerSource; context: DrawerContext }): DrawerModel {
 	switch (item.kind) {
@@ -42,6 +43,9 @@ export default function buildDrawer({ item, source, context }: { item: DrawerIte
 				sessionStart: started === null ? null : formatClock({ iso: started, now: context.now }).start,
 			});
 		}
+		case "sprint":
+			if (source.type !== "sprint") return buildFailureDrawer({ item, message: "This sprint could not be read.", context });
+			return buildSprintDrawer({ result: source.result, name: item.name, epic: item.epic });
 		case "event": {
 			const event = context.events.find((candidate) => candidate.sessionId === item.sessionId && candidate.seq === item.seq);
 			const drawer =

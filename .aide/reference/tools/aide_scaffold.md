@@ -1,6 +1,6 @@
 ---
 name: aide_scaffold
-description: Creates a blank AIDE working file under its canonical name, from intent specs to plans, todo lists and the session record, never over an existing file.
+description: Creates an AIDE working file from its template, holding whatever frontmatter is passed, under its canonical name and never over an existing file.
 ---
 
 # aide_scaffold
@@ -17,6 +17,12 @@ Whenever a new spec, research file, plan, todo list or the session record is nee
 |---|---|---|
 | `directory` | Yes | The folder to create the file in. For the project root intent spec, pass `.aide` or `.`. |
 | `type` | Yes | `intent`, `research`, `both` (a research and intent pair), `plan`, `todo` or `session`. |
+| `scope` | No | The module path. Intent specs. |
+| `description` | No | One-line purpose. Intent specs and todo lists. |
+| `intent` | No | What the module or plan is for. Intent specs and plans. |
+| `outcomes` | No | `desired` and `undesired`, each a list of strings, either one alone is fine. Intent specs. |
+
+A field left out stays the template's placeholder. A field the file's format does not have is not written: research files and the session record take none, and `both` puts the fields in the intent spec.
 
 ## Naming rules it applies
 
@@ -32,4 +38,5 @@ One line per action: created, renamed, skipped or refused, naming the file. A re
 ## Guarantees
 
 - It never overwrites. A file that already exists, filled or empty, is reported as skipped. Remove it first with `aide_cleanup` to replace it.
-- New files start at their starting value: an intent spec with `alignment: unreviewed` and `approval: proposed`, a plan or todo list with `status: proposed`.
+- New files start at their starting value: an intent spec with `alignment: unreviewed` and `approval: proposed`, a plan or todo list with `status: proposed`. These are always set by the tool, whatever is passed.
+- Values read back exactly as passed, including quotes, colons, hash signs, line breaks and non-ASCII text.

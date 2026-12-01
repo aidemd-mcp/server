@@ -7,16 +7,16 @@ import readRoadmap from "@/service/observer/kanban/roadmap/read/index.js";
 /**
  * Opt-in wall-clock check of the roadmap read on a large archive. Skipped unless `AIDE_MEASURE_KANBAN=1`,
  * because wall time flakes on a loaded machine or in CI.
- * The board holds 1 000 archived notes and a 20-task active board, and `roadmap.md` lists 20 of the
- * tasks under `auth`.
+ * The board holds 1 000 archived notes, a 20-task active board and 50 sprint notes; it has no
+ * `roadmap.md`, because the roadmap is derived from the tasks and sprint notes alone.
  *
  * The same read runs three times and all three times are printed. The first is the cold one: it is
  * printed, not asserted (hold it under the budget by hand, on an idle machine). The fastest of the
  * three is asserted under the budget: noise from other work only ever adds time, so the fastest is
  * closest to the reader's own cost.
  *
- * Run both speed tests, with nothing else running:
- * `AIDE_MEASURE_KANBAN=1 npx vitest run --no-file-parallelism src/service/observer/kanban/epics/read/index.speed.test.ts src/service/observer/kanban/roadmap/read/index.speed.test.ts`
+ * Run all four speed tests, with nothing else running:
+ * `AIDE_MEASURE_KANBAN=1 npx vitest run --no-file-parallelism src/service/observer/kanban/epics/read/index.speed.test.ts src/service/observer/kanban/roadmap/read/index.speed.test.ts src/service/observer/kanban/sprint/read/index.speed.test.ts src/service/observer/kanban/backlog/read/index.speed.test.ts`
  */
 
 const BUDGET_MS = 500;
@@ -24,7 +24,7 @@ const RUNS = 3;
 const TIMEOUT_MS = 60_000;
 const ARCHIVED = 1_000;
 const ACTIVE = 20;
-const LISTED = 20;
+const SPRINTS = 50;
 const TAG = "speed";
 
 const measure = process.env.AIDE_MEASURE_KANBAN === "1";
@@ -51,10 +51,13 @@ describe.skipIf(!measure)("readRoadmap speed", () => {
 		await mkdir(join(project, ".aide"), { recursive: true });
 		await writeFile(join(kanban, TAG, "epics", "auth.md"), "---\ntitle: Auth\nstatus: open\n---\n");
 
-		const listed = Array.from({ length: LISTED }, (_, index) => `${index + 1}. [[now-${index}]]`).join("\n");
-		await writeFile(join(kanban, TAG, "roadmap.md"), `## [[epics/auth]]\n\n${listed}\n\n## Unplanned\n`);
-
 		await Promise.all([
+			...Array.from({ length: SPRINTS }, (_, index) =>
+				writeFile(
+					join(kanban, TAG, "sprints", `s${index + 1}.md`),
+					`---\nstatus: planned\nstart: 2026-01-${String((index % 28) + 1).padStart(2, "0")}\nend: 2026-12-31\n---\n`,
+				),
+			),
 			...Array.from({ length: ARCHIVED }, (_, index) => writeTask({ folder: "archive", name: `old-${index}`, epic: "auth" })),
 			...Array.from({ length: ACTIVE }, (_, index) => writeTask({ folder: "todo", name: `now-${index}`, epic: "auth" })),
 		]);
@@ -71,14 +74,15 @@ describe.skipIf(!measure)("readRoadmap speed", () => {
 			const roadmap = await readRoadmap({ reported: { kanbanTag: TAG }, kanbanOverride: kanban, projectRoot: project });
 			times.push(Number(process.hrtime.bigint() - start) / 1e6);
 			if (roadmap.state !== "available") throw new Error("expected an available roadmap");
-			expect(roadmap.sections).toHaveLength(1);
-			expect(roadmap.sections[0].entries).toHaveLength(LISTED);
-			expect(roadmap.sections[0].epic).toMatchObject({ slug: "auth", done: ARCHIVED, total: ARCHIVED + ACTIVE });
+			expect(roadmap.rows).toHaveLength(1);
+			expect(roadmap.rows[0].epic).toMatchObject({ slug: "auth", done: ARCHIVED, total: ARCHIVED + ACTIVE });
+			expect(roadmap.rows[0].sprints).toMatchObject([{ name: "s1", total: ARCHIVED + ACTIVE }]);
+			expect(roadmap.sprints).toHaveLength(SPRINTS);
 		}
 
 		const [first, ...warm] = times;
 		const fastest = Math.min(...times);
-		const report = `roadmap read: first (cold) ${first.toFixed(1)} ms, then ${warm.map((time) => time.toFixed(1)).join(" ms, ")} ms for ${ARCHIVED} archived + ${ACTIVE} active tasks`;
+		const report = `roadmap read: first (cold) ${first.toFixed(1)} ms, then ${warm.map((time) => time.toFixed(1)).join(" ms, ")} ms for ${ARCHIVED} archived + ${ACTIVE} active tasks and ${SPRINTS} sprint notes`;
 		console.log(report);
 		expect(fastest, `fastest of ${RUNS} over the ${BUDGET_MS} ms budget: ${report}`).toBeLessThan(BUDGET_MS);
 	}, TIMEOUT_MS);

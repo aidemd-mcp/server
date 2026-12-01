@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
 import type { BoardColumnId } from "@/types/index.js";
 import Notice from "@/observer/page/shared/Notice/index.js";
-import type { BoardModel, BoardView, DrawerItem, NoticeModel, PlanningState } from "@/observer/page/types/index.js";
+import type { BoardModel, BoardView, DrawerItem, NoticeModel, PlanningState, PlanningViews } from "@/observer/page/types/index.js";
 import BacklogView from "../BacklogView/index.js";
 import buildBacklogModel from "../BacklogView/buildBacklogModel/index.js";
 import BoardPanel from "../BoardPanel/index.js";
 import EpicsView from "../EpicsView/index.js";
 import buildEpicsModel from "../EpicsView/buildEpicsModel/index.js";
 import RoadmapView from "../RoadmapView/index.js";
-import buildRoadmapModel from "../RoadmapView/buildRoadmapModel/index.js";
 import buildPlanningNotice from "./buildPlanningNotice/index.js";
 import usePlanningRead from "./usePlanningRead/index.js";
 import ViewSwitch from "./ViewSwitch/index.js";
@@ -25,7 +24,7 @@ function PlanningNotice({ notice }: { notice: NoticeModel }) {
 
 /**
  * What the selected planning view draws for its read: a calm "Loading…" line, the view built from
- * its model, the read's own notice (not set up, no roadmap, unavailable), or, when a read failed
+ * its model, the read's own notice (unavailable), or, when a read failed
  * with nothing to show, the error notice. A failed re-read keeps the last data drawn. Only this
  * area is ever replaced; the board and the switch around it are not.
  */
@@ -34,12 +33,18 @@ function PlanningBody({
 	planning,
 	readAt,
 	focusSprint,
+	views,
+	today,
+	narrow,
 	onOpen,
 }: {
 	view: Exclude<BoardView, "board">;
 	planning: PlanningState;
 	readAt: string;
 	focusSprint: string | null;
+	views: PlanningViews;
+	today: string;
+	narrow: boolean;
 	onOpen(item: DrawerItem): void;
 }) {
 	const open = (slug: string) => onOpen({ kind: "task", slug });
@@ -53,9 +58,9 @@ function PlanningBody({
 		);
 	}
 	if (data.state !== "available") return <PlanningNotice notice={buildPlanningNotice({ result: data, readAt })} />;
-	if (view === "backlog" && "groups" in data) return <BacklogView model={buildBacklogModel({ result: data })} focusSprint={focusSprint} onOpen={open} />;
+	if (view === "backlog" && "groups" in data) return <BacklogView model={buildBacklogModel({ result: data, view: views.backlog })} view={views.backlog} narrow={narrow} focusSprint={focusSprint} onChange={views.setBacklog} onOpen={open} />;
 	if (view === "epics" && "epics" in data) return <EpicsView model={buildEpicsModel({ result: data })} onOpen={open} />;
-	if (view === "roadmap" && "sections" in data) return <RoadmapView model={buildRoadmapModel({ result: data })} onOpen={open} />;
+	if (view === "roadmap" && "rows" in data) return <RoadmapView result={data} view={views.roadmap} today={today} narrow={narrow} onChange={views.setRoadmap} scroll={views.scroll} onOpen={onOpen} />;
 	return null;
 }
 
@@ -78,6 +83,9 @@ export default function BoardArea({
 	token,
 	projectKey,
 	statusAt,
+	views,
+	today,
+	narrow,
 }: {
 	board: BoardModel;
 	view: BoardView;
@@ -89,6 +97,12 @@ export default function BoardArea({
 	projectKey: string;
 	/** The project's latest status frame's `generatedAt`; null before the first frame. */
 	statusAt: string | null;
+	/** The planning views' state, held by the session view: the Backlog and the Roadmap each take their half. */
+	views: PlanningViews;
+	/** The viewer's local date, `YYYY-MM-DD`. */
+	today: string;
+	/** Whether the area is drawn at phone width: false in the desktop drawer, true in the Board tab. */
+	narrow: boolean;
 }) {
 	const [focusSprint, setFocusSprint] = useState<string | null>(null);
 	const planning = usePlanningRead({ view, token, projectKey, statusAt });
@@ -109,7 +123,7 @@ export default function BoardArea({
 			{view === "board" ? (
 				<BoardPanel board={board} expanded={expanded} onToggle={onToggle} onOpen={onOpen} onView={pick} />
 			) : (
-				<PlanningBody view={view} planning={planning} readAt={readAt} focusSprint={focusSprint} onOpen={onOpen} />
+				<PlanningBody view={view} planning={planning} readAt={readAt} focusSprint={focusSprint} views={views} today={today} narrow={narrow} onOpen={onOpen} />
 			)}
 		</>
 	);

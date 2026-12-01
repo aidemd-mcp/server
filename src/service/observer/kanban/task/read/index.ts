@@ -1,17 +1,16 @@
-import { readFile } from "node:fs/promises";
 import locateBoard from "@/service/observer/kanban/shared/locateBoard/index.js";
-import detectLayout from "@/service/observer/kanban/shared/detectLayout/index.js";
 import readSessionKanban from "@/service/observer/kanban/shared/readSessionKanban/index.js";
-import namesSlug from "@/service/observer/kanban/shared/namesSlug/index.js";
-import parseTaskNote from "@/service/observer/kanban/shared/parseTaskNote/index.js";
-import findTaskFile from "@/service/observer/kanban/task/read/findTaskFile/index.js";
+import findTaskCopies from "@/service/observer/kanban/task/read/findTaskCopies/index.js";
+import pickCopy from "@/service/observer/kanban/task/read/pickCopy/index.js";
+import findMissingRefs from "@/service/observer/kanban/task/read/findMissingRefs/index.js";
 import type { ReportedLocation, TaskReadResult } from "@/service/observer/kanban/types/index.js";
 
 /**
  * Reads one task's full note from this project's board folder: locates the board from the project's
- * brain config and the reported kanban tag (or the user's kanban folder override), finds the slug's note confined to that board,
- * and returns its text exactly as stored with the parsed task. Unavailable, not-found and refused
- * are results, not throws. Never writes.
+ * brain config and the reported kanban tag (or the user's kanban folder override), finds every copy
+ * of the slug confined to that board, opens the copy every view shows (the first readable one in
+ * folder order, else the first), and returns its text exactly as stored with the parsed task and the
+ * slugs it names that have no note. Unavailable, not-found and refused are results, not throws. Never writes.
  */
 export default async function read({
 	reported,
@@ -28,29 +27,18 @@ export default async function read({
 	const board = await locateBoard({ projectRoot, reported, kanbanOverride });
 	if (board.state === "unavailable") return board;
 
-	// 2. Find the slug's note inside the board, searching the folders of the board's layout.
-	const layout = await detectLayout({ boardFolder: board.boardFolder });
-	const file = await findTaskFile({ boardFolder: board.boardFolder, slug, layout });
-	if (file.state === "not-found") return { state: "not-found", slug };
-	if (file.state === "refused") return { state: "refused", slug, detail: file.detail };
+	// 2. Find every copy of the slug inside the board, in task-folder lookup order.
+	const found = await findTaskCopies({ boardFolder: board.boardFolder, slug });
+	if (found.state === "not-found") return { state: "not-found", slug };
+	if (found.state === "refused") return { state: "refused", slug, detail: found.detail };
 
-	// 3. Read the note's full text.
-	let markdown: string;
-	try {
-		markdown = await readFile(file.path, "utf-8");
-	} catch (error) {
-		const code = (error as NodeJS.ErrnoException).code ?? "unknown error";
-		return { state: "refused", slug, detail: `cannot be read: ${code}` };
-	}
-
-	// 4. Mark the task when the session record names it, then parse it.
+	// 3. Open the copy the views show, marking the task when the session record names it.
 	const sessionKanban = await readSessionKanban({ projectRoot });
-	const task = parseTaskNote({
-		slug,
-		column: file.column,
-		markdown,
-		inSession: namesSlug({ text: sessionKanban, slug }),
-	});
+	const picked = await pickCopy({ slug, copies: found.copies, sessionKanban });
+	if (picked.state === "refused") return { state: "refused", slug, detail: picked.detail };
 
-	return { state: "found", slug, column: file.column, markdown, task };
+	// 4. Name the references of the task that no note answers.
+	const missingRefs = await findMissingRefs({ boardFolder: board.boardFolder, task: picked.task });
+
+	return { state: "found", slug, column: picked.column, markdown: picked.markdown, task: picked.task, missingRefs };
 }

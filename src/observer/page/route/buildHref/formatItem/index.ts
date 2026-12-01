@@ -11,5 +11,8 @@ export default function formatItem(item: DrawerItem): string {
 			return `file:${item.path}`;
 		case "event":
 			return `event:${item.sessionId}:${item.seq}`;
+		case "sprint":
+			if (item.epic === undefined) return `sprint:${item.name}`;
+			return `sprint:${item.name}/${item.epic ?? ""}`;
 	}
 }

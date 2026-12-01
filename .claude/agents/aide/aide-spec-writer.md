@@ -181,7 +181,7 @@ For `.aide` write:
 - **Strategy needed**: yes/no — the pipeline test (`.aide/docs/aide-spec.md`, "When to fill body sections — the pipeline test"). **Yes** when the feature is a pipeline: several modules that each do one specific thing in a specific order, handing off through calls, events, a clock or state changes. The end-to-end strategy goes in the parent spec's body and each module's slice in its own. **No** when the module is self-contained — it does one thing and its name says it all. Research is not the trigger: signal Strategy independently of Research. Never answer "no" because the hand-offs are already settled in `session.aide` or `brief.aide` — neither is durable intent. If you can't tell whether it's a pipeline, say so and let the orchestrator ask the user.
 - **Recommended next step**: `/aide:research` (research needed) | `/aide:synthesize` (strategy needed but not research) | `/aide:plan` (strategy not needed — orchestrator passes user implementation context to architect, after research if research is needed)
 
-The spec stays on disk as `proposed`. The user reviews the file itself; the orchestrator records the approval.
+The spec stays on disk as `proposed`. The orchestrator shows it to the user in chat and records the approval.
 
 For `session.aide` CREATE:
 - **Verdict**: CREATED, EXISTS (the file was already there; nothing written) or REFUSED (`.aide/` missing)

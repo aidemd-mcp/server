@@ -7,7 +7,7 @@ import buildUnavailable from "./buildUnavailable/index.js";
 import findLinkedSlugs from "./findLinkedSlugs/index.js";
 
 /**
- * The Board tab's model: its toolbar, then the columns the board carries (four in the sprint layout, five in the old one) with their count line when the observer located the board,
+ * The Board tab's model: its toolbar, then its four columns with their count line when the observer located the board,
  * else the notice for why it did not. A project with no reported root has no board to look for and
  * gets a calm notice; before the first view arrives the notice says so. `focus` is the session whose
  * `task` events outline cards as this session's.

@@ -12,6 +12,7 @@ import getSessionPage from "../../routes/getSessionPage/index.js";
 import getBacklog from "../../routes/getBacklog/index.js";
 import getEpics from "../../routes/getEpics/index.js";
 import getRoadmap from "../../routes/getRoadmap/index.js";
+import getSprint from "../../routes/getSprint/index.js";
 import getTask from "../../routes/getTask/index.js";
 import listProjects from "../../routes/listProjects/index.js";
 import listSessions from "../../routes/listSessions/index.js";
@@ -32,6 +33,7 @@ describe("matchRoute — resolves every route", () => {
 		{ method: "GET", pathname: "/api/projects/proj-abcdef/backlog", handler: getBacklog, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
 		{ method: "GET", pathname: "/api/projects/proj-abcdef/epics", handler: getEpics, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
 		{ method: "GET", pathname: "/api/projects/proj-abcdef/roadmap", handler: getRoadmap, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
+		{ method: "GET", pathname: "/api/projects/proj-abcdef/sprint/s3", handler: getSprint, params: { project: "proj-abcdef", name: "s3" }, readRoute: true, tokenAccess: "required" },
 		{ method: "GET", pathname: "/api/projects/proj-abcdef/sessions", handler: listSessions, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
 		{ method: "POST", pathname: "/api/projects/proj-abcdef/sessions/abc-123/archive", handler: archiveSession, params: { project: "proj-abcdef", id: "abc-123" }, readRoute: true, tokenAccess: "required" },
 	{ method: "GET", pathname: "/api/projects/proj-abcdef/archive", handler: listArchived, params: { project: "proj-abcdef" }, readRoute: true, tokenAccess: "required" },
@@ -41,6 +43,12 @@ describe("matchRoute — resolves every route", () => {
 		{ method: "GET", pathname: "/api/stream", handler: streamUpdates, params: {}, readRoute: true, tokenAccess: "required" },
 	])("$method $pathname", ({ method, pathname, handler, params, readRoute, tokenAccess }) => {
 		expect(matchRoute({ method, pathname })).toEqual({ kind: "route", handler, params, readRoute, tokenAccess });
+	});
+
+	it("passes an encoded traversal as a sprint name for the read to refuse", () => {
+		const result = matchRoute({ method: "GET", pathname: "/api/projects/proj-abcdef/sprint/%2E%2E%2Fx" });
+
+		expect(result).toEqual({ kind: "route", handler: getSprint, params: { project: "proj-abcdef", name: "../x" }, readRoute: true, tokenAccess: "required" });
 	});
 
 	it("decodes a param once", () => {

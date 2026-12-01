@@ -7,6 +7,7 @@ import getEvents from "../../routes/getEvents/index.js";
 import getFile from "../../routes/getFile/index.js";
 import getIndex from "../../routes/getIndex/index.js";
 import getRoadmap from "../../routes/getRoadmap/index.js";
+import getSprint from "../../routes/getSprint/index.js";
 import getStatus from "../../routes/getStatus/index.js";
 import getSessionPage from "../../routes/getSessionPage/index.js";
 import getTask from "../../routes/getTask/index.js";
@@ -50,6 +51,7 @@ const HANDLERS: Record<(typeof routeTable)[number]["name"], RouteHandler> = {
 	getBacklog,
 	getEpics,
 	getRoadmap,
+	getSprint,
 	listSessions,
 	archiveSession,
 	listArchived,

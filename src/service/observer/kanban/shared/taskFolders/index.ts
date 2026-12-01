@@ -1,13 +1,9 @@
-import type { BoardLayout, TaskFolderId } from "@/service/observer/kanban/types/index.js";
+import type { TaskFolderId } from "@/service/observer/kanban/types/index.js";
 
 /**
- * The task folders a layout reads or searches, in lookup order: the first copy of a slug wins.
- * The sprint layout puts the four columns first, then `backlog/`, then `archive/`; the legacy
- * layout has its five columns and never an `archive/`.
+ * The task folders a board reads or searches, in lookup order: the first copy of a slug wins.
+ * The four columns come first, then `backlog/`, then `archive/`. A folder missing on disk is empty.
  */
-const TASK_FOLDERS = {
-	sprint: ["todo", "in-progress", "in-review", "done", "backlog", "archive"],
-	legacy: ["backlog", "todo", "in-progress", "in-review", "done"],
-} as const satisfies Record<BoardLayout, readonly TaskFolderId[]>;
+const TASK_FOLDERS: readonly TaskFolderId[] = ["todo", "in-progress", "in-review", "done", "backlog", "archive"];
 
 export default TASK_FOLDERS;

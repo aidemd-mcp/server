@@ -19,9 +19,13 @@ const mockRoadmap = fetchRoadmap as ReturnType<typeof vi.fn>;
 
 type Props = { view: BoardView; statusAt: string | null };
 
-/** A read that answers with a not-set-up result whose hint names the call, so tests can tell answers apart. */
-function makeAnswer(hint: string): ApiResult<PlanningData> {
-	return { ok: true, data: { state: "not-set-up", hint } };
+/** An unavailable-board answer whose detail names the call, so tests can tell answers apart. */
+function unavailable(detail: string): PlanningData {
+	return { state: "unavailable", reason: "no-kanban-tag", detail, hint: "Report the folder." };
+}
+
+function makeAnswer(detail: string): ApiResult<PlanningData> {
+	return { ok: true, data: unavailable(detail) };
 }
 
 /** Mounts `usePlanningRead` for one project and exposes the latest state. Timers and the clock are fake; `settle` waits on real microtask turns. */
@@ -76,7 +80,7 @@ describe("usePlanningRead", () => {
 		await probe.settle();
 		expect(mockBacklog).toHaveBeenCalledTimes(1);
 		expect(mockBacklog).toHaveBeenCalledWith({ token: "tok", projectKey: "demo" });
-		expect(probe.state).toEqual({ state: "ready", data: { state: "not-set-up", hint: "backlog" }, refreshing: false });
+		expect(probe.state).toEqual({ state: "ready", data: unavailable("backlog"), refreshing: false });
 		probe.view.unmount();
 	});
 
@@ -131,11 +135,11 @@ describe("usePlanningRead", () => {
 		await vi.advanceTimersByTimeAsync(2500);
 		probe.rerender({ view: "backlog", statusAt: "t1" });
 		await probe.settle();
-		expect(probe.state).toEqual({ state: "ready", data: { state: "not-set-up", hint: "backlog" }, refreshing: true });
+		expect(probe.state).toEqual({ state: "ready", data: unavailable("backlog"), refreshing: true });
 
 		resolveSecond(makeAnswer("second"));
 		await probe.settle();
-		expect(probe.state).toEqual({ state: "ready", data: { state: "not-set-up", hint: "second" }, refreshing: false });
+		expect(probe.state).toEqual({ state: "ready", data: unavailable("second"), refreshing: false });
 		probe.view.unmount();
 	});
 
@@ -148,7 +152,7 @@ describe("usePlanningRead", () => {
 		probe.rerender({ view: "backlog", statusAt: "t1" });
 		await probe.settle();
 
-		expect(probe.state).toEqual({ state: "error", message: "boom", data: { state: "not-set-up", hint: "backlog" } });
+		expect(probe.state).toEqual({ state: "error", message: "boom", data: unavailable("backlog") });
 		probe.view.unmount();
 	});
 
@@ -173,7 +177,7 @@ describe("usePlanningRead", () => {
 		resolveBacklog(makeAnswer("late backlog"));
 		await probe.settle();
 
-		expect(probe.state).toEqual({ state: "ready", data: { state: "not-set-up", hint: "epics" }, refreshing: false });
+		expect(probe.state).toEqual({ state: "ready", data: unavailable("epics"), refreshing: false });
 		await vi.advanceTimersByTimeAsync(5000);
 		expect(mockBacklog).toHaveBeenCalledTimes(1);
 		probe.view.unmount();

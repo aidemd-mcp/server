@@ -5,7 +5,7 @@ import findModuleRow from "@/observer/page/SessionView/Drawer/findModuleRow/inde
 /**
  * The header an item shows before (or without) its content: the kind word and title the drawer
  * would carry for it, from the item alone. A module or an AIDE file shows as its module, any other
- * file by its path, a task by its slug, an event by its link spelling.
+ * file by its path, a task by its slug, a sprint by its name, an event by its link spelling.
  */
 export default function describeItem({ item, context }: { item: DrawerItem; context: DrawerContext }): Pick<DrawerModel, "kind" | "title" | "titleMono"> {
 	switch (item.kind) {
@@ -18,6 +18,8 @@ export default function describeItem({ item, context }: { item: DrawerItem; cont
 		}
 		case "task":
 			return { kind: "Task", title: item.slug, titleMono: false };
+		case "sprint":
+			return { kind: "Sprint", title: item.name, titleMono: false };
 		case "event":
 			return { kind: "Event", title: `${item.sessionId}:${item.seq}`, titleMono: true };
 	}

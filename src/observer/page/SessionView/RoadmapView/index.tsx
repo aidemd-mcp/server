@@ -1,60 +1,57 @@
-import type { PlanningTaskRow, RoadmapEntryModel, RoadmapModel } from "@/observer/page/types/index.js";
-import PlanningRow from "@/observer/page/SessionView/PlanningRow/index.js";
-import RoadmapEntry from "./RoadmapEntry/index.js";
-
-function Ranked({ entries, onOpen }: { entries: RoadmapEntryModel[]; onOpen(slug: string): void }) {
-	if (entries.length === 0) return null;
-	return (
-		<ol className="pl-list">
-			{entries.map((entry) => (
-				<RoadmapEntry key={`${entry.rank}-${entry.kind === "missing" ? entry.slug : entry.task.slug}`} entry={entry} onOpen={onOpen} />
-			))}
-		</ol>
-	);
-}
-
-function Unranked({ rows, onOpen }: { rows: PlanningTaskRow[]; onOpen(slug: string): void }) {
-	if (rows.length === 0) return null;
-	return (
-		<>
-			<h4 className="pl-sub">Unranked</h4>
-			<ul className="pl-list">
-				{rows.map((row) => (
-					<PlanningRow key={row.slug} row={row} onOpen={onOpen} />
-				))}
-			</ul>
-		</>
-	);
-}
+import { useEffect, useMemo, type MutableRefObject } from "react";
+import type { AvailableRoadmap } from "@/types/index.js";
+import type { AxisScroll, DrawerItem, RoadmapViewState } from "@/observer/page/types/index.js";
+import keepKnown from "@/observer/page/SessionView/shared/keepKnown/index.js";
+import NO_EPIC from "@/observer/page/SessionView/shared/noEpic/index.js";
+import buildTimeline from "./buildTimeline/index.js";
+import Controls from "./Controls/index.js";
+import Timeline from "./Timeline/index.js";
 
 /**
- * The Roadmap view, read-only: a section per epic in the roadmap's order (title, progress, target,
- * `Not ranked` when the roadmap leaves the epic out), its ranked entries as a numbered list, then its
- * unranked tasks; then the Unplanned section the same way. Every task is a button that opens it in the drawer.
+ * The Roadmap view, read-only: the controls, then the epics and sprints as a Jira-style timeline, or
+ * `Nothing planned yet` when the read holds no epic, no sprint and no date. The model is built in a memo
+ * over the read, the view state and today's date, so scrolling and re-renders that change none of
+ * them do not rebuild it. An effect drops epic and sprint choices that left the read. A sprint's row or
+ * bar, or its mark under the axis, opens its details through `onOpen`; an epic's toggle is held in the view state, above this view.
  */
-export default function RoadmapView({ model, onOpen }: { model: RoadmapModel; onOpen(slug: string): void }) {
+export default function RoadmapView({
+	result,
+	view,
+	today,
+	narrow,
+	onChange,
+	scroll,
+	onOpen,
+}: {
+	result: AvailableRoadmap;
+	view: RoadmapViewState;
+	today: string;
+	narrow: boolean;
+	onChange(next: RoadmapViewState): void;
+	scroll: MutableRefObject<AxisScroll>;
+	onOpen(item: DrawerItem): void;
+}) {
+	const model = useMemo(() => buildTimeline({ result, view, today }), [result, view, today]);
+	const { options } = model;
+	useEffect(() => {
+		const epics = keepKnown({ chosen: view.epics, options: [...options.epics.map((epic) => epic.slug), ...(options.hasNoEpic ? [NO_EPIC] : [])] });
+		const sprints = keepKnown({ chosen: view.sprints, options: options.sprints });
+		if (epics.length !== view.epics.length || sprints.length !== view.sprints.length) onChange({ ...view, epics, sprints });
+	}, [view, options, onChange]);
+	const toggle = (key: string) => {
+		const row = model.rows.find((candidate) => candidate.kind === "epic" && candidate.key === key);
+		if (row?.kind === "epic") onChange({ ...view, toggled: { ...view.toggled, [key]: !row.open } });
+	};
+
 	return (
-		<div className="pl">
-			{model.sections.map((section) => (
-				<section key={section.slug} className="pl-group" aria-label={section.heading}>
-					<div className="pl-h">
-						<h3>{section.heading}</h3>
-						{section.badge !== null && <span className="av-badge outline">{section.badge}</span>}
-						{section.target !== null && <span className="t2">{section.target}</span>}
-						{section.progress !== null && <span className="t2 count">{section.progress}</span>}
-					</div>
-					<Ranked entries={section.entries} onOpen={onOpen} />
-					<Unranked rows={section.unranked} onOpen={onOpen} />
-				</section>
-			))}
-			{(model.unplanned.length > 0 || model.unrankedUnplanned.length > 0) && (
-				<section className="pl-group" aria-label="Unplanned">
-					<div className="pl-h">
-						<h3>Unplanned</h3>
-					</div>
-					<Ranked entries={model.unplanned} onOpen={onOpen} />
-					<Unranked rows={model.unrankedUnplanned} onOpen={onOpen} />
-				</section>
+		<div className="rm">
+			<Controls view={view} options={options} hidden={model.hidden} narrow={narrow} onChange={onChange} />
+			{model.nothing ? (
+				<p className="pl-muted" role="status">
+					Nothing planned yet
+				</p>
+			) : (
+				<Timeline model={model} narrow={narrow} scroll={scroll} onToggle={toggle} onOpen={onOpen} />
 			)}
 		</div>
 	);

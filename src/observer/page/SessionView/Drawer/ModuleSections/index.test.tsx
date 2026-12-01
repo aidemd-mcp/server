@@ -9,7 +9,7 @@ const LIST: DrawerSection[] = [
 	{ kind: "brief", label: "brief", path: "", status: null, blocks: [{ heading: "Body", icon: "list", badge: null, type: "pre", text: "BRIEF-BODY" }] },
 ];
 
-const html = (open: DrawerSection["kind"]) => renderToStaticMarkup(<ModuleSections list={LIST} open={open} />);
+const html = (open: DrawerSection["kind"]) => renderToStaticMarkup(<ModuleSections list={LIST} open={open} onOpen={() => undefined} />);
 
 describe("ModuleSections", () => {
 	it("draws one accordion row per file, labelled by file name and titled by its path", () => {

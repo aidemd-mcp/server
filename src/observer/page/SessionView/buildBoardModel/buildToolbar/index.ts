@@ -10,15 +10,12 @@ function joinNames({ names }: { names: string[] }): string {
 }
 
 /**
- * The line over the board's columns, already worded. An old-layout board carries the reader's
- * migrate hint as it is. A sprint board names its active sprint with dates and goal; with none
+ * The line over the board's columns, already worded. The board names its active sprint with dates and goal; with none
  * active it says so and offers the next planned sprint (named with its start when it has one), or
  * says none is planned; with several marked active it names them and says a start or close did not
  * finish.
  */
 export default function buildToolbar({ board }: { board: Board }): BoardToolbarModel {
-	if (board.layout === "legacy") return { kind: "legacy", hint: board.hint };
-
 	const { sprint } = board;
 	if (sprint.state === "active") {
 		return {

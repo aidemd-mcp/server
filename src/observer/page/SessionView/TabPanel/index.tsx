@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { BoardColumnId } from "@/types/index.js";
-import type { BoardView, DrawerItem, SessionModel, SessionTab } from "@/observer/page/types/index.js";
+import type { BoardView, DrawerItem, PlanningViews, SessionModel, SessionTab } from "@/observer/page/types/index.js";
 import BoardArea from "@/observer/page/SessionView/BoardArea/index.js";
 import toggleColumn from "@/observer/page/SessionView/BoardPanel/toggleColumn/index.js";
 import PlansTable from "@/observer/page/SessionView/PlansTable/index.js";
@@ -13,7 +13,9 @@ import useTreeView from "./useTreeView/index.js";
 /**
  * The one tab panel of the session view: the selected tab's content under the strip, labelled by
  * that tab. The History tab (phone only) has no content here, since the history column is the
- * page's own region and the stylesheet swaps the two. It holds the tree tab's filter, toggles
+ * page's own region and the stylesheet swaps the two. The board tab is always the phone's, so it is
+ * drawn `narrow`; the planning views' state comes from the session view, which holds it above every
+ * tab. It holds the tree tab's filter, toggles
  * and folding and the board's expanded columns, so
  * they survive a switch to another tab and back (the handoff keeps them in the one viewer state).
  */
@@ -28,6 +30,8 @@ export default function TabPanel({
 	onView,
 	statusAt,
 	onOpen,
+	views,
+	today,
 }: {
 	tab: SessionTab;
 	model: SessionModel;
@@ -41,6 +45,10 @@ export default function TabPanel({
 	/** The project's latest status frame's `generatedAt`; null before the first frame. */
 	statusAt: string | null;
 	onOpen(item: DrawerItem): void;
+	/** The planning views' state, held by the session view and handed on to the board tab. */
+	views: PlanningViews;
+	/** The viewer's local date, `YYYY-MM-DD`. */
+	today: string;
 }) {
 	const [treeView, setTreeView] = useTreeView({ tree: model.tree });
 	const [expanded, setExpanded] = useState<ReadonlySet<BoardColumnId>>(() => new Set());
@@ -59,6 +67,9 @@ export default function TabPanel({
 					token={token}
 					projectKey={projectKey}
 					statusAt={statusAt}
+					views={views}
+					today={today}
+					narrow
 				/>
 			)}
 			{tab === "record" && <RecordView record={model.record} />}

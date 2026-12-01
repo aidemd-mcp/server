@@ -1,5 +1,5 @@
 ---
-status: approved
+status: proposed
 intent: >
   Observer pass: make the one-per-machine observer mandatory and the single
   source of truth for a project's sessions, with three MCP tools (start with
@@ -382,9 +382,9 @@ intent: >
 
 ### Sprint-layout boards (kanban roadmap task)
 
-158. **Sprint-layout boards.** (Kanban roadmap task, architect 2026-11-29; supersedes commitment 22's five columns and its "`archive/` is never read" rule for boards with a `sprints/` folder.) A board folder with a `sprints/` subfolder is the sprint layout: the board shows the four columns `todo`, `in-progress`, `in-review`, `done` under the one sprint note marked `status: active` (or none, or a conflict naming every active sprint), and `backlog/` and `archive/` are task folders, not columns. The board in the status reads only the four column folders and the sprint notes; `backlog/`, `archive/`, `epics/` and `roadmap.md` are read only by the on-request backlog, epics and roadmap reads (`src/service/observer/kanban` commitments 10-18), never by a status rebuild. Task lookup searches the columns, then `backlog/`, then `archive/`. A board without `sprints/` keeps commitment 22 exactly, plus a migrate hint.
+158. **The board and the folders beside it.** (Kanban roadmap task; amended 2026-11-30; supersedes commitment 22's column list and its "`archive/` is never read" rule.) Every board is read the same way: the four columns `todo`, `in-progress`, `in-review`, `done` under the one sprint note marked `status: active` (or none, or a conflict naming every active sprint); `backlog/` and `archive/` are task folders, not columns. A missing folder, `sprints/` included, is empty: no sprint notes means no active sprint. The columns hold only tasks whose own sprint is the active one, and none when no sprint is active; a column task of any other sprint or none is listed in the backlog read with its folder (user, 2026-11-30), as is one whose note cannot be parsed, unassigned (proposed, not confirmed by the user). The board in the status reads only the four column folders and the sprint notes, and looks up by slug whether a shown task also sits in `backlog/` or `archive/`; the backlog read reads the column folders again beside `backlog/`; notes in `backlog/`, `archive/` and `epics/` are read only by the on-request backlog, epics, roadmap, one-sprint and one-task reads (`src/service/observer/kanban` commitments 15-42), never by a status rebuild. Task lookup searches the columns, then `backlog/`, then `archive/`.
 
-159. **Answers beside unavailable.** (Kanban roadmap task, architect 2026-11-29; amends commitment 110.) `BoardUnavailable.reason` keeps commitment 110's exact list and is shared by the board, the task read and the three planning reads. Two further answers are not failures and carry no reason: `not-set-up` (a planning read on an old-layout board, with the migrate hint) and the roadmap's `no-roadmap` (missing or unreadable `roadmap.md`). The migrate hint lives in `kanban/shared/migrateHint`, not in `boardHints`.
+159. **Answers beside unavailable.** (Kanban roadmap task; amended 2026-11-30; amends commitment 110.) `BoardUnavailable.reason` keeps commitment 110's exact list and is shared by the board, the task read and the four planning reads (backlog, epics, roadmap, one sprint). The backlog, epics and roadmap reads answer only `available` or `unavailable`; the task read and the one-sprint read add `not-found` and `refused`. Every hint lives in `boardHints`.
 
 ## Cross-module contracts
 

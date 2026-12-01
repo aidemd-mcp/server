@@ -27,8 +27,21 @@ describe("parseTaskNote", () => {
 			type: "feature",
 			tags: [],
 			updated: "2026-11-22T11:30:00",
+			created: "2026-11-22T10:00:00",
 			inSession: false,
 		});
+	});
+
+	it.each([
+		["a date", "created: 2026-11-22", "2026-11-22"],
+		["a YAML timestamp", "created: 2026-11-22T10:00:00", "2026-11-22T10:00:00"],
+		["a quoted string", "created: '2026-11-22T10:00'", "2026-11-22T10:00"],
+	])("reads created from %s", (_name, frontmatter, expected) => {
+		expect(parse(makeNote({ frontmatter }))).toMatchObject({ created: expected });
+	});
+
+	it("leaves created out when absent", () => {
+		expect(parse(makeNote({ frontmatter: "priority: p1" }))).not.toHaveProperty("created");
 	});
 
 	it("defaults the priority to p2 when absent", () => {

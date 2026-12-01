@@ -9,26 +9,6 @@ function unavailable({ reason, detail }: { reason: BoardUnavailable["reason"]; d
 }
 
 describe("buildPlanningNotice", () => {
-	it("words a board in the old layout as calm and carries the reader's migrate hint", () => {
-		expect(buildPlanningNotice({ result: { state: "not-set-up", hint: "Run /aide:upgrade." }, readAt: READ_AT })).toEqual({
-			tone: "calm",
-			icon: "folder-off",
-			heading: "Sprints not set up",
-			text: "Run /aide:upgrade.",
-			meta: null,
-		});
-	});
-
-	it("words a project with no roadmap as calm, with the reader's detail as meta", () => {
-		expect(buildPlanningNotice({ result: { state: "no-roadmap", kanbanTag: "proj", detail: "roadmap.md is missing" }, readAt: READ_AT })).toEqual({
-			tone: "calm",
-			icon: "folder-off",
-			heading: "No roadmap yet",
-			text: "This project has no roadmap. The kanban agent writes it when epics or tasks are ranked.",
-			meta: "roadmap.md is missing",
-		});
-	});
-
 	it("gives an unavailable board the same words the board's own notice uses", () => {
 		const notice = buildPlanningNotice({ result: unavailable({ reason: "no-kanban-tag", detail: "no session reported a kanban tag" }), readAt: READ_AT });
 		expect(notice).toEqual({

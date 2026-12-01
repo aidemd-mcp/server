@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import type { DrawerBlockModel } from "@/observer/page/types/index.js";
+import { describe, expect, it, vi } from "vitest";
+import type { DrawerBlockModel, PlanningItem } from "@/observer/page/types/index.js";
+import findElements from "@/observer/page/__fixtures__/findElements/index.js";
+import PlanningRow from "@/observer/page/SessionView/PlanningRow/index.js";
 import DrawerBlock from "./index.js";
 
 const BASE = { heading: "Heading", icon: "doc", badge: null } as const;
-const html = (block: DrawerBlockModel) => renderToStaticMarkup(<DrawerBlock block={block} />);
+const html = (block: DrawerBlockModel) => renderToStaticMarkup(<DrawerBlock block={block} onOpen={() => undefined} />);
 
 describe("DrawerBlock", () => {
 	it("opens with an h4 of the icon and heading, and a badge when there is one", () => {
@@ -82,5 +84,63 @@ describe("DrawerBlock", () => {
 		expect(markup).toContain('<li class="issue"><span class="ck" aria-hidden="true"></span><span><span class="loc">rank.ts:42</span><span class="what">Ties fall back<span class="sr"> (open)</span></span></span></li>');
 		expect(markup).toContain('<li class="issue on"><span class="ck" aria-hidden="true"><span class="ic i-check" aria-hidden="true"></span></span><span><span class="loc">weights.ts:9</span><span class="what">Not frozen<span class="sr"> (fixed)</span></span></span></li>');
 		expect(markup).toContain('<li class="issue"><span class="ck" aria-hidden="true"></span><span><span class="what">No location');
+	});
+
+	describe("a tasks block", () => {
+		const ITEMS: PlanningItem[] = [
+			{ row: { slug: "wire-up", title: "Wire it up", priority: "p1", epic: null, chips: ["Blocked by schema"], unreadable: null, sprint: null }, state: "Todo" },
+			{ row: { slug: "tests", title: "Tests", priority: null, epic: null, chips: [], unreadable: null, sprint: null }, state: "Done" },
+		];
+		const block: DrawerBlockModel = { ...BASE, type: "tasks", items: ITEMS };
+
+		it("draws one planning row per task in a list, its folder word first and its chips as text", () => {
+			const markup = html(block);
+			expect(markup).toContain('<ul class="pl-list"><li class="pl-item">');
+			expect(markup).toContain('<span class="av-badge neutral">Todo</span>');
+			expect(markup).toContain('<span class="av-badge outline">Blocked by schema</span>');
+			expect(markup).toContain('<span class="av-badge neutral">Done</span>');
+		});
+
+		it("opens the task by slug through onOpen and calls nothing else", () => {
+			const onOpen = vi.fn();
+			const rows = findElements({ node: DrawerBlock({ block, onOpen }), match: (element) => element.type === PlanningRow });
+			expect(rows.map((row) => row.key)).toEqual(["wire-up", "tests"]);
+			(rows[1]!.props.onOpen as (slug: string) => void)("tests");
+			expect(onOpen).toHaveBeenCalledTimes(1);
+			expect(onOpen).toHaveBeenCalledWith({ kind: "task", slug: "tests" });
+		});
+	});
+
+	describe("a key/value row of references", () => {
+		const block: DrawerBlockModel = {
+			...BASE,
+			type: "kv",
+			rows: [
+				{ key: "Sprint", value: "s4", mono: false },
+				{
+					key: "Blocked by",
+					refs: [
+						{ slug: "schema", missing: false },
+						{ slug: "gone", missing: true },
+					],
+				},
+			],
+		};
+
+		it("draws a link button per present slug and muted text, not a control, for a missing one", () => {
+			const markup = html(block);
+			expect(markup).toContain('<dt>Sprint</dt><dd>s4</dd>');
+			expect(markup).toContain('<dt>Blocked by</dt><dd class="mono dd-refs"><button type="button" class="av-linkbtn">schema</button><span class="t3">gone (missing)</span></dd>');
+			expect(markup.match(/<button/g)).toHaveLength(1);
+		});
+
+		it("opens the present task through onOpen and calls nothing else", () => {
+			const onOpen = vi.fn();
+			const buttons = findElements({ node: DrawerBlock({ block, onOpen }), match: (element) => element.type === "button" });
+			expect(buttons).toHaveLength(1);
+			(buttons[0]!.props.onClick as () => void)();
+			expect(onOpen).toHaveBeenCalledTimes(1);
+			expect(onOpen).toHaveBeenCalledWith({ kind: "task", slug: "schema" });
+		});
 	});
 });

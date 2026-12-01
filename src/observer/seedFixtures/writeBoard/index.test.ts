@@ -21,11 +21,11 @@ function makeTask(overrides: Partial<FixtureTask> = {}): FixtureTask {
 }
 
 describe("writeBoard", () => {
-	it("writes the five column folders under kanban/<tag>, even when empty", async () => {
+	it("writes the four columns, backlog and archive under kanban/<tag>, even when empty, and nothing else without a plan", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [] });
 
 		const columns = (await readdir(join(brainPath, "kanban", "aidemd-mcp"))).sort();
-		expect(columns).toEqual(["backlog", "done", "in-progress", "in-review", "todo"]);
+		expect(columns).toEqual(["archive", "backlog", "done", "in-progress", "in-review", "todo"]);
 	});
 
 	it("writes each task as <column>/<slug>.md with priority, type, tags and the default title heading", async () => {
@@ -60,13 +60,12 @@ describe("writeBoard", () => {
 		expect(task).toMatchObject({ state: "readable", title: "Wire it", priority: "p1", column: "done" });
 	});
 
-	it("writes no sprint-layout folders and no roadmap without a plan, even for a task that carries planning fields", async () => {
-		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [makeTask()] });
+	it("writes no sprint or epic folder and no roadmap without a plan, even for a task that carries planning fields", async () => {
+		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [makeTask({ sprint: "2026-11-s3", epic: "observer" })] });
 
 		const folders = await readdir(join(brainPath, "kanban", "aidemd-mcp"));
 		expect(folders).not.toContain("sprints");
 		expect(folders).not.toContain("epics");
-		expect(folders).not.toContain("archive");
 		expect(folders).not.toContain("roadmap.md");
 	});
 });
@@ -78,7 +77,6 @@ describe("writeBoard with a plan", () => {
 			{ slug: "observer", title: "Observer page", goal: "Show every session", target: "2026-12-20", status: "open" },
 			{ slug: "cli", title: "Terminal commands", goal: "Keep the CLI capable", status: "done" },
 		],
-		roadmap: "# Roadmap\n\n## [[observer]]\n1. [[wire-the-score]]\n",
 	};
 	const tasks = [
 		makeTask({
@@ -91,12 +89,11 @@ describe("writeBoard with a plan", () => {
 		makeTask({ column: "archive", slug: "old-work", title: "Old work", sprint: "2026-11-s2", epic: "cli" }),
 	];
 
-	it("writes the column folders, backlog, archive, sprints and epics, and the roadmap", async () => {
+	it("writes the column folders, backlog, archive, sprints and epics, and no roadmap", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks, plan });
 
 		const entries = (await readdir(join(brainPath, "kanban", "aidemd-mcp"))).sort();
-		expect(entries).toEqual(["archive", "backlog", "done", "epics", "in-progress", "in-review", "roadmap.md", "sprints", "todo"]);
-		expect(await readFile(join(brainPath, "kanban", "aidemd-mcp", "roadmap.md"), "utf-8")).toBe(plan.roadmap);
+		expect(entries).toEqual(["archive", "backlog", "done", "epics", "in-progress", "in-review", "sprints", "todo"]);
 	});
 
 	it("writes each task's sprint, epic, blocked-by, related and target lines, which the board parser reads back", async () => {
@@ -118,21 +115,86 @@ describe("writeBoard with a plan", () => {
 		expect(archived).toContain("sprint: 2026-11-s2\nepic: cli\n");
 	});
 
-	it("writes a sprint note with its goal, dates and status, and links the tasks tagged with it", async () => {
+	it("writes a sprint note with its goal, dates and status, and no links", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks, plan });
 
 		const note = await readFile(join(brainPath, "kanban", "aidemd-mcp", "sprints", "2026-11-s3.md"), "utf-8");
-		expect(note).toBe("---\ngoal: Show the board\nstart: 2026-11-23\nend: 2026-12-06\nstatus: active\n---\n# 2026-11-s3\n- [[wire-the-score]]\n");
+		expect(note).toBe("---\ngoal: Show the board\nstart: 2026-11-23\nend: 2026-12-06\nstatus: active\n---\n# 2026-11-s3\n");
 	});
 
-	it("writes an epic note with its title, goal, target when set and status, and links the tasks that name it", async () => {
+	it("writes an epic note with its title, goal, target when set and status, and no links", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks, plan });
 
 		const observer = await readFile(join(brainPath, "kanban", "aidemd-mcp", "epics", "observer.md"), "utf-8");
 		expect(observer).toBe(
-			"---\ntitle: Observer page\ngoal: Show every session\ntarget: 2026-12-20\nstatus: open\n---\n# Observer page\n- [[wire-the-score]]\n",
+			"---\ntitle: Observer page\ngoal: Show every session\ntarget: 2026-12-20\nstatus: open\n---\n# Observer page\n",
 		);
 		const cli = await readFile(join(brainPath, "kanban", "aidemd-mcp", "epics", "cli.md"), "utf-8");
-		expect(cli).toBe("---\ntitle: Terminal commands\ngoal: Keep the CLI capable\nstatus: done\n---\n# Terminal commands\n- [[old-work]]\n");
+		expect(cli).toBe("---\ntitle: Terminal commands\ngoal: Keep the CLI capable\nstatus: done\n---\n# Terminal commands\n");
+	});
+
+	it("leaves a date the sprint does not have out of its note", async () => {
+		const dateless: FixtureBoardPlan = {
+			sprints: [
+				{ name: "no-dates", goal: "Nothing scheduled", status: "planned" },
+				{ name: "start-only", goal: "No end yet", start: "2026-12-01", status: "planned" },
+			],
+			epics: [],
+		};
+		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [], plan: dateless });
+
+		const none = await readFile(join(brainPath, "kanban", "aidemd-mcp", "sprints", "no-dates.md"), "utf-8");
+		expect(none).toBe("---\ngoal: Nothing scheduled\nstatus: planned\n---\n# no-dates\n");
+		const startOnly = await readFile(join(brainPath, "kanban", "aidemd-mcp", "sprints", "start-only.md"), "utf-8");
+		expect(startOnly).toBe("---\ngoal: No end yet\nstart: 2026-12-01\nstatus: planned\n---\n# start-only\n");
+	});
+
+	it("writes a raw sprint note and a raw epic note exactly as given", async () => {
+		const raw: FixtureBoardPlan = {
+			sprints: [{ name: "broken-sprint", raw: "---\ngoal: [unclosed\n---\n# broken-sprint\n" }],
+			epics: [{ slug: "broken-epic", raw: "no frontmatter at all\n" }],
+		};
+		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [], plan: raw });
+
+		expect(await readFile(join(brainPath, "kanban", "aidemd-mcp", "sprints", "broken-sprint.md"), "utf-8")).toBe(
+			"---\ngoal: [unclosed\n---\n# broken-sprint\n",
+		);
+		expect(await readFile(join(brainPath, "kanban", "aidemd-mcp", "epics", "broken-epic.md"), "utf-8")).toBe("no frontmatter at all\n");
+	});
+});
+
+describe("writeBoard task stamps and raw notes", () => {
+	it("writes created after the planning lines and before updated, and the board parser reads it back", async () => {
+		await writeBoard({
+			brainPath,
+			kanbanTag: "aidemd-mcp",
+			tasks: [makeTask({ sprint: "2026-11-s3", created: "2026-11-20T09:00:00.000Z", updated: "2026-11-22T18:00:00.000Z" })],
+		});
+
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "todo", "wire-the-score.md"), "utf-8");
+		expect(markdown).toBe(
+			'---\npriority: p1\ntype: feature\ntags: []\nsprint: 2026-11-s3\ncreated: "2026-11-20T09:00:00.000Z"\nupdated: "2026-11-22T18:00:00.000Z"\n---\n# Wire the score\n',
+		);
+		expect(parseTaskNote({ slug: "wire-the-score", column: "todo", markdown, inSession: false })).toMatchObject({
+			state: "readable",
+			created: "2026-11-20T09:00:00.000Z",
+			updated: "2026-11-22T18:00:00.000Z",
+		});
+	});
+
+	it("writes no created line for a task without one", async () => {
+		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [makeTask()] });
+
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "todo", "wire-the-score.md"), "utf-8");
+		expect(markdown).not.toContain("created");
+	});
+
+	it("writes a task's raw text exactly as given, which the board parser reads as unreadable", async () => {
+		const raw = "---\npriority: [p1\n---\n# Broken\n";
+		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [makeTask({ raw })] });
+
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "todo", "wire-the-score.md"), "utf-8");
+		expect(markdown).toBe(raw);
+		expect(parseTaskNote({ slug: "wire-the-score", column: "todo", markdown, inSession: false })).toMatchObject({ state: "unreadable" });
 	});
 });

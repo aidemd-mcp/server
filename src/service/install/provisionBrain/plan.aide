@@ -1,0 +1,105 @@
+---
+status: approved
+intent: >
+  Take the roadmap note, ranking, every task link list and the earlier-layout
+  rule out of the bundled kanban seeds, let a sprint close ask for any planned
+  sprint, a new one or the backlog, and move the drift pins.
+---
+
+## Project Structure
+
+```
+provisionBrain/
+├── .aide
+├── brief.aide
+├── index.ts                          ← existing, unchanged
+├── index.test.ts                     ← existing, unchanged
+├── buildBrainAideStep/               ← existing, unchanged
+├── classifySeedNote/                 ← existing, unchanged
+├── detectBrainMigration/             ← existing, unchanged
+├── fingerprintSection/               ← existing, unchanged
+├── isTemplateIntegration/            ← existing, unchanged
+├── outdatedSeedNotes/                ← existing, unchanged (no new fingerprint: see Decisions)
+├── outdatedTemplateSections/
+│   ├── index.ts                      ← existing, unchanged (no new fingerprint: see Decisions)
+│   └── index.test.ts                 ← MODIFIED: `CURRENT_FINGERPRINTS` loses `kanban-rank` and takes the new pin of every changed section
+├── obsidianBrainAideTemplate/
+│   ├── index.ts                      ← MODIFIED: no rank import or block; orientation paragraph; header comment counts. `() => string`
+│   ├── index.test.ts                 ← MODIFIED: outlines, anchors and retired-anchor cases named in the steps
+│   └── kanbanSeeds/
+│       ├── hub/index.ts              ← MODIFIED: no rank, roadmap note, links or earlier-layout rule; gains the board rules the skill and agent no longer carry. Default export: the seed text, `string`
+│       └── guide/                    (each `index.ts` default-exports its seed text, `string`)
+│           ├── closeSprint/index.ts  ← MODIFIED: the three-way question; no links
+│           ├── complete/index.ts     ← MODIFIED: Step 4 says what the approval names; Step 5 loses the link and roadmap sentences
+│           ├── create/index.ts       ← MODIFIED: what the approval names; no roadmap position, no link step
+│           ├── epic/index.ts         ← MODIFIED: no roadmap section, lists or links
+│           ├── manage/index.ts       ← MODIFIED: lists as the index says, no link upkeep, no rank; the title and project fixes point at the index
+│           ├── move/index.ts         ← MODIFIED: Step 5 proposes every move; Step 6 loses the link move
+│           ├── planSprint/index.ts   ← MODIFIED: created order, note before tags, no links
+│           ├── rank/                 ← REMOVED
+│           ├── review/index.ts       ← existing, unchanged
+│           ├── startSprint/index.ts  ← existing, unchanged (it names no link, rank or roadmap)
+│           ├── stash/index.ts        ← existing, unchanged
+│           └── work/index.ts         ← MODIFIED: the activation step loses its link clause
+├── parseBundledTemplate/             ← existing, unchanged
+├── planBrainRepair/                  ← existing, unchanged
+└── readBrainMigrationNotice/         ← existing, unchanged
+```
+
+## Prerequisites
+
+- `src/service/brainContract` must no longer list `kanban-rank`, with its `kanban-index` and `kanban-create` purposes reworded.
+- `src/service/parseBrainAide`'s test fixture must match that contract.
+
+## Plan
+
+### 1. Remove the ranking guide and rewrite the hub seed
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+- [x] 1a. Delete `kanbanSeeds/guide/rank/`. In `obsidianBrainAideTemplate/index.ts` remove its import, its `aide-kanban-rank` block and its mention in the header comment; "nineteen body sections" becomes "eighteen", "twelve operation guides" becomes "eleven". In the orientation paragraph "and the project's sprint, epic and roadmap notes" becomes "and the project's sprint and epic notes".
+- [x] 1b. `hub`: header comment says "eleven per-operation guides". The intro sentence ends "plan, start and close a sprint, and create or edit an epic." The Operations list loses Rank. Close Sprint's line reads "end the active sprint: unfinished tasks go back to the backlog, for a sprint you name or unassigned, and Done tasks to the archive."
+- [x] 1c. `hub`, Projects and Folders: the last folder bullet names only `sprints/<name>.md` and `epics/<slug>.md` (see Sprints and Epics). "Moving a task" ends "updating its `updated` field, and its `sprint` field when the move changes its sprint." The **Old layout.** bullet goes with no replacement. The approvals bullet says: every create, move, complete, plan, start, close and epic change names, for each task it touches, its folder or column, its sprint and its epic; a close that creates a sprint also names that sprint's name, goal and dates; a task may go straight into the active sprint when the approval names it.
+- [x] 1d. `hub`, Tasks: the `blocks` bullet keeps its first three sentences and loses the rank sentence; add that a task has no field for its order. Sprints and Epics: a sprint note's body is `# <name>` and nothing else, an epic note's `# <title>` and nothing else; "never through the sprint note's links" becomes "never through anything in the sprint note"; add that a sprint's tasks are worked by priority.
+- [x] 1e. `hub`, Roadmap: keep the `## Roadmap` heading with one short paragraph: the roadmap is not a note and nothing writes it; whoever shows it works it out each time, epics by their earliest sprint, sprints by `start`, a sprint's tasks by priority, every date from a sprint note; planning a task is setting its `sprint`, re-planning is changing a sprint's dates. **One home per fact** becomes: a task's state comes from its folder, its sprint and epic from its own fields, a sprint's or epic's goal, dates and status from its own note; no note lists tasks.
+- [x] 1f. `hub`, Cleanup Rules: remove **Link to a missing task** and **Unranked task**. Tools table: no `roadmap.md` and no "or a note's links"; "read a file" covers a task, a sprint or epic note; "write a file" is for creating or rewriting a task, sprint or epic note.
+- [x] 1g. `hub`, rules the kanban skill and its agent no longer carry (they read the index on every request). Tasks: a task's title is its `# ` heading. A new section `## Listing Tasks`, between Project and Cleanup Rules: open tasks are those in the column folders other than `done/` and those in `backlog/`; a project's tasks can be anywhere in the four columns, `backlog/` and `archive/`, and nowhere else; a listing shows each task once, in this order: Todo, In Progress, In Review and Done, holding only the active sprint's tasks and nothing when no sprint is active; then the backlog groups: the active sprint's tasks still in `backlog/`, each planned sprint by `start` then name, any other sprint tasks name, and the unassigned rest. A task in a column folder that is not the active sprint's is listed in its backlog group with its folder named, and is still an `outside-sprint` finding; columns by priority then newest `updated`, backlog groups newest `created`. The Projects and Folders bullet about seeing a project's tasks points at it instead of restating it.
+- [x] 1h. `hub`, Cleanup Rules: each rule gives the short name a report uses, right after its bold title: `long-title`, `stale-review`, `project-field`, `two-active-sprints`, `outside-sprint`. `long-title`: the fix rewrites the `# ` heading and puts the removed detail at the top of the description. `project-field`: the fix sets the field to the folder's project or moves the task to the project folder its field names, as the user chose. Every fix updates `updated`. Reaching the Tasks gains: after a change, confirm it landed by listing every folder it touched and reading again every note it changed.
+- [x] 1i. Tests in `obsidianBrainAideTemplate/index.test.ts`: `GUIDES` and `OPERATIONS` lose rank and the comments say eleven; `ORIENTATION_POINTER` follows 1a; the folder-board anchors lose the two cleanup rules; the note-kind list keeps `sprints/<name>.md` and `epics/<slug>.md`; delete the "stops every operation on an old-layout board" case; delete the `kanbanRank` row and the `kanbanEpic` roadmap row of "each new sprint guide keeps its load-bearing rule". Extend "drops the retired anchor" with `roadmap.md`, `kanban/guide/rank`, `**Old layout.**`, `**Link to a missing task.**`, `**Unranked task.**` and `for navigation only`. Add `## Listing Tasks` to the shared-rule heading order and to `SHARED_HEADINGS`; anchor the open-task rule, the group order, the column-task-in-its-backlog-group rule, the empty columns with no active sprint, both sort rules, the three places a task can be, the five short names, both fixes, the title rule and the confirm rule. The drift pins stay red until step 4; name them in the return.
+
+### 2. Rewrite the create, epic, complete, move and work guides
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+- [x] 2a. `create`: intro and header comment lose roadmap and links; the Part-of line lists "project, folder, task, sprint, epic and brain tool rules". Who does what: the agent "writes the task (Step 3)". Step 1 says a title and a priority are required. Step 2 loses the roadmap-position bullet and the blocker-order rule, keeps that the task lands in the backlog, unassigned, unless a sprint is named, and says what the approval names: title, priority, folder, sprint and epic, plus blockers, related tasks and target when given. Step 3 is `## Step 3 — Write the task`, loses "Write its links in the same change", and the report block loses `ROADMAP:`. Step 4's line loses the roadmap part.
+- [x] 2b. `epic`: header comment: a task belongs to an epic through its own `epic` field and no note lists its tasks; the Part-of line loses roadmap. Step 3: a new epic shows title, goal, target and slug; each task added or removed is named with the epic it leaves or joins; no list moves and no blocker rule. Step 4 is `## Step 4 — Write the epic`: the note template ends at `# <title>`; set or remove `epic` on each task and update `updated`. Step 5: only on the user's yes, set `status: done` in the epic note; its tasks keep their `epic` field and still count in the epic. Step 6 names the epic created, edited or marked done and each task that joined or left it.
+- [x] 2c. `complete` Step 4 says what the approval names, for every complete and not only one from the backlog: the task, where it is, its target (In Review unless the user asked for Done) and, from the backlog, the active sprint it joins; get a clear yes. `move` Step 5 becomes `## Step 5 — Propose the move`: the approval names the task, where it is and its target, and for a move between the backlog and the board the sprint it joins or leaves; get a clear yes. The "needs no extra yes" sentence goes, because the skill now asks before every change but a stash; the two no-active-sprint and return-to-backlog bullets stay. `complete` Step 5: a task from the backlog also gets `sprint` set to the active sprint in the same change; both link clauses and the roadmap sentence go. `move` Step 6: set or remove `sprint` as approved, no link move. `work` Step 5b, "Bring a backlog task into the sprint": set its `sprint` to the active sprint and nothing else. Task picking in `work` is untouched (priority, from the board and backlog).
+- [x] 2d. Tests: the outlines follow the three renamed headings; assert what create, move and complete say an approval names; add a `kanbanEpic` row to the load-bearing table: "marks an epic done by its status alone, on the user's yes".
+
+### 3. Rewrite the plan-sprint, close-sprint and manage guides
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+- [x] 3a. `planSprint`: the Part-of line loses roadmap. Step 3 lists `backlog/` by `created`, newest first, marking tasks already in this sprint and those planned for another; the blocker sentence stays as it is (information, never a refusal). Step 5 writes in this order: first create or rewrite the sprint note (frontmatter goal, start, end, `status: planned`; body `# <name>` only), then set or remove `sprint` on each chosen or removed task with `updated`. No links and no link removal. The header comment follows.
+- [x] 3b. `closeSprint`, step headings unchanged. Step 2 lists the three unfinished columns; with any task there, ask once for all of them, never choosing for the user: every planned sprint by name and dates, a new sprint, or the unassigned backlog. With none unfinished, do not ask. A new sprint takes the naming rule and fields of the Plan Sprint guide (linked): name, goal, start, end. Step 3 shows every unfinished task with where it goes, every `done/` task going to the archive and, for a new sprint, its name, goal and dates, so one yes covers creating it. Step 4: when a new sprint was chosen, write its note first with `status: planned`; then move the unfinished tasks to `backlog/`, set `sprint` to the named sprint or remove it, and update `updated`. Step 5 archives as today without the roadmap clause. Step 6 stays last; add that a rerun after a cut-off close offers the new sprint among the planned ones. The header comment follows.
+- [x] 3c. `manage`: Step 2 also reads `created` and groups and orders as Listing Tasks in the index says, instead of restating it; the example gains a "Backlog — 2026-12-s1 (not yet on the board)" group and, under another backlog group, a column task with its folder named. Step 4 says what the approval names for a move: the task, where it is, its target and the sprint it joins or leaves. Step 3's list drops links and unranked tasks. Step 5: the two cross-board moves set or remove `sprint` and move the file, with no links; the title and project bullets become one, applying the fix as the index's Cleanup Rules say; "Other cleanup items" loses the rank clause.
+- [x] 3d. `planSprint` Step 4 (name, goal, dates, every task gained or lost), `startSprint` Steps 2 and 3 (refused while another is active; the sprint and every task that moves) and `closeSprint` Steps 2 and 3 (3b) already say what an approval names; check that they still do and change `startSprint` in nothing.
+- [x] 3e. Tests: assert the start guide's refusal; the `kanbanCloseSprint` row asserts in order "a new sprint", "the unassigned backlog", the new note written before the tasks move, then "Set `status: closed` in the sprint note. Do this last."; a `kanbanPlanSprint` row asserts the sprint note is written before the tasks are tagged. Add one parameterized case over `orientation` and every `KANBAN_FIELDS` entry: the text contains neither `roadmap.md` nor a match of `/\brank(ed|ing|s)?\b/i`, and neither sprint nor epic template lists `[[` links (assert no `- [[` line in `kanbanPlanSprint`, `kanbanCloseSprint` and `kanbanEpic`).
+
+### 4. Move the drift pins and prove nothing released was touched
+
+Read: `coding-playbook/workflow/testing.md`, `coding-playbook/foundations/conventions.md` — section "Problem Solving"
+
+- [x] 4a. Run the pin test and copy the reported fingerprint of every changed section into `CURRENT_FINGERPRINTS`; remove the `kanban-rank` key; the const's comment says "the derived-roadmap text". Expected to change: `orientation`, `kanban-index`, `kanban-create`, `kanban-work`, `kanban-manage`, `kanban-move`, `kanban-complete`, `kanban-plan-sprint`, `kanban-close-sprint`, `kanban-epic`. Any other section reported as changed is a mistake in steps 1 to 3: fix the seed, not the pin.
+- [x] 4b. Confirm with `git diff -- src/service/install/provisionBrain/outdatedTemplateSections/index.ts src/service/install/provisionBrain/outdatedSeedNotes/index.ts` that this plan changed neither record, and that the entries labelled "v0.21.1 and earlier (7ca7d03, before the sprint layout)" are still there.
+- [x] 4c. `npx vitest run src/service/install src/service/brainContract src/service/parseBrainAide src/tools/brain src/tools/upgrade src/tools/info src/startServer` is green and `npx tsc --noEmit` is clean for those folders.
+
+## Decisions
+
+- **No new fingerprints.** The sprint-layout seeds were written in 744085a, which is in no tag and not an ancestor of v0.22.0, and npm's latest is 0.22.0, so no brain or host config holds them. Recording them would record text nobody has. The text 0.22.0 ships is the pre-sprint text, whose fingerprints this branch already recorded; those stay.
+- **A close writes the new sprint's note, then tags and moves, then archives, then marks closed.** It is what lets a cut-off close still read as the active sprint and a rerun finish it (brief commitment 14).
+- **The index carries the board rules, the skill and agent none.** Their prose now only points at the index and guides (edited by the main agent on this branch), so a rule left out here exists nowhere.
+- **The listing matches the observer** (user, 2026-11-30: the board only shows a sprint). A column task outside the active sprint is listed in its backlog group with its folder, and `outside-sprint` still offers the fix.
+- **`## Roadmap` stays as a heading.** An agent asked about the roadmap must find in the index that nothing writes it; dropping the word would invite a hand-made note.
+- **"No field for its order", not "no rank field".** One no-rank pattern can then cover every seed.
+- **CHANGELOG, the skill, the maintainer agent and upgrade.md are not here.** The main agent edits them, with any install test that checks them (brief, Cross-module contracts); the board-migration entry is still open with the user.

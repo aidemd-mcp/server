@@ -190,7 +190,7 @@ After `npm i -g @aidemd-mcp/aidemd`:
 - [`aide_read`](https://aidemd.dev/docs/tools/aide_read/) — Reads one .aide file and returns its content with its type, the other specs in its folder and the links it contains.
 - [`aide_inspect`](https://aidemd.dev/docs/tools/aide_inspect/) — Returns a code symbol's documentation, signature and kind without opening the whole source file.
 - [`aide_validate`](https://aidemd.dev/docs/tools/aide_validate/) — Health check for the spec layout, reporting orphaned or missing specs, plans with no spec, naming conflicts, broken links and frontmatter problems.
-- [`aide_scaffold`](https://aidemd.dev/docs/tools/aide_scaffold/) — Creates a blank AIDE working file under its canonical name, from intent specs to plans, todo lists and the session record, never over an existing file.
+- [`aide_scaffold`](https://aidemd.dev/docs/tools/aide_scaffold/) — Creates an AIDE working file from its template, holding whatever frontmatter is passed, under its canonical name and never over an existing file.
 - [`aide_frontmatter`](https://aidemd.dev/docs/tools/aide_frontmatter/) — Reads or moves a governed frontmatter value, a spec's alignment or approval or a plan, todo or brief's status, leaving every other byte of the file untouched.
 - [`aide_cleanup`](https://aidemd.dev/docs/tools/aide_cleanup/) — Removes a closed module's pipeline files (plan.aide, todo.aide, brief.aide), refusing while any of them is still open.
 - [`aide_move`](https://aidemd.dev/docs/tools/aide_move/) — Previews, then on confirmation moves or renames a planned module folder that holds only intent specs, correcting their scopes and returning them to proposed.

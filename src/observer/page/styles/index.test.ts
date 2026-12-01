@@ -174,4 +174,49 @@ describe("observer page styles", () => {
 			expect(rule.body, rule.selector).not.toMatch(/animation|transition/);
 		}
 	});
+
+	it("lets only the roadmap's scroll box shrink: the view switch and the control rows keep their height", () => {
+		const text = readFileSync(path.join(stylesDir, "additions/index.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+		const rules = text
+			.split("}")
+			.map((rule) => rule.split("{") as [string, string?])
+			.filter(([, body]) => body !== undefined)
+			.map(([selector, body]) => ({ selector: selector.trim(), body: body! }));
+		const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body;
+		// The drawer pad is a flex column: every child of it other than the view, and every child of the view other than its scroller, must not shrink.
+		expect(body(".av .av-drawer-pad:has(.rm)>:not(.rm)")).toContain("flex:none");
+		expect(body(".av .rm>:not(.rm-scroll)")).toContain("flex:none");
+		expect(body(".av .rm-scroll")).toContain("min-height:0");
+		expect(body(".av .av-drawer-pad:has(.rm) .rm")).toContain("min-height:0");
+	});
+
+	it("fits a sprint mark's name by wrapping and clipping, never by cutting it short, and lets the tip sit on the head", () => {
+		const text = readFileSync(path.join(stylesDir, "additions/index.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+		const rules = text
+			.split("}")
+			.map((rule) => rule.split("{") as [string, string?])
+			.filter(([, body]) => body !== undefined)
+			.map(([selector, body]) => ({ selector: selector.trim(), body: body! }));
+		const body = (selector: string) => rules.find((rule) => rule.selector === selector)?.body;
+		expect(body(".av .rm-fit")).toContain("flex-wrap:wrap");
+		expect(body(".av .rm-fit")).toContain("overflow:clip");
+		expect(body(".av .rm-labelname")).toContain("white-space:nowrap");
+		for (const rule of rules.filter((candidate) => candidate.selector.includes(".rm-label"))) {
+			expect(rule.body, rule.selector).not.toContain("text-overflow");
+			expect(rule.body, rule.selector).not.toMatch(/transition|animation/);
+		}
+		expect(body(".av .rm-head")).toContain("overflow:clip");
+		expect(body(".av .rm-table th.rm-axis")).toContain("overflow:clip");
+		expect(body(".av .rm-tip")).toContain("display:none");
+	});
+
+	it("gives the status column room for Unknown status and lets a phone's second line wrap", () => {
+		const text = readFileSync(path.join(stylesDir, "additions/index.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+		const table = /\.av \.rm-table\{[^}]*--rm-w4:(\d+)px/.exec(text);
+		// "Unknown status" at 13px is about 96px of text plus 16px of padding.
+		expect(Number(table?.[1])).toBeGreaterThanOrEqual(128);
+		const second = /\.av\.phone \.rm-second\{([^}]*)\}/.exec(text);
+		expect(second?.[1]).toContain("white-space:normal");
+		expect(second?.[1]).not.toContain("nowrap");
+	});
 });

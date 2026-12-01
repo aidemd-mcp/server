@@ -5,7 +5,7 @@ import type { BoardColumnModel, TaskCardModel } from "@/observer/page/types/inde
 import BoardColumn from "./index.js";
 
 function cards(count: number): TaskCardModel[] {
-	return Array.from({ length: count }, (_, index) => ({ slug: `task-${index}`, title: `Task ${index}`, priority: "p2" as const, type: null, linked: false, unreadable: null, chips: [] }));
+	return Array.from({ length: count }, (_, index) => ({ slug: `task-${index}`, title: `Task ${index}`, priority: "p2" as const, type: null, linked: false, chips: [] }));
 }
 
 function render({ column, expanded = false }: { column: BoardColumnModel; expanded?: boolean }): string {
@@ -13,7 +13,7 @@ function render({ column, expanded = false }: { column: BoardColumnModel; expand
 }
 
 const DONE: BoardColumnModel = { id: "done", name: "Done", total: 128, tasks: cards(128), cap: 5 };
-const BACKLOG: BoardColumnModel = { id: "backlog", name: "Backlog", total: 12, tasks: cards(12), cap: 8 };
+const TODO: BoardColumnModel = { id: "todo", name: "Todo", total: 12, tasks: cards(12), cap: 8 };
 
 describe("BoardColumn", () => {
 	it("is a labelled section whose header names the column and its total", () => {
@@ -36,20 +36,20 @@ describe("BoardColumn", () => {
 	});
 
 	it("says how many more another column holds past its cap of 8", () => {
-		const html = render({ column: BACKLOG });
+		const html = render({ column: TODO });
 		expect(html.match(/class="av-task"/g)).toHaveLength(8);
-		expect(stripMarkup(html)).toContain("4 more in Backlog");
+		expect(stripMarkup(html)).toContain("4 more in Todo");
 		expect(html).toContain('<button type="button" class="av-btn ghost">Show all 12</button>');
 	});
 
 	it("shows all of another column once expanded, with no line under it", () => {
-		const html = render({ column: BACKLOG, expanded: true });
+		const html = render({ column: TODO, expanded: true });
 		expect(html.match(/class="av-task"/g)).toHaveLength(12);
 		expect(html).not.toContain('class="more"');
 	});
 
 	it("has no line when everything fits under the cap", () => {
 		expect(render({ column: { ...DONE, total: 5, tasks: cards(5) } })).not.toContain('class="more"');
-		expect(render({ column: { ...BACKLOG, total: 3, tasks: cards(3) } })).not.toContain('class="more"');
+		expect(render({ column: { ...TODO, total: 3, tasks: cards(3) } })).not.toContain('class="more"');
 	});
 });

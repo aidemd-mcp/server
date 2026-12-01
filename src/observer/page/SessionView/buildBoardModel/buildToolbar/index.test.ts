@@ -3,7 +3,7 @@ import type { Board, BoardSprint } from "@/types/index.js";
 import buildToolbar from "./index.js";
 
 function sprintBoard({ sprint }: { sprint: BoardSprint }): Board {
-	return { state: "available", kanbanTag: "proj", boardFolder: "/brain/kanban/proj", columns: [], layout: "sprint", sprint };
+	return { state: "available", kanbanTag: "proj", boardFolder: "/brain/kanban/proj", columns: [], sprint };
 }
 
 describe("buildToolbar", () => {
@@ -44,10 +44,5 @@ describe("buildToolbar", () => {
 	it("lists three sprints marked active", () => {
 		const board = sprintBoard({ sprint: { state: "conflict", active: [{ name: "a" }, { name: "b" }, { name: "c" }] } });
 		expect(buildToolbar({ board })).toEqual({ kind: "conflict", text: "a, b and c are all marked active. A sprint start or close did not finish." });
-	});
-
-	it("carries the reader's migrate hint for an old-layout board", () => {
-		const board: Board = { state: "available", kanbanTag: "proj", boardFolder: "/b", columns: [], layout: "legacy", hint: "Run /aide:upgrade." };
-		expect(buildToolbar({ board })).toEqual({ kind: "legacy", hint: "Run /aide:upgrade." });
 	});
 });

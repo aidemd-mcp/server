@@ -14,6 +14,7 @@ describe("buildBoardTask", () => {
 				type: "feature",
 				tags: ["a"],
 				updated: "2026-11-22T11:30:00",
+				created: "2026-11-20T09:00:00",
 				sprint: "s1",
 				epic: "auth",
 				"blocked-by": ["x"],
@@ -29,6 +30,7 @@ describe("buildBoardTask", () => {
 			type: "feature",
 			tags: ["a"],
 			updated: "2026-11-22T11:30:00",
+			created: "2026-11-20T09:00:00",
 			inSession: false,
 			sprint: "s1",
 			epic: "auth",
@@ -51,8 +53,11 @@ describe("buildBoardTask", () => {
 	});
 
 	it("renders YAML dates", () => {
-		expect(build({ updated: new Date("2026-11-22T11:30:00Z"), target: new Date("2026-12-01T00:00:00Z") })).toMatchObject({
+		expect(
+			build({ updated: new Date("2026-11-22T11:30:00Z"), created: new Date("2026-11-20T09:00:00Z"), target: new Date("2026-12-01T00:00:00Z") }),
+		).toMatchObject({
 			updated: "2026-11-22T11:30:00",
+			created: "2026-11-20T09:00:00",
 			target: "2026-12-01",
 		});
 	});

@@ -41,11 +41,13 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 Look for \`<slug>.md\` in the project's board columns, \`backlog/\` and \`archive/\` under \`kanban/<project>/\`. If it is not found, tell the user and stop. A task in \`archive/\` is already done: tell the user and stop.
 
-A task in \`backlog/\` must join the active sprint first. Propose that, naming the sprint, and get a clear yes. With no active sprint, tell the user and stop.
+A task in \`backlog/\` must join the active sprint. With no active sprint, tell the user and stop.
+
+Propose the complete first. The approval names the task, where it is, its target (In Review unless the user asked for Done) and, for a task from the backlog, the active sprint it joins. Get a clear yes.
 
 ## Step 5 — Move the task
 
-Move the file to \`kanban/<project>/in-review/<slug>.md\` (or \`kanban/<project>/done/<slug>.md\` with \`--done\`) and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). A task that came from the backlog also gets \`sprint\` set to the active sprint, its \`[[<slug>]]\` link added to that sprint's note and removed from any planned sprint's note, in the same change. The task stays listed in the roadmap; nothing else is rewritten.
+Move the file to \`kanban/<project>/in-review/<slug>.md\` (or \`kanban/<project>/done/<slug>.md\` with \`--done\`) and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). A task that came from the backlog also gets \`sprint\` set to the active sprint in the same change.
 
 ## Step 6 — Confirm
 

@@ -11,7 +11,7 @@ function makeElement({ connected = true }: { connected?: boolean } = {}) {
 
 function mount(target: { current: { focus(): void } | null }) {
 	function Probe() {
-		useDrawerFocus({ target });
+		useDrawerFocus({ target, title: { current: null }, itemKey: "k" });
 		return createElement(Text, null, "open");
 	}
 	return render(createElement(Probe));
@@ -33,6 +33,28 @@ describe("useDrawerFocus", () => {
 
 		view.unmount();
 		expect(opener.focus).toHaveBeenCalledTimes(1);
+		expect(opener.focus).toHaveBeenCalledWith({ preventScroll: true });
+	});
+
+	it("moves focus to the title, without scrolling, when an item opens after focusTitleNext", () => {
+		vi.stubGlobal("document", { activeElement: null });
+		const title = { current: makeElement() };
+		const latest: { focusTitleNext: (() => void) | null } = { focusTitleNext: null };
+		function Probe({ itemKey }: { itemKey: string }) {
+			latest.focusTitleNext = useDrawerFocus({ target: { current: null }, title, itemKey }).focusTitleNext;
+			return createElement(Text, null, itemKey);
+		}
+		const view = render(createElement(Probe, { itemKey: "task:a" }));
+		expect(title.current.focus).not.toHaveBeenCalled();
+
+		latest.focusTitleNext?.();
+		view.rerender(createElement(Probe, { itemKey: "task:b" }));
+		expect(title.current.focus).toHaveBeenCalledTimes(1);
+		expect(title.current.focus).toHaveBeenCalledWith({ preventScroll: true });
+
+		view.rerender(createElement(Probe, { itemKey: "task:c" }));
+		expect(title.current.focus).toHaveBeenCalledTimes(1);
+		view.unmount();
 	});
 
 	it("leaves focus alone when the opener is gone from the page by close", () => {

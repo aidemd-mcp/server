@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtemp, writeFile, readdir, readFile, rm, stat, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import scaffold from "./index.js";
+import scaffold, { ScaffoldInput } from "./index.js";
+import parseFrontmatter from "@/util/parseFrontmatter/index.js";
 import sessionTemplate from "./sessionTemplate/index.js";
 import readGovernedValue from "@/util/governedValue/read/index.js";
 import { GOVERNED_FIELDS } from "@/util/governedValue/fields/index.js";
@@ -702,4 +703,137 @@ describe("scaffold plan approval gate", () => {
 			expect(result.text).not.toContain("Refused");
 		},
 	);
+});
+
+describe("scaffold passed frontmatter", () => {
+	const PASSED = {
+		scope: "src/module",
+		description: "Scores leads: 0 to 100",
+		intent: "Scores every lead from its audit signals.",
+		outcomes: { desired: ["Every lead gets a score"], undesired: ["A score outside 0 to 100"] },
+	};
+
+	/** The text of an intent spec created by one route with fields passed. */
+	async function createSpec(route: "dot" | "intent" | "both" | "root", fields: object): Promise<string> {
+		if (route === "dot") {
+			await scaffold(tempDir, MODULE, "intent", fields);
+			return readFile(join(moduleDir, ".aide"), "utf-8");
+		}
+		if (route === "intent") {
+			await mkdir(moduleDir, { recursive: true });
+			await writeFile(join(moduleDir, "research.aide"), "Research");
+			await scaffold(tempDir, MODULE, "intent", fields);
+			return readFile(join(moduleDir, "intent.aide"), "utf-8");
+		}
+		if (route === "both") {
+			await scaffold(tempDir, MODULE, "both", fields);
+			return readFile(join(moduleDir, "intent.aide"), "utf-8");
+		}
+		await scaffold(tempDir, ".", "intent", fields);
+		return readFile(join(tempDir, ".aide", "intent.aide"), "utf-8");
+	}
+
+	/** The intent template text, read from a fresh scaffold with nothing passed. */
+	async function blankSpec(): Promise<string> {
+		await scaffold(tempDir, "blank-source", "both");
+		return readFile(join(tempDir, "blank-source", "intent.aide"), "utf-8");
+	}
+
+	it.each(["dot", "intent", "both", "root"] as const)(
+		"an intent spec created through %s holds the passed description and the template on every other line",
+		async (route) => {
+			const blank = (await blankSpec()).split("\n");
+			const filled = (await createSpec(route, { description: "Scores leads" })).split("\n");
+
+			expect(filled).toHaveLength(blank.length);
+			const changed = filled.flatMap((line, index) => (line === blank[index] ? [] : [index]));
+			expect(changed).toEqual([blank.findIndex((line) => line.startsWith("description:"))]);
+			expect(filled[changed[0]]).toBe("description: Scores leads");
+		},
+	);
+
+	it.each(["dot", "intent", "both", "root"] as const)(
+		"an intent spec created through %s reads every passed field back and stays unreviewed and proposed",
+		async (route) => {
+			const content = await createSpec(route, PASSED);
+
+			expect(parseFrontmatter(content).frontmatter).toMatchObject(PASSED);
+			expect(readGovernedValue({ content, kind: "intent-spec" })).toMatchObject({
+				status: "ok",
+				current: { state: "set", value: "unreviewed" },
+			});
+			expect(readGovernedValue({ content, kind: "intent-spec", field: "approval" })).toMatchObject({
+				status: "ok",
+				current: { state: "set", value: "proposed" },
+			});
+		},
+	);
+
+	it("a plan holds a passed intent and stays proposed", async () => {
+		await seedSpec();
+		await scaffold(tempDir, MODULE, "plan", { intent: "Builds the thing: carefully" });
+
+		const content = await readFile(join(moduleDir, "plan.aide"), "utf-8");
+		expect(parseFrontmatter(content).frontmatter?.intent).toBe("Builds the thing: carefully");
+		expect(readGovernedValue({ content, kind: "plan" })).toMatchObject({
+			status: "ok",
+			current: { state: "set", value: GOVERNED_FIELDS.plan.initial },
+		});
+	});
+
+	it("a todo list holds a passed description and stays proposed", async () => {
+		await scaffold(tempDir, ".", "todo", { description: "Two gaps found" });
+
+		const content = await readFile(join(tempDir, "todo.aide"), "utf-8");
+		expect(parseFrontmatter(content).frontmatter?.description).toBe("Two gaps found");
+		expect(readGovernedValue({ content, kind: "todo" })).toMatchObject({
+			status: "ok",
+			current: { state: "set", value: GOVERNED_FIELDS.todo.initial },
+		});
+	});
+
+	it("a session record and a research file created with fields passed are byte-identical to ones created without", async () => {
+		await scaffold(tempDir, "plain", "research");
+		await scaffold(tempDir, "plain", "session");
+		const other = await mkdtemp(join(tmpdir(), "aide-scaffold-"));
+		try {
+			await scaffold(other, "plain", "research", PASSED);
+			await scaffold(other, "plain", "session", PASSED);
+
+			for (const file of [join("plain", "research.aide"), join(".aide", "session.aide")]) {
+				expect(await readFile(join(other, file), "utf-8")).toBe(await readFile(join(tempDir, file), "utf-8"));
+			}
+		} finally {
+			await rm(other, { recursive: true, force: true });
+		}
+	});
+
+	it("an existing spec is skipped unchanged when fields are passed", async () => {
+		await mkdir(moduleDir, { recursive: true });
+		await writeFile(join(moduleDir, ".aide"), "filled spec");
+
+		const result = await scaffold(tempDir, MODULE, "intent", PASSED);
+
+		expect(result.isError).toBe(false);
+		expect(result.text).toBe(`Skipped .aide — ${SKIP_TAIL}`);
+		expect(await readFile(join(moduleDir, ".aide"), "utf-8")).toBe("filled spec");
+	});
+
+	it("ScaffoldInput accepts directory and type alone", () => {
+		expect(ScaffoldInput.safeParse({ directory: MODULE, type: "intent" }).success).toBe(true);
+	});
+
+	it("ScaffoldInput strips a passed alignment, approval and status", () => {
+		const parsed = ScaffoldInput.parse({
+			directory: MODULE,
+			type: "intent",
+			alignment: "aligned",
+			approval: "approved",
+			status: "approved",
+		});
+
+		expect(parsed).not.toHaveProperty("alignment");
+		expect(parsed).not.toHaveProperty("approval");
+		expect(parsed).not.toHaveProperty("status");
+	});
 });

@@ -10,6 +10,7 @@ const ICONS: [string, IconName][] = [
 	["Prompt", "prompt"],
 	["Commit", "commit"],
 	["Release", "tag"],
+	["Sprint", "flag"],
 	["Error", "error"],
 	["QA", "issues"],
 	["Session", "power"],

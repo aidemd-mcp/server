@@ -27,7 +27,7 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]). Then name the spr
 
 ## Step 2 — Check that no other sprint is active
 
-List \`kanban/<project>/sprints/\` and read each note's \`status\`.
+List \`kanban/<project>/sprints/\` (none yet if the folder is missing) and read each note's \`status\`.
 
 - Another sprint is \`active\`: refuse. Name it, and tell the user to close it first with [[kanban/guide/close-sprint|Close Sprint]].
 - This sprint is already \`active\`: this is a rerun. Skip Step 4 and move any of its tasks still in the backlog.

@@ -44,7 +44,7 @@ describe("brainContract", () => {
 		expect(brainContract[1]).toMatchObject({ marker: "config", role: "live" });
 	});
 
-	it("lists the nineteen required sections in the committed order", () => {
+	it("lists the eighteen required sections in the committed order", () => {
 		expect(brainContract.map((entry) => entry.marker)).toEqual([
 			"orientation",
 			"config",
@@ -63,9 +63,13 @@ describe("brainContract", () => {
 			"kanban-plan-sprint",
 			"kanban-start-sprint",
 			"kanban-close-sprint",
-			"kanban-rank",
 			"kanban-epic",
 		]);
+	});
+
+	it("carries no ranking section and no roadmap or ranking wording in any purpose", () => {
+		expect(brainContract.map((entry) => entry.marker)).not.toContain("kanban-rank");
+		for (const entry of brainContract) expect(entry.purpose).not.toMatch(/roadmap|\brank/i);
 	});
 
 	it.each([
@@ -100,7 +104,6 @@ describe("brainContract", () => {
 			"kanban-plan-sprint",
 			"kanban-start-sprint",
 			"kanban-close-sprint",
-			"kanban-rank",
 			"kanban-epic",
 		];
 		for (const marker of guides)

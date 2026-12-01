@@ -35,8 +35,8 @@ export default async function getTask({ res, params, ctx }: RouteInput): Promise
 	});
 
 	if (task.state === "found") {
-		const { column, markdown } = task;
-		sendJson({ res, status: 200, body: { data: { slug: task.slug, column, markdown, task: task.task } } });
+		const { column, markdown, missingRefs } = task;
+		sendJson({ res, status: 200, body: { data: { slug: task.slug, column, markdown, task: task.task, missingRefs } } });
 		return;
 	}
 	if (task.state === "unavailable") {

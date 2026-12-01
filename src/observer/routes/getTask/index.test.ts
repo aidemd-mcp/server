@@ -88,18 +88,19 @@ describe("getTask", () => {
 		});
 	});
 
-	it("answers 200 with slug, column, markdown and task when found", async () => {
+	it("answers 200 with slug, column, markdown, task and missingRefs when found", async () => {
 		mockRead.mockResolvedValue({
 			state: "found",
 			slug: "my-task",
 			column: "todo",
 			markdown: "# T",
 			task: { state: "readable" },
+			missingRefs: ["gone-task"],
 		});
 
 		expect(await call()).toEqual({
 			status: 200,
-			body: { data: { slug: "my-task", column: "todo", markdown: "# T", task: { state: "readable" } } },
+			body: { data: { slug: "my-task", column: "todo", markdown: "# T", task: { state: "readable" }, missingRefs: ["gone-task"] } },
 		});
 	});
 

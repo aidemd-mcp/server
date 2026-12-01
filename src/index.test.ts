@@ -90,9 +90,10 @@ describe("remediation names the project's own launcher", () => {
 		return offenders;
 	}
 
+	// Walks every source file of the package, which takes longer than the 5 s default while other suites load the machine.
 	it("has no non-test, non-comment source line that mentions an npx @latest launcher of the package", () => {
 		expect(findOffendingLines()).toEqual([]);
-	});
+	}, 20_000);
 
 	it.each(["@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
 		"the guard substring matches a bare usage line for %s",

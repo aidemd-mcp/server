@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { BoardColumn, BoardColumnId, BoardSprint, BoardTask, ObserverEvent, Status } from "@/types/index.js";
+import type { BoardColumn, BoardSprint, ObserverEvent, ReadableTask, SprintColumnId, Status } from "@/types/index.js";
 import type { ProjectView } from "@/observer/types/index.js";
 import buildBoardModel from "./index.js";
 
 const GENERATED_AT = new Date(2026, 10, 23, 14, 31, 2).toISOString();
 
-function task({ slug, column, updated, inSession = false }: { slug: string; column: BoardColumnId; updated?: string; inSession?: boolean }): BoardTask {
+function task({ slug, column, updated, inSession = false }: { slug: string; column: SprintColumnId; updated?: string; inSession?: boolean }): ReadableTask {
 	return {
 		state: "readable",
 		slug,
@@ -18,24 +18,20 @@ function task({ slug, column, updated, inSession = false }: { slug: string; colu
 	};
 }
 
-function column({ id, label, tasks }: { id: BoardColumnId; label: BoardColumn["label"]; tasks: BoardTask[] }): BoardColumn {
+function column({ id, label, tasks }: { id: SprintColumnId; label: BoardColumn["label"]; tasks: ReadableTask[] }): BoardColumn {
 	return { id, label, tasks };
 }
 
-function boardView({ columns }: { columns: BoardColumn[] }): ProjectView {
-	const board = { state: "available" as const, kanbanTag: "proj", boardFolder: "/brain/kanban/proj", columns, layout: "legacy" as const, hint: "Run /aide:upgrade." };
+const NO_ACTIVE: BoardSprint = { state: "none", next: null };
+
+function sprintView({ sprint = NO_ACTIVE, columns }: { sprint?: BoardSprint; columns: BoardColumn[] }): ProjectView {
+	const board = { state: "available" as const, kanbanTag: "proj", boardFolder: "/brain/kanban/proj", columns, sprint };
 	return { state: "ready", projectKey: "app-1", status: { generatedAt: GENERATED_AT, board } as Status };
 }
 
-function sprintView({ sprint, columns }: { sprint: BoardSprint; columns: BoardColumn[] }): ProjectView {
-	const board = { state: "available" as const, kanbanTag: "proj", boardFolder: "/brain/kanban/proj", columns, layout: "sprint" as const, sprint };
-	return { state: "ready", projectKey: "app-1", status: { generatedAt: GENERATED_AT, board } as Status };
-}
-
-function fiveColumns({ done = [], backlog = [] }: { done?: BoardTask[]; backlog?: BoardTask[] }): BoardColumn[] {
+function fourColumns({ done = [], todo = [] }: { done?: ReadableTask[]; todo?: ReadableTask[] }): BoardColumn[] {
 	return [
-		column({ id: "backlog", label: "Backlog", tasks: backlog }),
-		column({ id: "todo", label: "Todo", tasks: [] }),
+		column({ id: "todo", label: "Todo", tasks: todo }),
 		column({ id: "in-progress", label: "In Progress", tasks: [] }),
 		column({ id: "in-review", label: "In Review", tasks: [] }),
 		column({ id: "done", label: "Done", tasks: done }),
@@ -55,10 +51,10 @@ describe("buildBoardModel", () => {
 		const done = Array.from({ length: 128 }, (_, index) =>
 			task({ slug: `done-${String(index).padStart(3, "0")}`, column: "done", updated: new Date(Date.UTC(2026, 0, 1 + index)).toISOString() }),
 		);
-		const model = buildBoardModel({ view: boardView({ columns: fiveColumns({ done }) }), events: [], focus: "s1" });
+		const model = buildBoardModel({ view: sprintView({ columns: fourColumns({ done }) }), events: [], focus: "s1" });
 		if (model.kind !== "board") throw new Error("expected a board");
 
-		const doneColumn = model.columns[4]!;
+		const doneColumn = model.columns[3]!;
 		expect(doneColumn).toMatchObject({ id: "done", name: "Done", total: 128, cap: 5 });
 		expect(doneColumn.tasks).toHaveLength(128);
 		expect(doneColumn.tasks.slice(0, 5).map((card) => card.slug)).toEqual(["done-127", "done-126", "done-125", "done-124", "done-123"]);
@@ -67,18 +63,17 @@ describe("buildBoardModel", () => {
 
 	it("puts Done tasks with no updated value last, by slug", () => {
 		const done = [task({ slug: "b-undated", column: "done" }), task({ slug: "dated", column: "done", updated: "2026-11-01" }), task({ slug: "a-undated", column: "done" })];
-		const model = buildBoardModel({ view: boardView({ columns: fiveColumns({ done }) }), events: [], focus: "s1" });
+		const model = buildBoardModel({ view: sprintView({ columns: fourColumns({ done }) }), events: [], focus: "s1" });
 		if (model.kind !== "board") throw new Error("expected a board");
-		expect(model.columns[4]!.tasks.map((card) => card.slug)).toEqual(["dated", "a-undated", "b-undated"]);
+		expect(model.columns[3]!.tasks.map((card) => card.slug)).toEqual(["dated", "a-undated", "b-undated"]);
 	});
 
 	it("keeps the observer's order and a cap of 8 on every other column", () => {
-		const backlog = ["c", "a", "b"].map((slug) => task({ slug, column: "backlog" }));
-		const model = buildBoardModel({ view: boardView({ columns: fiveColumns({ backlog }) }), events: [], focus: "s1" });
+		const todo = ["c", "a", "b"].map((slug) => task({ slug, column: "todo" }));
+		const model = buildBoardModel({ view: sprintView({ columns: fourColumns({ todo }) }), events: [], focus: "s1" });
 		if (model.kind !== "board") throw new Error("expected a board");
 		expect(model.columns.map((entry) => [entry.id, entry.name, entry.total, entry.cap])).toEqual([
-			["backlog", "Backlog", 3, 8],
-			["todo", "Todo", 0, 8],
+			["todo", "Todo", 3, 8],
 			["in-progress", "In Progress", 0, 8],
 			["in-review", "In Review", 0, 8],
 			["done", "Done", 0, 5],
@@ -87,9 +82,9 @@ describe("buildBoardModel", () => {
 	});
 
 	it("links a task the focused session picked or the record names, and counts them across the whole board", () => {
-		const backlog = [task({ slug: "picked", column: "backlog" }), task({ slug: "named", column: "backlog", inSession: true }), task({ slug: "other-session", column: "backlog" }), task({ slug: "plain", column: "backlog" })];
+		const todo = [task({ slug: "picked", column: "todo" }), task({ slug: "named", column: "todo", inSession: true }), task({ slug: "other-session", column: "todo" }), task({ slug: "plain", column: "todo" })];
 		const events = [taskEvent({ slug: "picked", sessionId: "s1" }), taskEvent({ slug: "other-session", sessionId: "s2" })];
-		const model = buildBoardModel({ view: boardView({ columns: fiveColumns({ backlog }) }), events, focus: "s1" });
+		const model = buildBoardModel({ view: sprintView({ columns: fourColumns({ todo }) }), events, focus: "s1" });
 		if (model.kind !== "board") throw new Error("expected a board");
 		expect(model.columns[0]!.tasks.map((card) => [card.slug, card.linked])).toEqual([
 			["picked", true],
@@ -100,15 +95,8 @@ describe("buildBoardModel", () => {
 		expect(model.countLine).toBe("4 tasks · 2 linked to this session");
 	});
 
-	it("carries an unreadable note's reason and no priority or type", () => {
-		const backlog: BoardTask[] = [{ state: "unreadable", slug: "broken", column: "backlog", reason: "frontmatter is not YAML", inSession: false }];
-		const model = buildBoardModel({ view: boardView({ columns: fiveColumns({ backlog }) }), events: [], focus: "s1" });
-		if (model.kind !== "board") throw new Error("expected a board");
-		expect(model.columns[0]!.tasks[0]).toEqual({ slug: "broken", title: "broken", priority: null, type: null, linked: false, unreadable: "frontmatter is not YAML", chips: [] });
-	});
-
 	it("maps the four columns of a sprint board and puts the active sprint in its toolbar", () => {
-		const columns = fiveColumns({}).slice(1);
+		const columns = fourColumns({});
 		const view = sprintView({ sprint: { state: "active", sprint: { name: "s-12", start: "2026-11-23", end: "2026-12-06" } }, columns });
 		const model = buildBoardModel({ view, events: [], focus: "s1" });
 		if (model.kind !== "board") throw new Error("expected a board");
@@ -117,26 +105,19 @@ describe("buildBoardModel", () => {
 	});
 
 	it("keeps four empty columns and says there is no active sprint", () => {
-		const view = sprintView({ sprint: { state: "none", next: { name: "s-13", start: "2026-12-07" } }, columns: fiveColumns({}).slice(1) });
+		const view = sprintView({ sprint: { state: "none", next: { name: "s-13", start: "2026-12-07" } }, columns: fourColumns({}) });
 		const model = buildBoardModel({ view, events: [], focus: "s1" });
 		if (model.kind !== "board") throw new Error("expected a board");
 		expect(model.columns).toHaveLength(4);
 		expect(model.toolbar).toEqual({ kind: "none", next: { name: "s-13", label: "Next: s-13, planned from 7 Dec" } });
 	});
 
-	it("keeps five columns and the migrate hint for an old-layout board", () => {
-		const model = buildBoardModel({ view: boardView({ columns: fiveColumns({}) }), events: [], focus: "s1" });
-		if (model.kind !== "board") throw new Error("expected a board");
-		expect(model.columns).toHaveLength(5);
-		expect(model.toolbar).toEqual({ kind: "legacy", hint: "Run /aide:upgrade." });
-	});
-
 	it("words the reader's marks as chips on a card", () => {
-		const marked: BoardTask = { ...task({ slug: "stray", column: "todo" }), marks: ["out-of-sprint", "duplicated"] } as BoardTask;
-		const columns = fiveColumns({}).slice(1).map((entry) => (entry.id === "todo" ? { ...entry, tasks: [marked] } : entry));
+		const marked: ReadableTask = { ...task({ slug: "stray", column: "todo" }), marks: ["unknown-epic", "duplicated"] };
+		const columns = fourColumns({}).map((entry) => (entry.id === "todo" ? { ...entry, tasks: [marked] } : entry));
 		const model = buildBoardModel({ view: sprintView({ sprint: { state: "none", next: null }, columns }), events: [], focus: "s1" });
 		if (model.kind !== "board") throw new Error("expected a board");
-		expect(model.columns[0]!.tasks[0]!.chips).toEqual(["Not in this sprint", "Duplicate"]);
+		expect(model.columns[0]!.tasks[0]!.chips).toEqual(["Unknown epic", "Duplicate"]);
 	});
 
 	it.each([

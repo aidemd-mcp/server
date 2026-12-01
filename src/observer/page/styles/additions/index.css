@@ -340,6 +340,8 @@ body{margin:0}
 .av .d-titleblock .d-cap{font-size:var(--fs-12);font-weight:600;color:var(--text-2)}
 .av .d-titleblock .d-t{font-size:var(--fs-18);font-weight:700;line-height:1.35;overflow-wrap:anywhere;color:var(--text)}
 .av .d-titleblock .d-t.mono{font-size:var(--fs-16)}
+.av .d-back{align-self:flex-start;font-size:var(--fs-13)}
+.av .dd-refs{display:flex;flex-wrap:wrap;gap:4px 12px}
 .av .d-titleblock .d-meta{font-size:var(--fs-13);color:var(--text-2)}
 .av .d-titleblock .d-align{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-13);font-weight:600;text-transform:capitalize}
 .av .d-titleblock .d-align.aligned{color:var(--done)}
@@ -401,16 +403,98 @@ body{margin:0}
 .av .pl-h h3{margin:0;font-size:var(--fs-16);font-weight:700;color:var(--text);overflow-wrap:anywhere}
 .av .pl-h .count{margin-left:auto}
 .av .pl-goal{margin:0}
-.av .pl-sub{margin:8px 0 0;font-size:var(--fs-12);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-2)}
 .av .pl-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
-.av ol.pl-list{padding-left:28px;list-style:decimal}
 .av .pl-item{min-width:0}
 .av .pl-row{width:100%;cursor:pointer}
-.av .pl-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:6px 11px 0}
-.av .pl-rel{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .av .pl-muted{margin:0;font-size:var(--fs-13);color:var(--text-3);overflow-wrap:anywhere}
-.av .pl-item.pl-muted{padding:8px 11px;border:1px dashed var(--border-strong);border-radius:var(--r-1)}
 .av.phone .pl-h .count{margin-left:0}
+.av .pl-controls{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px;margin-bottom:12px}
+.av .pl-hidden{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:34px}
+.av.phone .pl-hidden{min-height:44px}
+.av.phone .pl-hidden .av-btn{min-height:44px;padding:0 14px}
 
 /* The board area's view switch sits above the selected view. */
 .av .bv-switch{margin-bottom:12px}
+
+/* Filter menus and the phone's View sheet. A menu opens in the page flow under its button, because
+   the short bottom drawer would cut a floating panel off. Tokens only. */
+.av .av-fmenu{display:inline-flex;flex-direction:column;align-items:flex-start;gap:6px;vertical-align:top}
+.av .av-fmenu-panel,.av .av-fmenu-panel .fm-group{margin:0;min-width:200px;border:1px solid var(--border-strong);border-radius:var(--r-2);background:var(--surface);padding:6px}
+.av .av-fmenu-panel .fm-group{margin-top:4px;border-color:var(--border)}
+.av .av-fmenu-panel legend{padding:0 6px;font-size:var(--fs-12);font-weight:700;color:var(--text-2)}
+.av .av-fmenu-panel .fm-opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-1);font-size:var(--fs-14);cursor:pointer}
+.av .av-fmenu-panel .fm-opt:hover{background:var(--raised)}
+.av .av-fmenu-panel .fm-opt input{width:16px;height:16px;accent-color:var(--run)}
+.av .av-sheet{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px}
+.av .av-sheet-body{display:flex;flex-direction:column;align-items:flex-start;gap:10px;max-width:100%}
+.av.phone .av-sheet>button,.av.phone .av-fmenu>button{min-height:44px;padding:0 14px}
+.av.phone .av-fmenu-panel .fm-opt{min-height:44px}
+/* Roadmap: one table in one scroll box. The four left columns and the header stay put; today's line is danger, a sprint's bar thin and round, an epic's thicker with square caps. Every bar and the line clear 3:1 on the surface in both themes, and the status is always worded. */
+.av .rm{display:flex;flex-direction:column;min-width:0}
+.av .av-drawer-bottom-b:has(.rm){overflow:hidden}
+.av .av-drawer-bottom-b .av-drawer-pad:has(.rm){display:flex;flex-direction:column;box-sizing:border-box;height:100%;min-height:0}
+.av .av-drawer-pad:has(.rm) .rm{flex:1 1 auto;min-height:0}
+/* Only the scroll box gives way when the timeline is taller than the drawer: the view switch and the control rows keep their height. */
+.av .av-drawer-pad:has(.rm)>:not(.rm){flex:none}
+.av .rm>:not(.rm-scroll){flex:none}
+.av .rm-scroll{flex:1 1 auto;min-height:0;overflow:auto;scroll-behavior:auto;border:1px solid var(--border);border-radius:var(--r-2);background:var(--surface)}
+.av.phone .rm-scroll{flex:none;max-height:75dvh}
+.av .rm-scroll:focus-visible,.av .rm-open:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.av .rm-table{--rm-w1:260px;--rm-w2:104px;--rm-w3:104px;--rm-w4:136px;--rm-fixed:calc(var(--rm-w1) + var(--rm-w2) + var(--rm-w3) + var(--rm-w4));border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-13)}
+.av.phone .rm-table{--rm-w1:40vw;--rm-fixed:var(--rm-w1)}
+.av .rm-col1{width:var(--rm-w1)}
+.av .rm-col2{width:var(--rm-w2)}
+.av .rm-col3{width:var(--rm-w3)}
+.av .rm-col4{width:var(--rm-w4)}
+.av .rm-table th,.av .rm-table td{box-sizing:border-box;height:40px;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;font-weight:400;color:var(--text);background:var(--surface);border-bottom:1px solid var(--border)}
+.av.phone .rm-table th,.av.phone .rm-table td{height:44px}
+.av .rm-table .rm-c1,.av .rm-table .rm-c2,.av .rm-table .rm-c3,.av .rm-table .rm-c4{position:sticky;z-index:2}
+.av .rm-table .rm-c1{left:0}
+.av .rm-table .rm-c2{left:var(--rm-w1)}
+.av .rm-table .rm-c3{left:calc(var(--rm-w1) + var(--rm-w2))}
+.av .rm-table .rm-c4{left:calc(var(--rm-w1) + var(--rm-w2) + var(--rm-w3));border-right:1px solid var(--border-strong)}
+.av.phone .rm-table .rm-c1{border-right:1px solid var(--border-strong)}
+.av .rm-table thead th{position:sticky;top:0;z-index:3;background:var(--raised);font-size:var(--fs-12);font-weight:700;color:var(--text-2)}
+.av .rm-table thead .rm-c1,.av .rm-table thead .rm-c2,.av .rm-table thead .rm-c3,.av .rm-table thead .rm-c4{z-index:4}
+.av .rm-table th.rm-axis{padding:0;overflow:clip}
+.av .rm-table td.rm-axis{position:relative;padding:0;overflow:hidden}
+.av .rm-table td.rm-undated{color:var(--text-3)}
+.av .rm-table .rm-row.epic .rm-c1{font-weight:700}
+.av .rm-table .rm-row.sprint .rm-titlecell{padding-left:22px}
+.av .rm-titlecell{display:flex;align-items:center;gap:8px;min-width:0}
+.av .rm-second{margin-top:-6px;overflow:hidden;text-overflow:ellipsis}
+/* On a phone the second line (status and dates) wraps instead of cutting a date to "23 No…"; the row grows to fit. */
+.av.phone .rm-second{margin-top:0;padding-bottom:4px;white-space:normal;text-overflow:clip;overflow-wrap:anywhere}
+.av .rm-reason{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.av .rm-open{display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:36px;padding:0 4px;border:0;border-radius:var(--r-1);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.av .rm-open.plain{cursor:default}
+.av.phone .rm-open{min-height:44px}
+.av .rm-open .rm-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.av .rm-head{position:relative;isolation:isolate;overflow:clip}
+.av .rm-tick{position:absolute;box-sizing:border-box;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-left:1px solid var(--border-strong);font-size:var(--fs-12);line-height:24px;color:var(--text-2)}
+.av .rm-tick.major{top:0;font-weight:700;color:var(--text)}
+.av .rm-tick{pointer-events:none}
+.av .rm-mark{display:contents}
+.av .rm-label{position:absolute;box-sizing:border-box;min-width:4px;margin:0;padding:0;border:1px solid var(--run);border-left-width:3px;border-radius:var(--r-1);background:var(--run-soft);color:var(--text);font:inherit;font-size:var(--fs-12);font-weight:600;line-height:22px;text-align:left;cursor:pointer;appearance:none;scroll-margin-left:var(--rm-fixed)}
+.av .rm-label::before{content:"";position:absolute;z-index:-1;left:50%;top:0;width:max(100%,24px);height:100%;transform:translateX(-50%)}
+.av.phone .rm-label.top::before{top:auto;bottom:0;height:44px}
+.av .rm-label:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.av .rm-fit{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:flex-start;overflow:clip}
+.av .rm-fit::before{content:"";flex:none;width:0;height:100%}
+.av .rm-labelname{flex:none;padding:0 6px;white-space:nowrap}
+.av .rm-tip{position:absolute;top:0;left:0;z-index:2;display:none;width:100%;height:48px;align-items:flex-end;pointer-events:none}
+.av.desk .rm-mark:hover .rm-tip,.av .rm-label:focus-visible+.rm-tip{display:flex}
+.av .rm-tip>span:first-child{flex:0 1 auto;min-width:0}
+.av .rm-tiptext{flex:none;max-width:100%;box-sizing:border-box;position:sticky;left:var(--rm-fixed);right:0;pointer-events:auto;padding:2px 8px;border:1px solid var(--border-strong);border-radius:var(--r-1);background:var(--raised);color:var(--text);font-size:var(--fs-12);font-weight:600;line-height:18px;white-space:nowrap}
+.av .rm-today{position:absolute;top:0;bottom:0;z-index:1;width:2px;margin-left:-1px;background:var(--danger);pointer-events:none}
+.av .rm-bar{position:absolute;top:50%;box-sizing:border-box;margin:0;padding:0;border:0;transform:translateY(-50%)}
+.av .rm-bar.epic{height:14px;border-radius:0}
+.av .rm-bar.epic::before,.av .rm-bar.epic::after{content:"";position:absolute;top:-3px;width:3px;height:20px;background:inherit}
+.av .rm-bar.epic::before{left:0}
+.av .rm-bar.epic::after{right:0}
+.av .rm-bar.sprint{height:8px;border-radius:999px;cursor:pointer}
+.av .rm-bar.backlog,.av .rm-bar.planned{background:var(--text-3)}
+.av .rm-bar.progress,.av .rm-bar.active{background:var(--run)}
+.av .rm-bar.done,.av .rm-bar.closed{background:var(--done)}
+.av .rm-bar.unknown{border:2px dashed var(--border-strong);background:transparent}
+.av .rm-bar.epic.unknown::before,.av .rm-bar.epic.unknown::after{background:var(--border-strong)}

@@ -170,6 +170,7 @@ describe("handleRequest — data routes need the token", () => {
 		["GET", "/api/projects/p-aaaaaa/backlog"],
 		["GET", "/api/projects/p-aaaaaa/epics"],
 		["GET", "/api/projects/p-aaaaaa/roadmap"],
+		["GET", "/api/projects/p-aaaaaa/sprint/s3"],
 		["GET", "/api/projects/p-aaaaaa/sessions"],
 		["POST", "/api/projects/p-aaaaaa/sessions/session-1/archive"],
 		["GET", "/api/projects/p-aaaaaa/archive"],

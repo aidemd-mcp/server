@@ -1,0 +1,108 @@
+---
+status: approved
+intent: >
+  Serve one sprint's tasks, pass a task's missing references on, drop the
+  retired answers from the planning routes, and seed QA boards that match the
+  derived roadmap, with every edge case it must show.
+---
+
+## Project Structure
+
+Only the folders this plan touches are drawn in full; `page/` has its own spec and plan.
+
+```
+observer/
+├── .aide
+├── handleRequest/
+│   ├── index.ts                        ← existing, unchanged
+│   ├── index.test.ts                   ← MODIFIED: the token-required list gains the sprint route
+│   └── matchRoute/
+│       ├── index.ts                    ← MODIFIED: one handler added
+│       └── index.test.ts               ← MODIFIED: one row added
+├── routes/
+│   ├── getBacklog/                     ← MODIFIED: comment and test
+│   ├── getEpics/                       ← MODIFIED: comment and test
+│   ├── getRoadmap/                     ← MODIFIED: comment and test
+│   ├── getSprint/index.ts              ← NEW: (input: RouteInput) => Promise<void>
+│   ├── getSprint/index.test.ts         ← NEW
+│   ├── getTask/                        ← MODIFIED: the 200 answer carries `missingRefs` (index.ts, index.test.ts)
+│   └── every other route               ← existing, unchanged
+├── shared/
+│   ├── routeTable/                     ← MODIFIED: sprint row, three purposes (index.ts, index.test.ts)
+│   ├── sendPlanningRead/               ← MODIFIED: comment and test (index.ts, index.test.ts)
+│   └── every other helper              ← existing, unchanged
+├── seedFixtures/
+│   ├── index.ts, index.test.ts         ← existing, unchanged
+│   ├── types/index.ts                  ← MODIFIED: FixtureTask, FixtureSprint, FixtureEpic, FixtureBoardPlan, FixtureProject comment
+│   ├── writeBoard/                     ← MODIFIED: no roadmap.md, no links, one folder set, raw notes (index.ts, index.test.ts)
+│   ├── deadPid, writeBrainConfig, writePresence, writeProjectFiles, writeSessionLog   ← existing, unchanged
+│   └── scenarios/
+│       ├── index.ts, index.test.ts     ← MODIFIED: catalog and reads
+│       ├── legacyBoard/                ← REMOVED
+│       ├── newBoard/index.ts           ← NEW: () => FixtureScenario, `s-new-board`
+│       ├── planning/index.ts           ← NEW: () => FixtureScenario, `s-roadmap`
+│       ├── planning/boardTasks/index.ts   ← NEW: () => FixtureTask[]
+│       ├── planning/boardPlan/index.ts    ← NEW: () => FixtureBoardPlan
+│       ├── sprintConflict/index.ts     ← NEW: () => FixtureScenario, `s-two-active`
+│       ├── noActiveSprint/index.ts     ← MODIFIED: JSDoc wording only
+│       ├── every other scenario        ← existing, unchanged
+│       └── shared/
+│           ├── sprintPlan/index.ts     ← MODIFIED: no roadmap text. ({ active }: { active: boolean }) => FixtureBoardPlan
+│           ├── sprintNames/index.ts    ← existing, unchanged
+│           ├── tasks/index.ts          ← MODIFIED: no `legacy`; stamps `created`. ({ large }: { large: boolean }) => FixtureTask[]
+│           ├── tasks/sprintTags/index.ts ← MODIFIED: comment on the blocker only
+│           └── everything else         ← existing, unchanged
+└── index.ts, bindServer, buildPageShell, buildProjectView, buildViewLink, createEventStore, createStatusPusher, createStop, createStreamHub, findRunningObserver, guardRequest, listPorts, loadToken, locatePageAssets, mintToken, page, rebuildStatus, removeRecord, replaySessions, resolvePort, takeOver, types, writeRecord   ← existing, unchanged
+```
+
+## Prerequisites
+
+- `src/service/observer/kanban` must export `sprint/read` (input plus `name`, answering `SprintResult`), a task read whose found answer carries `missingRefs: string[]`, and planning reads that answer only `available` or `unavailable`; `shared/columns` no longer exists.
+- `src/types` must re-export the new kanban shapes.
+
+## Plan
+
+### 1. Planning routes without the retired answers
+
+Read: `coding-playbook/api/response.md`, `coding-playbook/workflow/testing.md` — section "Mocking"
+
+- [x] 1a. Comments of `sendPlanningRead`, `getBacklog`, `getEpics`, `getRoadmap` lose `not-set-up`, `no-roadmap`, "ranked" and "by planned sprint"; `sendPlanningRead` says four planning routes (backlog, epics, roadmap, one sprint) and that a sprint's `not-found` and `refused` are answers too. No code changes in these four.
+- [x] 1b. `routeTable` purposes: backlog "The project's backlog: every task not archived, grouped by sprint."; epics "The project's epics with their done counts and tasks."; roadmap "The project's roadmap: epics, their sprints and their dates."
+- [x] 1c. Tests: in `sendPlanningRead` the pass-through table is `unavailable`, `not-found`, `refused`; in the three routes the not-set-up case becomes an `unavailable` case.
+
+### 2. The one-sprint route and the task's missing references
+
+Read: `coding-playbook/services/service-layer.md` — section "Route Layer Discipline", `coding-playbook/api/response.md`, `coding-playbook/workflow/testing.md` — section "Mocking"
+
+- [x] 2a. `routes/getSprint`: GET `/api/projects/:project/sprint/:name`, through `sendPlanningRead` with a read that adds `name` from the params; every result is 200 `{ data }`, `not-found` and `refused` included, because the page shows them as calm notices in place.
+- [x] 2b. `routeTable` row `getSprint` after `getRoadmap`: purpose "One sprint's tasks, grouped by epic, with their blockers.", `readRoute: true`, `tokenAccess: "required"`. Add the handler to `matchRoute`.
+- [x] 2c. `getTask` sends `missingRefs` beside `slug`, `column`, `markdown`, `task`.
+- [x] 2d. Tests: `getSprint` passes the decoded name, the reported location, root and override; unknown project and no root are 404 and read nothing; a throw is `board-read-failed`. `matchRoute`, `handleRequest` and `routeTable` tests list the route; `%2E%2E%2Fx` reaches the handler as a name (the read refuses it). `getTask` answers with `missingRefs`.
+
+### 3. The fixture board writer
+
+Read: `coding-playbook/workflow/type-system.md`, `coding-playbook/workflow/testing.md` — section "Factory Functions"
+
+- [x] 3a. `types`: `FixtureTask` gains `created?: string` and `raw?: string` (a whole note text written as it is, for an unparseable note). `FixtureSprint` is `{ name; goal: string; start?: string; end?: string; status }` or `{ name: string; raw: string }`; `FixtureEpic` is today's shape or `{ slug: string; raw: string }`. `FixtureBoardPlan = { sprints: FixtureSprint[]; epics: FixtureEpic[] }`. The `FixtureProject.board` comment: with a `plan` the sprint and epic folders are written too, without one neither exists.
+- [x] 3b. `writeBoard`: every board gets the four columns, `backlog` and `archive`; `sprints` and `epics` only with a plan. A sprint note's body is `# <name>`, an epic note's `# <title>`, no links; a date left out is left out of the frontmatter; `raw` is written as given; `created` is written after `type` fields and before `updated`. No `roadmap.md`. The import of `shared/columns` goes.
+- [x] 3c. Tests follow: the folder list without and with a plan, exact sprint and epic note text with no links, raw notes, a dateless sprint, `created` read back by `parseTaskNote`.
+
+### 4. Shared board and the edge-case scenarios
+
+Read: `coding-playbook/foundations/conventions.md` — section "Naming", `coding-playbook/architecture/folder-structure.md`, `coding-playbook/workflow/testing.md`
+
+- [x] 4a. `sprintPlan` loses `ROADMAP` and its comment. `shared/tasks` loses `legacy` and stamps `created` on every task: one day apart, in list order, newest first, all before its `updated`. `sprintTags`' blocker comment drops "ranked above". Delete `legacyBoard`.
+- [x] 4b. `newBoard` (`s-new-board`, folder `invoicing-service`): the idle project with `boardTasks({ large: false })` stripped of `sprint` and `epic`, no plan: column tasks on a board with no sprints yet.
+- [x] 4c. `sprintConflict` (`s-two-active`, its own folder name): the idle project with two sprint notes `active`, tasks of both in the columns.
+- [x] 4d. `planning` (`s-roadmap`, its own folder name): a board holding every case of the page brief's fixture list: a closed, an active, two planned, a dateless and an empty dated sprint, dates spanning more than a year across a year end; two sprints overlapping in time; a sprint shared by two epics and by tasks with no epic; an epic in progress, one with nothing started, a done one, one with nothing scheduled; an unreadable sprint note and an unreadable epic note, each named by a task; a sprint status that is none of the three; blockers done, open and missing, inside and outside the sprint; `related` to an existing and a missing task; a task with a `target`; a task naming a missing sprint and one naming a missing epic; a column task of a planned sprint and one of none; a closed sprint with a task not archived; an unreadable column note; a task with no `created`; one slug in two folders.
+- [x] 4e. `scenarios/index.ts` catalog order: the handoff's ten, `noActiveSprint`, `newBoard`, `sprintConflict`, `planning`, `proposed` (fifteen). JSDoc says so.
+- [x] 4f. `scenarios/index.test.ts`: ids, labels, "fifteen"; the shared boards read `available` with the active sprint and no `layout`; s-idle's backlog has groups s3 (11 tasks, column and backlog) and the next sprint (2), two unassigned, `otherSprints` empty, options listing the three epics; s-no-sprint's columns are empty and its backlog groups keep their counts; epics come with tasks, `derived` statuses and roadmap order (assert against the rule, not a guessed list); the roadmap has no task slug; s-new-board answers `available` everywhere with empty columns, all its unarchived tasks unassigned, no epics, no rows and no sprints; s-two-active is a conflict with both sprints' tasks in the columns; s-roadmap covers one assertion per case of 4d through the five reads.
+- [x] 4g. `npx vitest run src/observer --exclude "src/observer/page/**"` is green, and `npx tsc --noEmit` names only files under `src/observer/page`.
+
+## Decisions
+
+- **A missing or refused sprint is 200 with its state.** The task route's 404/403 stays as it is; the sprint's details refresh every two seconds and a notice, not a failed request, is what they show.
+- **The edge cases get their own scenario.** Putting them on the shared board would change the handoff's column counts that every session scenario is checked against.
+- **A no-sprints scenario stays** under the name `s-new-board`, so it cannot be confused with `s-no-sprint` (sprints exist, none active).
+- **Fixture dates stay fixed.** The axis always reaches today, so a fixed plan still draws on any day QA runs.
+- **No new spec.** `routes`, `shared` and `seedFixtures` are helpers of `src/observer`, whose spec covers them; route matching was always owned there.

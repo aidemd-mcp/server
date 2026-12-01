@@ -6,6 +6,7 @@ import writeIfAbsent from "./writeIfAbsent/index.js";
 import resolveSpecFolder from "./resolveSpecFolder/index.js";
 import placeRootIntent from "./placeRootIntent/index.js";
 import checkPlanSpec from "./checkPlanSpec/index.js";
+import fillTemplate from "./fillTemplate/index.js";
 import type { ScaffoldResult } from "@/types/index.js";
 
 export const ScaffoldInput = z.object({
@@ -14,6 +15,33 @@ export const ScaffoldInput = z.object({
 		.enum(["intent", "research", "both", "todo", "plan", "session"])
 		.describe(
 			"Type of .aide file to create (intent, research, both, todo, plan, or session; session always creates .aide/session.aide at the project root and ignores directory)",
+		),
+	scope: z
+		.string()
+		.optional()
+		.describe(
+			"The module path the spec covers. Held by the intent spec only; left out, it stays the template's placeholder",
+		),
+	description: z
+		.string()
+		.optional()
+		.describe(
+			"One-line purpose statement. Held by the intent spec and the todo list; left out, it stays the template's placeholder",
+		),
+	intent: z
+		.string()
+		.optional()
+		.describe(
+			"What the module does or the plan achieves, and the conditions of success. Held by the intent spec and the plan; left out, it stays the template's placeholder",
+		),
+	outcomes: z
+		.object({
+			desired: z.array(z.string()).optional().describe("Observable success criteria"),
+			undesired: z.array(z.string()).optional().describe("Failure modes that look correct but violate the intent"),
+		})
+		.optional()
+		.describe(
+			"The spec's desired and undesired outcomes. Held by the intent spec only; a list left out stays the template's placeholder",
 		),
 });
 
@@ -113,6 +141,8 @@ function skippedLine(name: string): string {
  * refusal, never for a created, renamed or skipped line.
  * New files start with their kind's starting value (an intent spec also starts with
  * approval proposed), and scaffold never changes a value afterwards.
+ * Passed frontmatter fields are written into a new intent spec, plan or todo list over the
+ * template's placeholders; a field the file's format has no place for is left out.
  * Handles auto-rename logic:
  * - type=intent + no research.aide → creates .aide
  * - type=intent + research.aide exists → creates intent.aide
@@ -134,6 +164,7 @@ export default async function scaffold(
 	root: string,
 	directory: string,
 	type: z.infer<typeof ScaffoldInput>["type"],
+	frontmatter: Omit<z.infer<typeof ScaffoldInput>, "directory" | "type"> = {},
 ): Promise<ScaffoldResult> {
 	if (type === "session") {
 		// The session record has one fixed location, so the passed directory is never created, listed or touched.
@@ -143,7 +174,11 @@ export default async function scaffold(
 		return { text: "Created .aide/session.aide", isError: false };
 	}
 
-	const usesSpecFolder = type === "intent" || type === "research" || type === "both";
+	const intentText = fillTemplate({ template: INTENT_TEMPLATE, frontmatter });
+	const todoText = fillTemplate({ template: TODO_TEMPLATE, frontmatter });
+	const planText = fillTemplate({ template: PLAN_TEMPLATE, frontmatter });
+
+	const usesSpecFolder =type === "intent" || type === "research" || type === "both";
 	const { folder, holdsRootSpec } = resolveSpecFolder({ root, directory });
 	const dir = usesSpecFolder ? folder : isAbsolute(directory) ? directory : join(root, directory);
 
@@ -160,13 +195,13 @@ export default async function scaffold(
 	const actions: string[] = [];
 
 	if (type === "todo") {
-		const outcome = await writeIfAbsent(join(dir, "todo.aide"), TODO_TEMPLATE);
+		const outcome = await writeIfAbsent(join(dir, "todo.aide"), todoText);
 		actions.push(outcome === "exists" ? skippedLine("todo.aide") : "Created todo.aide");
 	} else if (type === "plan") {
-		const outcome = await writeIfAbsent(join(dir, "plan.aide"), PLAN_TEMPLATE);
+		const outcome = await writeIfAbsent(join(dir, "plan.aide"), planText);
 		actions.push(outcome === "exists" ? skippedLine("plan.aide") : "Created plan.aide");
 	} else if (type === "intent" && holdsRootSpec) {
-		const outcome = await placeRootIntent({ folder: dir, existing, template: INTENT_TEMPLATE });
+		const outcome = await placeRootIntent({ folder: dir, existing, template: intentText });
 		if (outcome === "created") {
 			actions.push("Created .aide/intent.aide (the project root intent spec always takes the explicit name)");
 		} else if (outcome === "renamed") {
@@ -185,7 +220,7 @@ export default async function scaffold(
 				`Skipped ${name} — ${otherName} already holds this folder's intent spec and was left untouched`,
 			);
 		} else {
-			const outcome = await writeIfAbsent(join(dir, name), INTENT_TEMPLATE);
+			const outcome = await writeIfAbsent(join(dir, name), intentText);
 			if (outcome === "exists") actions.push(skippedLine(name));
 			else if (researchExists) {
 				actions.push("Created intent.aide (research.aide exists, so using explicit name)");
@@ -211,7 +246,7 @@ export default async function scaffold(
 			await rename(join(dir, ".aide"), join(dir, "intent.aide"));
 			actions.push("Renamed .aide → intent.aide");
 		} else {
-			const outcome = await writeIfAbsent(join(dir, "intent.aide"), INTENT_TEMPLATE);
+			const outcome = await writeIfAbsent(join(dir, "intent.aide"), intentText);
 			actions.push(outcome === "exists" ? skippedLine("intent.aide") : "Created intent.aide");
 		}
 		if (existing.includes("research.aide")) {

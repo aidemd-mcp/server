@@ -5,7 +5,6 @@ import type { BoardModel } from "@/observer/page/types/index.js";
 import BoardPanel from "./index.js";
 
 const COLUMNS: { id: BoardColumnId; name: string }[] = [
-	{ id: "backlog", name: "Backlog" },
 	{ id: "todo", name: "Todo" },
 	{ id: "in-progress", name: "In Progress" },
 	{ id: "in-review", name: "In Review" },
@@ -14,29 +13,28 @@ const COLUMNS: { id: BoardColumnId; name: string }[] = [
 
 const BOARD: BoardModel = {
 	kind: "board",
-	toolbar: { kind: "legacy", hint: "This board still uses the old layout." },
+	toolbar: { kind: "sprint", name: "Sprint s-12", dates: "23 Nov – 6 Dec", goal: null },
 	countLine: "1 tasks · 1 linked to this session",
 	columns: COLUMNS.map((column) => ({
 		...column,
 		total: column.id === "todo" ? 1 : 0,
 		cap: column.id === "done" ? 5 : 8,
-		tasks: column.id === "todo" ? [{ slug: "a", title: "A", priority: "p0" as const, type: "bug", linked: true, unreadable: null, chips: [] }] : [],
+		tasks: column.id === "todo" ? [{ slug: "a", title: "A", priority: "p0" as const, type: "bug", linked: true, chips: [] }] : [],
 	})),
 };
 
 describe("BoardPanel", () => {
-	it("draws the toolbar with the outline hint and the count line over five columns", () => {
+	it("draws the toolbar with the outline hint and the count line over four columns", () => {
 		const html = renderToStaticMarkup(<BoardPanel board={BOARD} expanded={new Set()} onToggle={() => undefined} onOpen={() => undefined} />);
 		expect(html).toContain('<div class="av-toolbar"><span class="t2">Tasks linked to this session are outlined.</span><span class="count">1 tasks · 1 linked to this session</span></div>');
 		expect(html).toContain('<div class="av-board">');
-		expect(html.match(/<section class="av-col"/g)).toHaveLength(5);
+		expect(html.match(/<section class="av-col"/g)).toHaveLength(4);
 	});
 
-	it("draws the sprint toolbar and only the four columns of a sprint board with no active sprint", () => {
+	it("draws the toolbar of a board with no active sprint, with the next sprint as a button", () => {
 		const board: BoardModel = {
 			...BOARD,
 			toolbar: { kind: "none", next: { name: "s-13", label: "Next: s-13" } },
-			columns: BOARD.kind === "board" ? BOARD.columns.slice(1) : [],
 		};
 		const html = renderToStaticMarkup(<BoardPanel board={board} expanded={new Set()} onToggle={() => undefined} onOpen={() => undefined} onView={() => undefined} />);
 		expect(html).toContain('<strong class="sp-name">No active sprint</strong>');
@@ -76,7 +74,7 @@ describe("BoardPanel", () => {
 	});
 
 	it("draws the Done column expanded exactly when the caller's set holds it", () => {
-		const done = Array.from({ length: 7 }, (_, index) => ({ slug: `d${index}`, title: `D${index}`, priority: "p1" as const, type: "task", linked: false, unreadable: null, chips: [] }));
+		const done = Array.from({ length: 7 }, (_, index) => ({ slug: `d${index}`, title: `D${index}`, priority: "p1" as const, type: "task", linked: false, chips: [] }));
 		const board: BoardModel = { ...BOARD, columns: BOARD.columns.map((column) => (column.id === "done" ? { ...column, total: 7, tasks: done } : column)) };
 		const capped = renderToStaticMarkup(<BoardPanel board={board} expanded={new Set()} onToggle={() => undefined} onOpen={() => undefined} />);
 		const open = renderToStaticMarkup(<BoardPanel board={board} expanded={new Set<BoardColumnId>(["done"])} onToggle={() => undefined} onOpen={() => undefined} />);

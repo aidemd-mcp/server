@@ -22,7 +22,7 @@ Produce the `.aide` intent spec **frontmatter only**. This is the spec-writing p
 - [ ] **Body sections are conditional.** Default: produce a frontmatter-only file with NO body section headings. If the orchestrator's delegation prompt explicitly says synthesize will run, then preserve empty body section placeholders for the strategist; otherwise omit them entirely.
 - [ ] No code in the spec — no file paths, no type signatures, no function names, no argument indexes. Domain vocabulary IS allowed (entity names, status enums, field names that name a domain concept).
 - [ ] Every `outcomes` entry must trace back to the `intent` paragraph. Cut any outcome that doesn't
-- [ ] Leave the spec `proposed` and return its path: the user reviews the file itself, and the orchestrator records the approval. Revising an approved spec returns it to `proposed`
+- [ ] Leave the spec `proposed` and return its path: the orchestrator shows it to the user in chat and records the approval. Revising an approved spec returns it to `proposed`
 - [ ] Run `aide_validate` to check the spec for structural issues
 - [ ] Return **two independent routing signals** to the orchestrator:
   - `Research needed: yes/no` — is the domain genuinely unknown territory?

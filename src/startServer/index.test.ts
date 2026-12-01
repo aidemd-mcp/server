@@ -284,9 +284,34 @@ describe("aide_scaffold registration", () => {
 
 		const response = await callTool("aide_scaffold", { directory: "src/anything", type: "session" });
 
-		expect(mockScaffold).toHaveBeenCalledWith(root, "src/anything", "session");
+		expect(mockScaffold).toHaveBeenCalledWith(root, "src/anything", "session", {});
 		expect(response.content[0].text).toBe("Created .aide/session.aide");
 		expect(response.isError).toBe(false);
+	});
+
+	it("advertises the four optional fields and still requires only directory and type", async () => {
+		const { inputSchema } = (await findTool("aide_scaffold")) as unknown as {
+			inputSchema: { properties: Record<string, unknown>; required: string[] };
+		};
+
+		expect(Object.keys(inputSchema.properties)).toEqual(
+			expect.arrayContaining(["scope", "description", "intent", "outcomes"]),
+		);
+		expect(inputSchema.required).toEqual(["directory", "type"]);
+	});
+
+	it("hands the four fields to scaffold unchanged and drops what scaffold does not take", async () => {
+		mockScaffold.mockResolvedValue({ text: "Created src/x/.aide", isError: false });
+		const fields = {
+			scope: "src/x",
+			description: "Does x.",
+			intent: "x works.",
+			outcomes: { desired: ["x runs"], undesired: ["x hangs"] },
+		};
+
+		await callTool("aide_scaffold", { directory: "src/x", type: "intent", ...fields, approval: "approved" });
+
+		expect(mockScaffold).toHaveBeenCalledWith(process.cwd(), "src/x", "intent", fields);
 	});
 
 	it("returns a refusal as an error carrying its text", async () => {

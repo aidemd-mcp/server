@@ -1,0 +1,34 @@
+---
+status: approved
+intent: >
+  Take the ranking guide out of the required-section contract and the roadmap
+  links out of two purposes, so no brain config is required to carry a guide
+  for an operation that no longer exists.
+---
+
+## Project Structure
+
+```
+brainContract/
+├── .aide
+├── index.ts            ← MODIFIED: the `kanban-rank` entry is removed and two `purpose` texts change. Default export stays the ordered const array `readonly BrainSectionContractEntry[]`; `BrainSectionField` and `BrainSectionMarker` stay derived from it
+├── index.test.ts       ← MODIFIED: eighteen markers instead of nineteen, `kanban-rank` out of the guide list
+├── launcherPurpose/    ← existing, unchanged
+└── toMarkerPair/       ← existing, unchanged
+```
+
+## Plan
+
+### 1. Remove the ranking section from the contract
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md`
+
+- [x] 1a. In `index.ts` delete the whole `kanban-rank` / `kanbanRank` entry (the one seeded at `kanban/guide/rank.md`). The order of the other eighteen entries does not change.
+- [x] 1b. `kanban-index` purpose: the parenthesis reads "(the active sprint's board columns, backlog, archive, sprints and epics)"; the rest of the sentence stays. `kanban-create` purpose: it ends "then write it with its sprint and epic." No other purpose changes.
+- [x] 1c. `index.test.ts`: rename the order test to "lists the eighteen required sections in the committed order", drop `"kanban-rank"` from it and from the guides list, and add one test that no marker is `kanban-rank` and no `purpose` matches `/roadmap|\brank/i`.
+- [x] 1d. Run `npx vitest run src/service/brainContract`: green. `npx tsc --noEmit` may name only `src/service/parseBrainAide/index.test.ts` and files under `src/service/install/provisionBrain` at this point; those are the next two plans.
+
+## Decisions
+
+- **The entry is deleted, not deprecated.** It was added in 744085a, which is in no tag and not in npm 0.22.0, so no host config can hold the section and none becomes invalid. The contract comment "existing entries never reorder" still holds: nothing moves.
+- **Every consumer follows by itself.** `aide_brain`'s `kind` list, `aide_upgrade`'s `brainChange` markers and the parser all derive from this array. The only hand-spelled copies are two tests and the template, each planned beside its own spec.

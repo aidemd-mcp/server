@@ -16,6 +16,7 @@ const NOTE: TaskNote = {
 		tags: [],
 		inSession: false,
 	},
+	missingRefs: [],
 };
 
 describe("buildTaskDrawer", () => {
@@ -29,6 +30,11 @@ describe("buildTaskDrawer", () => {
 			taskChips: { column: "In Progress", priority: "p1", type: "bug" },
 		});
 		expect(drawer.blocks.map((block) => block.heading)).toEqual(["Description", "Acceptance"]);
+	});
+
+	it("places the Planning block before the note's sections", () => {
+		const note: TaskNote = { ...NOTE, task: { ...(NOTE.task as Extract<TaskNote["task"], { state: "readable" }>), epic: "scoring" } };
+		expect(buildTaskDrawer({ task: note, linked: false, sessionStart: null }).blocks.map((block) => block.heading)).toEqual(["Planning", "Description", "Acceptance"]);
 	});
 
 	it("has no type chip for a note with no type", () => {
@@ -60,7 +66,7 @@ describe("buildTaskDrawer", () => {
 	});
 
 	it("shows an unreadable note's reason as its one block under the slug, with a column chip only", () => {
-		const note: TaskNote = { slug: "broken", column: "done", markdown: "", task: { state: "unreadable", slug: "broken", column: "done", reason: "Invalid YAML", inSession: false } };
+		const note: TaskNote = { slug: "broken", column: "done", markdown: "", task: { state: "unreadable", slug: "broken", column: "done", reason: "Invalid YAML", inSession: false }, missingRefs: [] };
 		expect(buildTaskDrawer({ task: note, linked: false, sessionStart: null })).toEqual({
 			kind: "Task",
 			title: "broken",

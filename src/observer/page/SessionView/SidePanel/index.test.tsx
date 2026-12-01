@@ -24,7 +24,7 @@ function renderWith({ collapsed }: { collapsed: boolean }) {
 	const setCollapsed = vi.fn();
 	vi.mocked(useState).mockReturnValueOnce([collapsed, setCollapsed] as never);
 	vi.mocked(useEffect).mockImplementationOnce(() => undefined);
-	return { tree: SidePanel({ item: null, context }), setCollapsed };
+	return { tree: SidePanel({ item: null, context, onOpen: () => undefined }), setCollapsed };
 }
 
 describe("SidePanel", () => {
@@ -34,7 +34,7 @@ describe("SidePanel", () => {
 	});
 
 	it("has a resize handle on its left edge, and keeps the page's default width until one is chosen", () => {
-		const html = renderToStaticMarkup(<SidePanel item={null} context={context} />);
+		const html = renderToStaticMarkup(<SidePanel item={null} context={context} onOpen={() => undefined} />);
 		expect(html).toContain('role="separator"');
 		expect(html).toContain('aria-label="Resize details"');
 		expect(html).toContain("av-resize x grow-left");
@@ -43,13 +43,13 @@ describe("SidePanel", () => {
 
 	it("sets a chosen width as the column's width", () => {
 		width.value = 720;
-		const html = renderToStaticMarkup(<SidePanel item={null} context={context} />);
+		const html = renderToStaticMarkup(<SidePanel item={null} context={context} onOpen={() => undefined} />);
 		expect(html).toContain('<div class="av-sidepanel" style="--detail-w:720px">');
 		expect(html).toContain('aria-valuenow="720"');
 	});
 
 	it("shows a calm prompt to pick something when no item is open", () => {
-		const html = renderToStaticMarkup(<SidePanel item={null} context={context} />);
+		const html = renderToStaticMarkup(<SidePanel item={null} context={context} onOpen={() => undefined} />);
 		expect(html).toContain('<div class="av-sidepanel">');
 		expect(html).toContain('<div class="av-side-empty">');
 		expect(stripMarkup(html)).toContain("Click a module, plan, task or history event to read it here.");
@@ -57,14 +57,14 @@ describe("SidePanel", () => {
 	});
 
 	it("draws the selected item's detail docked in place of the prompt", () => {
-		const html = renderToStaticMarkup(<SidePanel item={{ kind: "task", slug: "fix-it" }} context={context} />);
+		const html = renderToStaticMarkup(<SidePanel item={{ kind: "task", slug: "fix-it" }} context={context} onOpen={() => undefined} />);
 		expect(html).toContain("fix-it");
 		expect(html).not.toContain("av-side-empty");
 		expect(html).toContain('<div class="av-sidepanel">');
 	});
 
 	it("starts open, with a Hide button in its corner", () => {
-		const html = renderToStaticMarkup(<SidePanel item={null} context={context} />);
+		const html = renderToStaticMarkup(<SidePanel item={null} context={context} onOpen={() => undefined} />);
 		expect(html).toContain('aria-expanded="true" aria-label="Hide details"');
 		expect(html).not.toContain("av-sidetab");
 	});

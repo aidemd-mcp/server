@@ -1,0 +1,34 @@
+---
+status: approved
+intent: >
+  Keep the parser's canonical test fixture in step with the contract after the
+  ranking section leaves it.
+---
+
+## Project Structure
+
+```
+parseBrainAide/
+├── .aide
+├── index.ts                  ← existing, unchanged: the parser derives its sections from brainContract
+├── index.test.ts             ← MODIFIED: the `"kanban-rank"` key leaves `CANONICAL_CONTENT` (typed `Record<BrainSectionMarker, string>`)
+├── singleSource.test.ts      ← existing, unchanged
+├── extractMarkerSections/    ← existing, unchanged
+└── parseKanbanField/         ← existing, unchanged
+```
+
+## Prerequisites
+
+- `src/service/brainContract` must no longer list `kanban-rank`.
+
+## Plan
+
+### 1. Drop the ranking section from the canonical fixture
+
+Read: `coding-playbook/workflow/testing.md` — section "Factory Functions"
+
+- [x] In `index.test.ts` delete the `"kanban-rank"` key of `CANONICAL_CONTENT` and change nothing else. `npx vitest run src/service/parseBrainAide` is green and `npx tsc --noEmit` no longer names this file.
+
+## Decisions
+
+- **No production code changes.** The parser reads the section list from the contract; the fixture is the only hand-written copy here.

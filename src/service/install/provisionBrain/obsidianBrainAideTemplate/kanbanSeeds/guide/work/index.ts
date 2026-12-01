@@ -77,6 +77,7 @@ Delegate to the \`kanban-maintainer\` agent with this request, filled in:
 > ## Checklist
 >
 > - [ ] **Check the project tag.** If the project tag is "none", return \`MODE: NO_PROJECT\`.
+> - [ ] **Find the active sprint.** List \`kanban/<project>/sprints/\` (none yet if the folder is missing) and read each note's frontmatter. The sprint whose \`status\` is \`active\` is the active sprint; with none, it is \`none\`.
 > - [ ] **Find the task.**
 >
 >   **If the arguments contain a task name or slug:** look for it in the board columns and \`backlog/\` under \`kanban/<project>/\`. A single match: read its full content and return it as DIRECT. Multiple matches: return all of them for clarification. No match: fall through to the listing.
@@ -90,6 +91,7 @@ Delegate to the \`kanban-maintainer\` agent with this request, filled in:
 >   \`\`\`
 >   MODE: DIRECT
 >   PROJECT_TAG: <tag>
+>   ACTIVE_SPRINT: <name or none>
 >   TASK_SLUG: <slug>
 >   TASK_PATH: <brain-relative path>
 >   TASK_CONTENT:
@@ -101,6 +103,7 @@ Delegate to the \`kanban-maintainer\` agent with this request, filled in:
 >   \`\`\`
 >   MODE: TABLE
 >   PROJECT_TAG: <tag>
+>   ACTIVE_SPRINT: <name or none>
 >
 >   | # | Status | Severity | Task | Description |
 >   |---|--------|----------|------|-------------|
@@ -141,12 +144,12 @@ If the user says ignore, proceed.
 
 - \`NO_PROJECT\`: ask the user which project. Stop.
 - \`NO_TASKS\`: tell the user there are no open tasks. Stop.
-- \`DIRECT\`: extract the task fields and skip to Step 4.
+- \`DIRECT\`: extract the task fields and the active sprint and skip to Step 4.
 - \`TABLE\`: display the table verbatim. **Hard stop: "Which task?"** Accept a number, a slug or a description fragment.
 
 ## Step 3 — Deferred
 
-Board activation is a write operation. It runs after plan approval, at Step 5b, to avoid planning-mode conflicts. The task path, slug and project tag resolved in Step 2 are used there.
+Board activation is a write operation. It runs after plan approval, at Step 5b, to avoid planning-mode conflicts. The task path, slug, project tag and active sprint resolved in Steps 1 and 2 are used there.
 
 ## Step 4 — Investigate and plan (main agent, planning mode)
 
@@ -195,7 +198,7 @@ If there are open questions, **hard stop**. Present them to the user. Do not pro
 
 ## Step 5 — Hard stop: present the plan
 
-Present the plan to the user verbatim. If the task is in \`backlog/\`, the plan also says that activating it brings it into the active sprint, naming that sprint. With no active sprint, stop here instead: tell the user no sprint is active and offer [[kanban/guide/start-sprint|Start Sprint]].
+Present the plan to the user verbatim. If the task is in \`backlog/\`, the plan also says that activating it brings it into the active sprint, naming the \`ACTIVE_SPRINT\`. With none, stop here instead: tell the user no sprint is active and offer [[kanban/guide/start-sprint|Start Sprint]].
 
 **Hard stop. Do not activate the task or write code until the user approves the plan.**
 
@@ -215,7 +218,7 @@ You are now in act mode. Delegate to the \`kanban-maintainer\` agent with this r
 >
 > - [ ] **Check the current status.** If the task path is already under \`kanban/<project>/in-progress/\`, this is a resume. Only stamp the session (append the datetime to \`sessions\`, update \`updated\`). Skip the move. Return \`DONE (resumed)\`.
 > - [ ] **Stamp.** Read the frontmatter, then update it: append the current datetime to the \`sessions\` list (preserve existing entries) and update \`updated\`.
-> - [ ] **Bring a backlog task into the sprint.** If the task is under \`kanban/<project>/backlog/\`, set its \`sprint\` to the active sprint, add \`[[<slug>]]\` to that sprint's note, and remove it from the note of any planned sprint it was in.
+> - [ ] **Bring a backlog task into the sprint.** If the task is under \`kanban/<project>/backlog/\`, set its \`sprint\` to the active sprint and nothing else.
 > - [ ] **Move the file.** Move the task to \`kanban/<project>/in-progress/<slug>.md\`.
 > - [ ] Return \`DONE\` or \`DONE (resumed)\`.
 
