@@ -21,7 +21,7 @@ research index at `research/research.md`. Start from the relevant entry-point fo
 your task, follow the references it lists to deepen context, and check those
 files' references too. Stay in scope; don't follow references into unrelated topics.
 
-Project work is tracked as kanban tasks in per-project folders under `kanban/<project>/`, one subfolder per column. Before any task operation, read the kanban index at `kanban/kanban.md`, then read only the guide it links for the operation you are performing.
+Project work is tracked as kanban tasks in per-project folders under `kanban/<project>/`: the active sprint's board columns, the backlog, the archive, and the project's sprint and epic notes. Before any task operation, read the kanban index at `kanban/kanban.md`, then read only the guide it links for the operation you are performing.
 
 <!-- aide-orientation-end -->
 
@@ -109,10 +109,10 @@ run AFTER the wiring restart.
    are unreachable, the correct response is to STOP and ask the user to restart,
    never to improvise via the filesystem.
 
-   When the brain MCP tools ARE available, read the section list: call `aide_init` with no arguments (a read-only summary call) and take `brainSummary.sections` from the step named `Brain config (brain.aide)`. For each entry whose `role` is `seed`: presence-check its `seedPath` via `mcp__brain__list_directory` (or the read tool); a missing folder means the file is absent. Skip any artifact that already exists (presence-only check — do not overwrite user-edited content). For each absent one, call `aide_brain` with `kind` set to that entry's `marker`. When `found` is true, `instructions` holds that section's bytes: drop the empty lines at their start and end and write them with `mcp__brain__write_note` at `seedPath`. When those bytes open with a `---` frontmatter block, pass that block's fields as the tool's `frontmatter` argument and only the text after its closing `---` (leading empty lines dropped) as `content`; never leave a frontmatter block inside `content`, or the file will not have real frontmatter. When `found` is false, surface `instructions` to the user and write nothing for that entry.
+   When the brain MCP tools ARE available, read the section list: call `aide_init` with no arguments (a read-only summary call) and take `brainSummary.sections` from the step named `Brain config (brain.aide)`. For each entry whose `role` is `seed`: presence-check its `seedPath` via `mcp__brain__list_directory` (or the read tool); a missing folder means the file is absent. A present seed is never rewritten unasked. For a present seed whose `marker` starts with `kanban-`, read the note with `mcp__brain__read_note` and call `aide_upgrade` with `category: "brain"`, `brainChange: <marker>` and `seedText: <the note's text as read>`. On `outcome: "seed-change"`, show the user its `before` and `after` and ask with `AskUserQuestion` (Overwrite / Keep mine), one note at a time; on Overwrite, write `after` at `seedPath` exactly as a new seed is written below (frontmatter split). On `seed-current` or `seed-customized`, leave the note as it is. Every other present seed is skipped. For each absent one, call `aide_brain` with `kind` set to that entry's `marker`. When `found` is true, `instructions` holds that section's bytes: drop the empty lines at their start and end and write them with `mcp__brain__write_note` at `seedPath`. When those bytes open with a `---` frontmatter block, pass that block's fields as the tool's `frontmatter` argument and only the text after its closing `---` (leading empty lines dropped) as `content`; never leave a frontmatter block inside `content`, or the file will not have real frontmatter. When `found` is false, surface `instructions` to the user and write nothing for that entry.
 
    After the seeding loop completes, emit a brief completion summary naming
-   each artifact and whether it was seeded or already present. Do not emit a
+   each artifact and whether it was seeded, updated or already present. Do not emit a
    restart message — the brain is fully wired and seeded; the user can now use
    `/aide` normally.
 
@@ -439,31 +439,41 @@ tags:
 ---
 # Kanban
 
-How to work the project's kanban tasks: create, work, manage, move, complete, stash and review. Read this page first: Projects and Columns, Tasks, Project, Cleanup Rules and Reaching the Tasks apply to every operation. Then read only the guide for the operation the user asked for, listed under Operations, and follow it step by step without skipping a gate.
+How to work the project's kanban tasks: create, work, manage, move, complete, stash and review a task, plan, start and close a sprint, and create or edit an epic. Read this page first: Projects and Folders, Tasks, Sprints, Epics, Roadmap, Project, Listing Tasks, Cleanup Rules and Reaching the Tasks apply to every operation. Then read only the guide for the operation the user asked for, listed under Operations, and follow it step by step without skipping a gate.
 
-Operations take their inputs from the user's request (a title, a priority, a task slug, a column, or a flag such as `--backlog` or `--done`). A flag may also be stated in words.
+Operations take their inputs from the user's request (a title, a priority, a task slug, a column, a sprint name, or a flag such as `--sprint` or `--done`). A flag may also be stated in words.
 
 ## Operations
 
-- [[kanban/guide/create|Create]] — create a new task.
+- [[kanban/guide/create|Create]] — create a new task, in the backlog unless a sprint is named.
 - [[kanban/guide/work|Work]] — pick the next task, plan it, implement it, test it and review it, behind approval gates.
-- [[kanban/guide/manage|Manage]] — view the project's tasks, apply the cleanup rules, and move tasks between columns.
-- [[kanban/guide/move|Move]] — move the current session's task to a named column.
+- [[kanban/guide/manage|Manage]] — view the active sprint's board and the backlog, apply the cleanup rules, and move tasks.
+- [[kanban/guide/move|Move]] — move the current session's task to a named board column or to the backlog.
 - [[kanban/guide/complete|Complete]] — move the current session's task to In Review, or to Done with `--done`.
 - [[kanban/guide/stash|Stash]] — save the session's context into the current task.
 - [[kanban/guide/review|Review]] — review the current task's changes and, when asked, run the fix cycle.
+- [[kanban/guide/plan-sprint|Plan Sprint]] — create or change a planned sprint and choose its tasks from the backlog.
+- [[kanban/guide/start-sprint|Start Sprint]] — make a planned sprint the active one and move its tasks onto the board.
+- [[kanban/guide/close-sprint|Close Sprint]] — end the active sprint: unfinished tasks go back to the backlog, for a sprint you name or unassigned, and Done tasks to the archive.
+- [[kanban/guide/epic|Epic]] — create or edit an epic, choose its tasks, or mark it done.
 
-## Projects and Columns
+## Projects and Folders
 
 - Folders are the board. There is no board file.
-- Each project has its own folder, `kanban/<project>/`, named by the project tag.
-- Inside it, one folder per column, in this order: Backlog `backlog/`, Todo `todo/`, In Progress `in-progress/`, In Review `in-review/`, Done `done/`. A project may also have `archive/` for old Done tasks.
-- A task's folder is its column. Moving a task means moving its file to the target column folder and updating its `updated` field — nothing else.
-- To see a project's tasks, list its column folders and read each task's frontmatter and title.
+- Each project has its own folder, `kanban/<project>/`, named by the project tag. Inside it:
+  - `board/`: the active sprint's tasks and nothing else, in four column folders, in this order: Todo `board/todo/`, In Progress `board/in-progress/`, In Review `board/in-review/`, Done `board/done/`;
+  - `backlog/`: every task not started yet, planned for a sprint when its `sprint` field is set, unassigned otherwise;
+  - `archive/`: every task finished in a closed sprint;
+  - `sprints/<name>.md` and `epics/<slug>.md` (see Sprints and Epics).
+- `backlog/` and `archive/` hold only task notes, one `<slug>.md` per task. Never write a note there that lists tasks. `board/` holds only its four column folders.
+- A project folder may lack `board/`, a column folder under it, `backlog/`, `sprints/`, `epics/` or `archive/`: a missing `board/` is an empty board, a missing column is empty, and for the others a missing one means none yet. Treat it as empty without listing it, and create it with the first note written or moved there.
+- A task's folder is its state. Moving a task means moving its file to the target folder and updating its `updated` field, and its `sprint` field when the move changes its sprint.
+- To see a project's tasks, follow Listing Tasks.
+- **Approvals name where each task lands.** Every create, move, complete, plan, start, close and epic change names, for each task it touches, its folder or column, its sprint and its epic; a close that creates a sprint also names that sprint's name, goal and dates. A task may go straight into the active sprint when the approval names it.
 
 ## Tasks
 
-- Each task is one markdown file at `kanban/<project>/<column>/<slug>.md`.
+- Each task is one markdown file at `kanban/<project>/<folder>/<slug>.md`, where `<folder>` is `board/<column folder>`, `backlog` or `archive`.
 - The slug is the file name without `.md`: the title in lower case, spaces and special characters replaced with hyphens, leading and trailing hyphens stripped, at most 60 characters, unique within the project.
 - **Never cut a slug off at the limit.** When the title's slug would run past 60 characters, write a shorter phrase that still says what the task is and ends on a whole word, so whoever picks the task up can read it. "Track playbook conformance per module and suggest where to check" becomes `track-playbook-conformance-per-module`, not `track-playbook-conformance-per-module-and-suggest-where-to-c`. The title keeps its full wording; only the slug is shortened.
 - Frontmatter:
@@ -471,12 +481,39 @@ Operations take their inputs from the user's request (a title, a priority, a tas
   - `priority`: `p0`, `p1`, `p2` or `p3`;
   - `type`: optional, one lower-case word for the kind of work (`bug`, `deploy`, `hardening`, `housekeeping` and so on);
   - `created` and `updated`: both `YYYY-MM-DDTHH:MM:SS`;
-  - `sessions`: optional, a list of datetimes, one appended each time a work session starts on the task.
+  - `sessions`: optional, a list of datetimes, one appended each time a work session starts on the task;
+  - `sprint`: optional, the name of the sprint the task belongs to;
+  - `epic`: optional, the slug of the epic the task belongs to;
+  - `blocked-by`: optional, a list of the slugs of tasks that must be done first;
+  - `related`: optional, a list of the slugs of related tasks;
+  - `target`: optional, `YYYY-MM-DD`, set only when the task has a real deadline.
+- `blocks` is never written. A task blocks every task whose `blocked-by` names it. `blocked-by` and `related` name tasks of the same project. A task has no field for its order.
 - Body: `# <Title>`, a blank line, then a `Related: [[projects/<project-note>|<display-name>]]` line linking the project's note under `projects/`, then the description if there is one. The `Related:` line may add further links to related tasks, separated by ` · ` (for example `Related: [[projects/my-app|My App]] · [[add-email-validation]]`). The project note name is not always the project tag (tag `myproject` links `[[projects/my-app|My App]]`), so look the note up under `projects/` rather than deriving it from the tag.
+- A task's title is its `# ` heading.
 - Titles are short: at most about 100 characters. The detail goes in the description, not the title.
 - Later sections (Stash, Review, Revisions and so on) are appended to the task and never overwrite earlier entries.
 - Priorities: `p0` is critical or blocking, `p1` is high (do soon), `p2` is low (nice to have), `p3` is lowest (cleanup, someday). A task with no priority is treated as `p2`. The priority is also called the severity.
 - Any operation that changes a task updates its `updated` field to the current datetime. `created` is never changed.
+
+## Sprints
+
+- A sprint is one note, `kanban/<project>/sprints/<name>.md`. Frontmatter: `goal`, `start` and `end` (both `YYYY-MM-DD`, set per sprint), and `status`: `planned`, `active` or `closed`. Body: `# <name>` and nothing else.
+- The name is one lower-case segment of letters, digits and hyphens, for example `2026-12-s1`. Planned sprints are ordered by `start`, then by name.
+- At most one sprint is `active`. Its tasks are the ones in the board columns.
+- To find the active sprint, list `kanban/<project>/sprints/` (none yet if the folder is missing) and read each note's `status`. When none is `active`, there is no active sprint.
+- A task belongs to a sprint through its own `sprint` field, never through anything in the sprint note. A sprint's tasks are worked by priority.
+
+## Epics
+
+- An epic is one note, `kanban/<project>/epics/<slug>.md`, its slug made like a task's. Frontmatter: `title`, `goal`, optional `target` (`YYYY-MM-DD`), and `status`: `open` or `done`. Body: `# <title>` and nothing else.
+- A task belongs to an epic through its own `epic` field. Done and archived tasks still count in their epic.
+- No done count is written anywhere. Whoever shows an epic counts its tasks.
+
+## Roadmap
+
+The roadmap is not a note and nothing writes it. Whoever shows it works it out each time: epics by their earliest sprint, sprints by `start`, a sprint's tasks by priority, and every date from a sprint note. Planning a task is setting its `sprint`; re-planning is changing a sprint's dates.
+
+**One home per fact.** A task's state comes from its folder, its sprint and epic from its own fields, and a sprint's or epic's goal, dates and status from its own note. No note lists tasks.
 
 ## Project
 
@@ -484,14 +521,27 @@ Every operation works inside one project's folder.
 
 If the project tag is not already known in this session, ask the user which project the work is for and use the answer. Never guess it. Once known, reuse it for the rest of the session and pass it explicitly to every agent that needs it.
 
+## Listing Tasks
+
+- Open tasks are those in the column folders other than `board/done/` and those in `backlog/`.
+- A project's tasks can be anywhere in the four column folders under `board/`, in `backlog/` and in `archive/`, and nowhere else.
+- A listing shows each task once, in this order: the board columns Todo, In Progress, In Review and Done, holding only the active sprint's tasks and nothing when no sprint is active; then the backlog groups: the active sprint's tasks still in `backlog/`, each planned sprint by `start` then name, any other sprint's tasks by name, and the unassigned rest.
+- The observer's Backlog is a different view and shows every task of the project, the active sprint's board tasks included. A listing gives each of those once, under its column.
+- Unless the user asks for them, Done tasks (`board/done/`) are given as a count and archived tasks are left out.
+- A task in a column folder under `board/` that is not the active sprint's is listed in its backlog group with its folder named, and is still an `outside-sprint` finding.
+- Sort the columns by priority, then newest `updated`; sort each backlog group by newest `created`.
+
 ## Cleanup Rules
 
 Manage checks these and reports what it finds. Each one only flags or offers; nothing changes without the user's approval.
 
-- **Long title.** A title longer than about 100 characters: offer a shorter title and move the rest into the description.
-- **Stale In Review.** A task in `in-review/` whose `updated` is more than 14 days old: offer to complete it to Done.
-- **Done overflow.** More than 50 tasks in a project's `done/`: offer to move the oldest (by `updated`) into `archive/` until 50 remain.
-- **Wrong or missing project.** A task whose `project` field is missing or does not match the folder it sits in: offer to fix the field or move the task.
+- **Long title.** Short name `long-title`. A title longer than about 100 characters: offer a shorter title and move the rest into the description. The fix rewrites the `# ` heading and puts the removed detail at the top of the description.
+- **Stale In Review.** Short name `stale-review`. A task in `board/in-review/` whose `updated` is more than 14 days old: offer to complete it to Done.
+- **Wrong or missing project.** Short name `project-field`. A task whose `project` field is missing or does not match the folder it sits in: offer to fix the field or move the task. The fix sets the field to the folder's project or moves the task to the project folder its field names, as the user chose.
+- **Two active sprints.** Short name `two-active-sprints`. More than one sprint note with `status: active`: a start or close did not finish. Offer to finish it.
+- **Task outside the active sprint.** Short name `outside-sprint`. A task in a board column whose `sprint` is not the active sprint: offer to set its `sprint` or move it to the backlog.
+
+Every fix updates the task's `updated` field.
 
 ## Reaching the Tasks
 
@@ -501,13 +551,15 @@ In this brain the tools are the `brain` MCP server's `mcp__brain__*` tools. Ever
 
 | Capability | Brain tool | Used for |
 | ---------- | ---------- | -------- |
-| list a folder | `mcp__brain__list_directory` | a project's column folders, the projects under `kanban/` |
-| read a file by its brain-relative path | `mcp__brain__read_note` (or `mcp__brain__read_multiple_notes`) | a task |
-| read and update frontmatter | `mcp__brain__get_frontmatter`, `mcp__brain__update_frontmatter` | a task's priority, `updated`, `sessions` |
-| write a file (overwrite) | `mcp__brain__write_note` (mode `overwrite`) | creating a task |
+| list a folder | `mcp__brain__list_directory` | a project's folders, the column folders under `board/`, `sprints/` and `epics/`, the projects under `kanban/` |
+| read a file by its brain-relative path | `mcp__brain__read_note` (or `mcp__brain__read_multiple_notes`) | a task, a sprint or epic note |
+| read and update frontmatter | `mcp__brain__get_frontmatter`, `mcp__brain__update_frontmatter` | a task's priority, `updated`, `sessions`, `sprint`, `epic`; a sprint's or epic's `status` |
+| write a file (overwrite) | `mcp__brain__write_note` (mode `overwrite`) | creating or rewriting a task, sprint or epic note |
 | append to a file | `mcp__brain__write_note` (mode `append`) or `mcp__brain__patch_note` | adding a Stash, Review or Revisions entry to a task |
-| move a file | `mcp__brain__move_note` | moving a task to another column folder |
+| move a file | `mcp__brain__move_note` | moving a task to another folder |
 | search | `mcp__brain__search_notes` | domain context, the project note under `projects/` |
+
+After a change, confirm it landed: list every folder it touched and read again every note it changed.
 
 All paths are brain-relative. If the brain tools are not available in this session, stop and tell the user. Do not improvise with another route to the files.
 
@@ -522,17 +574,19 @@ tags:
 ---
 # Create
 
-Part of [[kanban/kanban|Kanban]]. Read it first: its project, column, task and brain tool rules apply to every step below.
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint, epic and brain tool rules apply to every step below.
 
 Create a new task.
 
 ## Who does what
 
-The caller talks to the user and gathers the task details (Step 1), shows the user the new task and gets a clear yes. The `kanban-maintainer` agent writes the task (Step 2) and reports back. The caller confirms to the user (Step 3).
+The caller talks to the user and gathers the task details (Step 1), proposes where the task lands and gets a clear yes (Step 2). The `kanban-maintainer` agent writes the task (Step 3) and reports back. The caller confirms to the user (Step 4).
 
 ## Step 1 — Gather task details
 
-Take whatever the user already provided (title, priority, `--backlog` flag).
+Take whatever the user already provided (title, priority, a sprint, an epic, blockers, related tasks, a target date).
+
+A title and a priority are required.
 
 - No title provided: ask "What's the task?"
 - No priority provided: ask with these options:
@@ -543,22 +597,36 @@ Take whatever the user already provided (title, priority, `--backlog` flag).
 - Title longer than about 100 characters: propose a shorter title and move the rest into the description.
 - Title is vague: optionally ask for a short description. Skip this if the title is self-explanatory.
 - If the user's request names a kind of work (a bug, a deploy, hardening, housekeeping), take it as `TYPE`. Do not ask for it; without one, `TYPE` is none.
+- `--sprint <name>` (or the words) sets `SPRINT`. Without one, `SPRINT` is none.
+- The user may name an `EPIC` (an existing epic's slug), `BLOCKED_BY` and `RELATED` (slugs of tasks in the same project) and a `TARGET` date. Do not ask for them; each is none unless given.
 
-The target column is Backlog if `--backlog` was passed, Todo otherwise.
+After this step you have `TITLE`, `PRIORITY`, `TYPE`, `DESCRIPTION`, `SPRINT`, `EPIC`, `BLOCKED_BY`, `RELATED` and `TARGET` (each or none) and the project tag (see Project in [[kanban/kanban|Kanban]]).
 
-After this step you have `TITLE`, `PRIORITY`, `TYPE` (or none), `DESCRIPTION` (or none), `TARGET_COLUMN` and the project tag (see Project in [[kanban/kanban|Kanban]]).
+## Step 2 — Propose where it lands
 
-## Step 2 — Write the task
+- The task lands in `kanban/<project>/backlog/`, unassigned, by default.
+- With `SPRINT` naming a planned sprint, it lands in `backlog/` with `sprint` set to it.
+- With `SPRINT` naming the active sprint, it lands in `kanban/<project>/board/todo/` with `sprint` set to it.
+- A `SPRINT` that names no sprint, or a closed one, is asked about again. An `EPIC` that names no open epic is asked about again.
 
-- [ ] **Generate the slug** as the kanban index describes. Target folder: `kanban/<project>/todo/` or `kanban/<project>/backlog/`. If a task with that slug already exists anywhere under `kanban/<project>/`, append `-2` (or increment) until it is unique.
+Show the user what the approval names: the task's title, priority, folder, sprint and epic, plus its blockers, related tasks and target when given. Get a clear yes.
+
+## Step 3 — Write the task
+
+- [ ] **Generate the slug** as the kanban index describes. If a task with that slug already exists anywhere under `kanban/<project>/`, append `-2` (or increment) until it is unique.
 - [ ] **Find the project note.** List or search `projects/` for the note of the project this tag belongs to (for example tag `myproject` → `projects/my-app`). If exactly one note clearly matches, use it as `<project-note>` with its usual display name. If none or several match, omit the `Related:` line and report `PROJECT_NOTE: none`.
-- [ ] **Write the task** at `<target folder>/<slug>.md`:
+- [ ] **Write the task** at `<folder from Step 2>/<slug>.md`:
 
   ```markdown
   ---
   project: <project tag>
   priority: <priority>
   type: <type in lower case — omit this line if none>
+  sprint: <sprint name — omit this line if none>
+  epic: <epic slug — omit this line if none>
+  blocked-by: [<slug>, ...] — omit this line if none
+  related: [<slug>, ...] — omit this line if none
+  target: <YYYY-MM-DD — omit this line if none>
   created: <YYYY-MM-DDTHH:MM:SS>
   updated: <YYYY-MM-DDTHH:MM:SS>
   ---
@@ -577,14 +645,16 @@ After this step you have `TITLE`, `PRIORITY`, `TYPE` (or none), `DESCRIPTION` (o
   SLUG: <slug>
   PATH: <brain-relative path>
   PRIORITY: <priority>
-  COLUMN: <target column>
+  FOLDER: <backlog or board/todo>
+  SPRINT: <sprint name or "none">
+  EPIC: <epic slug or "none">
   PROJECT: <project tag>
   PROJECT_NOTE: <projects/<project-note> or "none">
   ```
 
-## Step 3 — Confirm
+## Step 4 — Confirm
 
-Tell the user: task created as `<SLUG>` (priority `<PRIORITY>`) in `<COLUMN>`. One line.
+Tell the user: task created as `<SLUG>` (priority `<PRIORITY>`) in `<FOLDER>`, sprint `<SPRINT>`. One line.
 
 <!-- aide-kanban-create-end -->
 
@@ -597,7 +667,7 @@ tags:
 ---
 # Work
 
-Part of [[kanban/kanban|Kanban]]. Read it first: its project, column, task and brain tool rules apply to every step below.
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint and brain tool rules apply to every step below.
 
 Pick, investigate and plan the project's next task, then implement, test and self-review it with strict plan/act mode discipline. Working a task moves it to In Progress and gates all code changes on the user's approval. Use this operation for each task you start. For other task operations use [[kanban/guide/manage|Manage]].
 
@@ -656,11 +726,12 @@ Delegate to the `kanban-maintainer` agent with this request, filled in:
 > ## Checklist
 >
 > - [ ] **Check the project tag.** If the project tag is "none", return `MODE: NO_PROJECT`.
+> - [ ] **Find the active sprint.** List `kanban/<project>/sprints/` (none yet if the folder is missing) and read each note's frontmatter. The sprint whose `status` is `active` is the active sprint; with none, it is `none`.
 > - [ ] **Find the task.**
 >
->   **If the arguments contain a task name or slug:** look for it in the column folders under `kanban/<project>/`. A single match: read its full content and return it as DIRECT. Multiple matches: return all of them for clarification. No match: fall through to the listing.
+>   **If the arguments contain a task name or slug:** look for it in the board columns under `kanban/<project>/board/` and in `kanban/<project>/backlog/`. A single match: read its full content and return it as DIRECT. Multiple matches: return all of them for clarification. No match: fall through to the listing.
 >
->   **Otherwise:** list `kanban/<project>/in-progress/`, `kanban/<project>/todo/` and `kanban/<project>/backlog/`. Read each task's frontmatter for its priority (`p0`/`p1`/`p2`/`p3`, default `p2`) and its `project` field. If a task's `project` field is missing or does not match the folder, do NOT change it — collect it for the return output. Return as TABLE.
+>   **Otherwise:** list `kanban/<project>/board/in-progress/`, `kanban/<project>/board/todo/` and `kanban/<project>/backlog/` (a missing folder is empty). Read each task's frontmatter for its priority (`p0`/`p1`/`p2`/`p3`, default `p2`), its `sprint` and its `project` field. A backlog task's Status reads `Backlog (<sprint>)` when its `sprint` is set and `Backlog` when it is unassigned. If a task's `project` field is missing or does not match the folder, do NOT change it — collect it for the return output. Return as TABLE.
 >
 > - [ ] **Return** — one of:
 >
@@ -669,6 +740,7 @@ Delegate to the `kanban-maintainer` agent with this request, filled in:
 >   ```
 >   MODE: DIRECT
 >   PROJECT_TAG: <tag>
+>   ACTIVE_SPRINT: <name or none>
 >   TASK_SLUG: <slug>
 >   TASK_PATH: <brain-relative path>
 >   TASK_CONTENT:
@@ -680,6 +752,7 @@ Delegate to the `kanban-maintainer` agent with this request, filled in:
 >   ```
 >   MODE: TABLE
 >   PROJECT_TAG: <tag>
+>   ACTIVE_SPRINT: <name or none>
 >
 >   | # | Status | Severity | Task | Description |
 >   |---|--------|----------|------|-------------|
@@ -720,12 +793,12 @@ If the user says ignore, proceed.
 
 - `NO_PROJECT`: ask the user which project. Stop.
 - `NO_TASKS`: tell the user there are no open tasks. Stop.
-- `DIRECT`: extract the task fields and skip to Step 4.
+- `DIRECT`: extract the task fields and the active sprint and skip to Step 4.
 - `TABLE`: display the table verbatim. **Hard stop: "Which task?"** Accept a number, a slug or a description fragment.
 
 ## Step 3 — Deferred
 
-Board activation is a write operation. It runs after plan approval, at Step 5b, to avoid planning-mode conflicts. The task path, slug and project tag resolved in Step 2 are used there.
+Board activation is a write operation. It runs after plan approval, at Step 5b, to avoid planning-mode conflicts. The task path, slug, project tag and active sprint resolved in Steps 1 and 2 are used there.
 
 ## Step 4 — Investigate and plan (main agent, planning mode)
 
@@ -774,7 +847,7 @@ If there are open questions, **hard stop**. Present them to the user. Do not pro
 
 ## Step 5 — Hard stop: present the plan
 
-Present the plan to the user verbatim.
+Present the plan to the user verbatim. If the task is in `backlog/`, the plan also says that activating it brings it into the active sprint, naming the `ACTIVE_SPRINT`. With none, stop here instead: tell the user no sprint is active and offer [[kanban/guide/start-sprint|Start Sprint]].
 
 **Hard stop. Do not activate the task or write code until the user approves the plan.**
 
@@ -786,15 +859,16 @@ You are now in act mode. Delegate to the `kanban-maintainer` agent with this req
 
 > You are activating a task — stamping it and moving it to In Progress.
 >
-> **Task path:** `<path>` | **Slug:** `<slug>` | **Project:** `<project tag>` | **Now:** `<YYYY-MM-DDTHH:MM:SS>`
+> **Task path:** `<path>` | **Slug:** `<slug>` | **Project:** `<project tag>` | **Active sprint:** `<name>` | **Now:** `<YYYY-MM-DDTHH:MM:SS>`
 >
 > Use only the brain read, write, move and frontmatter tools available in this session.
 >
 > ## Checklist
 >
-> - [ ] **Check the current status.** If the task path is already under `kanban/<project>/in-progress/`, this is a resume. Only stamp the session (append the datetime to `sessions`, update `updated`). Skip the move. Return `DONE (resumed)`.
+> - [ ] **Check the current status.** If the task path is already under `kanban/<project>/board/in-progress/`, this is a resume. Only stamp the session (append the datetime to `sessions`, update `updated`). Skip the move. Return `DONE (resumed)`.
 > - [ ] **Stamp.** Read the frontmatter, then update it: append the current datetime to the `sessions` list (preserve existing entries) and update `updated`.
-> - [ ] **Move the file.** Move the task to `kanban/<project>/in-progress/<slug>.md`.
+> - [ ] **Bring a backlog task into the sprint.** If the task is under `kanban/<project>/backlog/`, set its `sprint` to the active sprint and nothing else.
+> - [ ] **Move the file.** Move the task to `kanban/<project>/board/in-progress/<slug>.md`.
 > - [ ] Return `DONE` or `DONE (resumed)`.
 
 Do not proceed to Step 6 until the agent returns `DONE` or `DONE (resumed)`.
@@ -921,9 +995,9 @@ tags:
 ---
 # Manage
 
-Part of [[kanban/kanban|Kanban]]. Read it first: its project, column, task, cleanup and brain tool rules apply to every step below.
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint, cleanup and brain tool rules apply to every step below.
 
-View the current project's tasks, apply the cleanup rules, and move tasks between columns.
+View the active sprint's board and the backlog, apply the cleanup rules, and move tasks.
 
 ## Step 1 — Determine the project
 
@@ -931,20 +1005,18 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 2 — List the tasks
 
-List each column folder under `kanban/<project>/`: `backlog/`, `todo/`, `in-progress/`, `in-review/`, `done/`. For each task, read its frontmatter (`priority`, `type`, `project`, `updated`) and its `# <Title>` line.
+List `kanban/<project>/sprints/` (none yet if the folder is missing) and read each sprint note's frontmatter to find the active sprint and the planned ones. Then list the board columns `board/todo/`, `board/in-progress/`, `board/in-review/` and `board/done/`, and `backlog/`, all under `kanban/<project>/` (a missing folder is empty). For each task, read its frontmatter (`priority`, `type`, `project`, `sprint`, `epic`, `created`, `updated`) and its `# <Title>` line. Group and order them as Listing Tasks in [[kanban/kanban|Kanban]] says.
 
 ## Step 3 — Check the cleanup rules
 
-Check every task against the Cleanup Rules in [[kanban/kanban|Kanban]]: long titles, stale In Review tasks, Done overflow, and wrong or missing `project` fields. Collect what you find; change nothing yet.
+Check every task and sprint against the Cleanup Rules in [[kanban/kanban|Kanban]]: long titles, stale In Review tasks, wrong or missing `project` fields, two active sprints and tasks outside the active sprint. Collect what you find; change nothing yet.
 
 ## Step 4 — Present tasks and findings
 
-Show the user the project's open tasks in a compact format, then the cleanup findings:
+Show the user the active sprint and its board, then the backlog, then the cleanup findings, in a compact format:
 
 ```
-Backlog
-  fix-login-bug — p1 bug: Fix login bug on mobile
-  add-email-validation — p2: Add email validation
+Sprint 2026-12-s1 (1 Dec – 12 Dec): Ship the sprint layout
 
 Todo
   redesign-header — p2: Redesign the header
@@ -955,14 +1027,23 @@ In Progress
 In Review
   update-docs — p3: Update the docs (in review 21 days)
 
-Done: 63 tasks
+Done: 4 tasks
+
+Backlog — 2026-12-s1 (not yet on the board)
+  fix-login-bug — p1 bug: Fix login bug on mobile
+
+Backlog — 2026-12-s2 (15 Dec – 26 Dec)
+  add-search-filter — p2: Add a search filter
+  update-docs-index — p3: Update the docs index (in board/todo/)
+
+Backlog — unassigned
+  add-email-validation — p2: Add email validation
 
 Cleanup
   update-docs has been in In Review for 21 days — complete it to Done?
-  Done holds 63 tasks — archive the 13 oldest?
 ```
 
-If the project has no tasks, tell the user and stop.
+With no active sprint, the first line says so and names the next planned sprint, and the board is empty. If the project has no tasks, tell the user and stop.
 
 Then ask: "Which tasks do you want to move, and which cleanup items should I apply?"
 
@@ -970,18 +1051,21 @@ Accept natural answers such as:
 
 - "move fix-login-bug to Todo"
 - "move update-docs to Done"
-- "archive the old Done tasks"
+- "put redesign-header back in the backlog for 2026-12-s2"
 
-Valid column names: `Backlog`, `Todo`, `In Progress`, `In Review`, `Done`.
+Valid targets: `Todo`, `In Progress`, `In Review`, `Done` and `Backlog`.
+
+Every move needs a yes. The approval names the task, where it is, its target, its sprint (the one it joins or leaves, when the move crosses between the backlog and the board) and its epic. A move that crosses between the backlog and the board changes the task's sprint. With no active sprint, a move from the backlog to the board is not applied: tell the user no sprint is active and offer [[kanban/guide/start-sprint|Start Sprint]].
 
 ## Step 5 — Apply what the user approved
 
 For each approved change:
 
-- **Move:** move the file to `kanban/<project>/<target column folder>/<slug>.md` and update its `updated` field.
-- **Archive:** move the file from `done/` to `archive/` and update its `updated` field.
-- **Shorten a title:** rewrite the `# <Title>` line and add the removed detail to the top of the description; update `updated`.
-- **Fix a project field:** set `project` to the folder's project, or move the task to the project folder its field names, as the user chose; update `updated`.
+- **Move between board columns:** move the file to `kanban/<project>/board/<target column folder>/<slug>.md` and update its `updated` field.
+- **Move from the backlog to the board:** set `sprint` to the active sprint, move the file to the target column's folder under `board/` and update `updated`.
+- **Move from the board to the backlog:** remove `sprint`, or set it to the planned sprint the user named; move the file to `backlog/` and update `updated`.
+- **Fix a title or a project field:** apply the fix as the Cleanup Rules in [[kanban/kanban|Kanban]] say, and update `updated`.
+- **Other cleanup items:** apply the fix the finding offered and the user chose, through the operation that owns it (finish a sprint start or close with [[kanban/guide/start-sprint|Start Sprint]] or [[kanban/guide/close-sprint|Close Sprint]]).
 
 Never change `created`.
 
@@ -1000,21 +1084,21 @@ tags:
 ---
 # Move
 
-Part of [[kanban/kanban|Kanban]]. Read it first: its project, column, task and brain tool rules apply to every step below.
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint and brain tool rules apply to every step below.
 
-Move the current session's task to a specified column. The task is inferred from the session. The user provides the target column inline (for example "move to todo", "move to in review").
+Move the current session's task to a specified board column or to the backlog. The task is inferred from the session. The user provides the target inline (for example "move to todo", "move to in review", "move to the backlog").
 
-## Step 1 — Parse the target column
+## Step 1 — Parse the target
 
-Extract the target column from the request. Match it against the valid columns (case-insensitive):
+Extract the target from the request. Match it against the valid targets (case-insensitive):
 
-- `Backlog`
 - `Todo`
 - `In Progress`
 - `In Review`
 - `Done`
+- `Backlog`
 
-If no target column is found in the message, ask: "Which column?"
+If no target is found in the message, ask: "Which column?"
 
 ## Step 2 — Identify the task from session context
 
@@ -1032,15 +1116,22 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 4 — Find the task
 
-Look for `<slug>.md` in the project's column folders under `kanban/<project>/`. If it is not found, tell the user and stop. If it is already in the target column, tell the user and stop.
+Look for `<slug>.md` in the project's board columns under `kanban/<project>/board/` and in `kanban/<project>/backlog/`. If it is not found, tell the user and stop. If it is already in the target, tell the user and stop.
 
-## Step 5 — Move the task
+## Step 5 — Propose the move
 
-Move the file to `kanban/<project>/<target column folder>/<slug>.md` and update its `updated` field to the current datetime (`YYYY-MM-DDTHH:MM:SS`).
+Propose every move first. The approval names the task, where it is and its target, its sprint (the one it joins or leaves, when the move crosses between the backlog and the board) and its epic. Get a clear yes.
 
-## Step 6 — Confirm
+- From the backlog onto the board: the task joins the active sprint, named. With no active sprint, tell the user and stop.
+- From the board to the backlog: the task leaves the active sprint, named, and goes back unassigned, or into the planned sprint the user names.
 
-Tell the user: "`<slug>` moved to <Target Column>."
+## Step 6 — Move the task
+
+Move the file to `kanban/<project>/board/<target column folder>/<slug>.md`, or to `kanban/<project>/backlog/<slug>.md` for Backlog, and update its `updated` field to the current datetime (`YYYY-MM-DDTHH:MM:SS`). For a move that changed the sprint, in the same change set or remove its `sprint` field as approved.
+
+## Step 7 — Confirm
+
+Tell the user: "`<slug>` moved to <Target>." Add the sprint it joined or left when it changed.
 
 <!-- aide-kanban-move-end -->
 
@@ -1053,9 +1144,9 @@ tags:
 ---
 # Complete
 
-Part of [[kanban/kanban|Kanban]]. Read it first: its project, column, task and brain tool rules apply to every step below.
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint and brain tool rules apply to every step below.
 
-Move the current session's task to In Review (the default) or to Done (when the user passes `--done` or asks for Done).
+Move the current session's task to In Review (the default) or to Done (when the user passes `--done` or asks for Done), in the active sprint.
 
 ## Step 1 — Parse flags
 
@@ -1076,15 +1167,19 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 4 — Find the task
 
-Look for `<slug>.md` in the project's column folders under `kanban/<project>/`. It could be in any column. If it is not found, tell the user and stop.
+Look for `<slug>.md` in the project's board columns under `kanban/<project>/board/`, in `kanban/<project>/backlog/` and in `kanban/<project>/archive/`. If it is not found, tell the user and stop. A task in `archive/` is already done: tell the user and stop.
+
+A task in `backlog/` must join the active sprint. With no active sprint, tell the user and stop.
+
+Propose the complete first. The approval names the task, where it is, its target (In Review unless the user asked for Done), its sprint (the active sprint it joins, for a task from the backlog) and its epic. Get a clear yes.
 
 ## Step 5 — Move the task
 
-Move the file to `kanban/<project>/in-review/<slug>.md` (or `kanban/<project>/done/<slug>.md` with `--done`) and update its `updated` field to the current datetime (`YYYY-MM-DDTHH:MM:SS`).
+Move the file to `kanban/<project>/board/in-review/<slug>.md` (or `kanban/<project>/board/done/<slug>.md` with `--done`) and update its `updated` field to the current datetime (`YYYY-MM-DDTHH:MM:SS`). A task that came from the backlog also gets `sprint` set to the active sprint in the same change.
 
 ## Step 6 — Confirm
 
-Tell the user the task was moved to In Review (or to Done if `--done` was used).
+Tell the user the task was moved to In Review (or to Done if `--done` was used), naming the sprint it joined if it came from the backlog.
 
 <!-- aide-kanban-complete-end -->
 
@@ -1097,7 +1192,7 @@ tags:
 ---
 # Stash
 
-Part of [[kanban/kanban|Kanban]]. Read it first: its project, column, task and brain tool rules apply to every step below.
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task and brain tool rules apply to every step below.
 
 A stash only appends a record of the session to the task; it moves and creates nothing, so it needs no approval from the user.
 
@@ -1115,7 +1210,7 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 3 — Read the task
 
-Find `<slug>.md` in the project's column folders under `kanban/<project>/` and read it to see which sections already exist (Investigation, Answers, Solution, Revisions, earlier Stash entries). You need to know the current state so you do not duplicate information.
+Find `<slug>.md` in any of the project's task folders under `kanban/<project>/` (the board columns, `backlog/` or `archive/`) and read it to see which sections already exist (Investigation, Answers, Solution, Revisions, earlier Stash entries). You need to know the current state so you do not duplicate information.
 
 ## Step 4 — Gather session context
 
@@ -1447,3 +1542,208 @@ Display `SUMMARY`, `TEST_RESULTS` and `FILES_CHANGED` verbatim.
 To review again, run the Review operation again.
 
 <!-- aide-kanban-review-end -->
+
+<!-- aide-kanban-plan-sprint-start -->
+
+---
+tags:
+  - tasks
+  - workflow
+---
+# Plan Sprint
+
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint and brain tool rules apply to every step below.
+
+Create a planned sprint, or change one that is still planned, and choose its tasks from the backlog. Planning never moves a file: the tasks stay in `backlog/` until [[kanban/guide/start-sprint|Start Sprint]] moves them onto the board.
+
+## Step 1 — Determine the project
+
+Get the project tag (see Project in [[kanban/kanban|Kanban]]).
+
+## Step 2 — Name the sprint
+
+List `kanban/<project>/sprints/` (none yet if the folder is missing) and read each sprint note's frontmatter.
+
+- **A new sprint:** ask the user for its name, goal, start date and end date. The name follows the naming rule in [[kanban/kanban|Kanban]] (for example `2026-12-s1`) and must not already be taken.
+- **An existing sprint:** it must be `planned`. A sprint that is `active` or `closed` cannot be planned again; tell the user and stop. Its goal and dates may change.
+
+## Step 3 — Choose the tasks
+
+List `kanban/<project>/backlog/` and show its tasks by `created`, newest first. Mark the tasks already in this sprint and the ones planned for another sprint.
+
+Let the user add or remove tasks. A task already planned for another sprint is moved to this one only when the user says so.
+
+For each chosen task, read its `blocked-by`. A blocker that is not done and not in this sprint or an earlier planned sprint is named to the user.
+
+## Step 4 — Propose the plan
+
+Show the sprint's name, goal and dates, then every task it gains or loses, with its folder (`backlog/`), the sprint it leaves, the one it joins, and its epic. Name any blocker found in Step 3. Get a clear yes.
+
+## Step 5 — Write the plan
+
+In this order:
+
+- [ ] Create or rewrite `kanban/<project>/sprints/<name>.md`:
+
+  ```markdown
+  ---
+  goal: <goal>
+  start: <YYYY-MM-DD>
+  end: <YYYY-MM-DD>
+  status: planned
+  ---
+
+  # <name>
+  ```
+- [ ] Set `sprint` to this sprint's name and update `updated` on each chosen task. On a task removed from this sprint, remove `sprint` (or set the sprint the user named) and update `updated`.
+
+## Step 6 — Confirm
+
+Tell the user the sprint is planned: its name, dates and the number of tasks, and that [[kanban/guide/start-sprint|Start Sprint]] moves them onto the board.
+
+<!-- aide-kanban-plan-sprint-end -->
+
+<!-- aide-kanban-start-sprint-start -->
+
+---
+tags:
+  - tasks
+  - workflow
+---
+# Start Sprint
+
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint and brain tool rules apply to every step below.
+
+Make a planned sprint the active one and move its tasks from the backlog onto the board, into Todo.
+
+## Step 1 — Determine the project
+
+Get the project tag (see Project in [[kanban/kanban|Kanban]]). Then name the sprint to start: the one the user named, or else the next planned sprint (by `start`, then name). With no planned sprint, tell the user and offer [[kanban/guide/plan-sprint|Plan Sprint]].
+
+## Step 2 — Check that no other sprint is active
+
+List `kanban/<project>/sprints/` (none yet if the folder is missing) and read each note's `status`.
+
+- Another sprint is `active`: refuse. Name it, and tell the user to close it first with [[kanban/guide/close-sprint|Close Sprint]].
+- This sprint is already `active`: this is a rerun. Skip Step 4 and move any of its tasks still in the backlog.
+- This sprint is `closed`: tell the user and stop.
+
+## Step 3 — Propose the start
+
+List `kanban/<project>/backlog/` and collect every task whose `sprint` is this sprint. Show the sprint's name, goal and dates and every task that moves into Todo, with its epic. Get a clear yes.
+
+## Step 4 — Mark the sprint active
+
+Set `status: active` in the sprint note. Do this first, before any task moves.
+
+## Step 5 — Move its tasks into Todo
+
+Move every task collected in Step 3 from `backlog/` to `kanban/<project>/board/todo/<slug>.md`, updating `updated` on each.
+
+## Step 6 — Confirm
+
+Tell the user the sprint is active, with its dates, and how many tasks moved onto the board.
+
+<!-- aide-kanban-start-sprint-end -->
+
+<!-- aide-kanban-close-sprint-start -->
+
+---
+tags:
+  - tasks
+  - workflow
+---
+# Close Sprint
+
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, folder, task, sprint and brain tool rules apply to every step below.
+
+End the active sprint. Its unfinished tasks go back to the backlog, its Done tasks go to the archive, and the board is left empty for the next sprint.
+
+## Step 1 — Determine the project and the active sprint
+
+Get the project tag (see Project in [[kanban/kanban|Kanban]]). List `kanban/<project>/sprints/` (none yet if the folder is missing) and find the sprint whose `status` is `active`. With none, tell the user there is no sprint to close and stop. With two, name both and ask which one to close.
+
+## Step 2 — Ask where unfinished tasks go
+
+List the board columns `board/todo/`, `board/in-progress/` and `board/in-review/` under `kanban/<project>/` (a missing folder is empty). If no task is there, do not ask. Otherwise ask once, for all of them, and never choose for the user, where they go:
+
+- **A planned sprint:** every planned sprint, by name and dates.
+- **A new sprint:** ask for its name, goal, start date and end date. It takes the naming rule and fields of [[kanban/guide/plan-sprint|Plan Sprint]].
+- **The unassigned backlog.**
+
+## Step 3 — Propose the close
+
+Show every unfinished task with where it goes (`backlog/`, and the sprint it joins or none) and its epic, and every task in `board/done/` going to the archive, with the sprint it keeps and its epic. For a new sprint, show its name, goal and dates too, so one yes covers creating it. Get a clear yes.
+
+## Step 4 — Return unfinished tasks to the backlog
+
+When a new sprint was chosen, write its note first, as [[kanban/guide/plan-sprint|Plan Sprint]] does, with `status: planned`. Then move every task in `board/todo/`, `board/in-progress/` and `board/in-review/` to `kanban/<project>/backlog/<slug>.md`. Set its `sprint` to the sprint named in Step 2, or remove it for the unassigned backlog, and update `updated`.
+
+## Step 5 — Archive the Done tasks
+
+Move every task in `board/done/` to `kanban/<project>/archive/<slug>.md` and update `updated`. Its `sprint` and `epic` stay as they are.
+
+## Step 6 — Mark the sprint closed
+
+Set `status: closed` in the sprint note. Do this last. A rerun while the sprint is still `active` finishes whatever moves remain. After a close cut off once the new sprint's note was written, the rerun offers that sprint among the planned ones.
+
+## Step 7 — Confirm
+
+Tell the user the sprint is closed: how many tasks went back to the backlog (and to which sprint) and how many were archived.
+
+<!-- aide-kanban-close-sprint-end -->
+
+<!-- aide-kanban-epic-start -->
+
+---
+tags:
+  - tasks
+  - workflow
+---
+# Epic
+
+Part of [[kanban/kanban|Kanban]]. Read it first: its project, task, epic and brain tool rules apply to every step below.
+
+Create an epic, edit one, change which tasks belong to it, or mark it done.
+
+## Step 1 — Determine the project
+
+Get the project tag (see Project in [[kanban/kanban|Kanban]]). List `kanban/<project>/epics/` (none yet if the folder is missing) and read each epic note's frontmatter.
+
+## Step 2 — Gather the epic's details
+
+- **Creating:** ask for the title and goal, and take a target date only if the user gives one. The slug is made from the title like a task's slug (see Tasks in [[kanban/kanban|Kanban]]) and must be unique among the project's epics.
+- **Editing:** take the fields the user wants to change, or the tasks to add to or remove from the epic.
+
+## Step 3 — Propose the change
+
+- A new epic: show its title, goal, target and slug.
+- Each task added or removed: name it with its folder or column, its sprint and the epic it leaves or joins.
+
+Get a clear yes.
+
+## Step 4 — Write the epic
+
+- [ ] Create or rewrite `kanban/<project>/epics/<slug>.md`:
+
+  ```markdown
+  ---
+  title: <title>
+  goal: <goal>
+  target: <YYYY-MM-DD — omit this line if none>
+  status: <open for a new epic; unchanged when editing>
+  ---
+
+  # <title>
+  ```
+- [ ] Set or remove `epic` on each task added or removed, and update `updated`.
+
+## Step 5 — Mark an epic done
+
+Only on the user's yes: set `status: done` in the epic note. Its tasks keep their `epic` field and still count in the epic.
+
+## Step 6 — Confirm
+
+Tell the user what changed: the epic created, edited or marked done, and each task that joined or left it.
+
+<!-- aide-kanban-epic-end -->
