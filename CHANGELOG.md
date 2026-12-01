@@ -6,6 +6,8 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-01
+
 ### Added
 
 - Jira-style sprints, epics and a roadmap for the kanban board. The board's columns (Todo, In Progress, In Review, Done) hold only the active sprint's tasks and sit in the project's `board/` folder, beside `backlog/`, `archive/`, `sprints/` and `epics/`. The backlog holds every other unfinished task, and tasks finished in a closed sprint move to `archive/`. Sprints live in `sprints/<name>.md` (goal, start, end, planned, active or closed) and epics in `epics/<slug>.md` (title, goal, optional target date, open or done). Tasks gain optional `sprint`, `epic`, `blocked-by`, `related` and `target` fields, and those fields alone say which sprint and epic a task belongs to: no note lists tasks, and nothing is ranked by hand. The roadmap is worked out each time it is shown, from tasks and sprint dates.
