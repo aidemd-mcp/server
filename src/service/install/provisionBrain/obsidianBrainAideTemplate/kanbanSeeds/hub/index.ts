@@ -4,7 +4,7 @@
  *
  * Obsidian-specific by design: wiki links, the `Related:` line, the
  * `mcp__brain__*` tool table. Folders are the board — one folder per project,
- * the active sprint's board columns, the backlog and the archive inside it —
+ * holding `board/` with the active sprint's columns, and the backlog and the archive beside it —
  * so there is no board file to read or rewrite. It holds only the rules shared
  * by every operation (Projects and Folders, Tasks, Sprints, Epics, Roadmap,
  * Project, Listing Tasks, Cleanup Rules, Reaching the Tasks) plus an Operations list linking
@@ -43,19 +43,19 @@ Operations take their inputs from the user's request (a title, a priority, a tas
 
 - Folders are the board. There is no board file.
 - Each project has its own folder, \`kanban/<project>/\`, named by the project tag. Inside it:
-  - the board columns, holding only the active sprint's tasks, in this order: Todo \`todo/\`, In Progress \`in-progress/\`, In Review \`in-review/\`, Done \`done/\`;
+  - \`board/\`: the active sprint's tasks and nothing else, in four column folders, in this order: Todo \`board/todo/\`, In Progress \`board/in-progress/\`, In Review \`board/in-review/\`, Done \`board/done/\`;
   - \`backlog/\`: every task not started yet, planned for a sprint when its \`sprint\` field is set, unassigned otherwise;
   - \`archive/\`: every task finished in a closed sprint;
   - \`sprints/<name>.md\` and \`epics/<slug>.md\` (see Sprints and Epics).
-- \`backlog/\` and \`archive/\` hold only task notes, one \`<slug>.md\` per task. Never write a note there that lists tasks.
-- A project folder may lack \`sprints/\`, \`epics/\` or \`archive/\`: a missing one means none yet. Treat it as empty without listing it, and create it with the first note written there.
+- \`backlog/\` and \`archive/\` hold only task notes, one \`<slug>.md\` per task. Never write a note there that lists tasks. \`board/\` holds only its four column folders.
+- A project folder may lack \`board/\`, a column folder under it, \`backlog/\`, \`sprints/\`, \`epics/\` or \`archive/\`: a missing \`board/\` is an empty board, a missing column is empty, and for the others a missing one means none yet. Treat it as empty without listing it, and create it with the first note written or moved there.
 - A task's folder is its state. Moving a task means moving its file to the target folder and updating its \`updated\` field, and its \`sprint\` field when the move changes its sprint.
 - To see a project's tasks, follow Listing Tasks.
 - **Approvals name where each task lands.** Every create, move, complete, plan, start, close and epic change names, for each task it touches, its folder or column, its sprint and its epic; a close that creates a sprint also names that sprint's name, goal and dates. A task may go straight into the active sprint when the approval names it.
 
 ## Tasks
 
-- Each task is one markdown file at \`kanban/<project>/<folder>/<slug>.md\`.
+- Each task is one markdown file at \`kanban/<project>/<folder>/<slug>.md\`, where \`<folder>\` is \`board/<column folder>\`, \`backlog\` or \`archive\`.
 - The slug is the file name without \`.md\`: the title in lower case, spaces and special characters replaced with hyphens, leading and trailing hyphens stripped, at most 60 characters, unique within the project.
 - **Never cut a slug off at the limit.** When the title's slug would run past 60 characters, write a shorter phrase that still says what the task is and ends on a whole word, so whoever picks the task up can read it. "Track playbook conformance per module and suggest where to check" becomes \`track-playbook-conformance-per-module\`, not \`track-playbook-conformance-per-module-and-suggest-where-to-c\`. The title keeps its full wording; only the slug is shortened.
 - Frontmatter:
@@ -82,6 +82,7 @@ Operations take their inputs from the user's request (a title, a priority, a tas
 - A sprint is one note, \`kanban/<project>/sprints/<name>.md\`. Frontmatter: \`goal\`, \`start\` and \`end\` (both \`YYYY-MM-DD\`, set per sprint), and \`status\`: \`planned\`, \`active\` or \`closed\`. Body: \`# <name>\` and nothing else.
 - The name is one lower-case segment of letters, digits and hyphens, for example \`2026-12-s1\`. Planned sprints are ordered by \`start\`, then by name.
 - At most one sprint is \`active\`. Its tasks are the ones in the board columns.
+- To find the active sprint, list \`kanban/<project>/sprints/\` (none yet if the folder is missing) and read each note's \`status\`. When none is \`active\`, there is no active sprint.
 - A task belongs to a sprint through its own \`sprint\` field, never through anything in the sprint note. A sprint's tasks are worked by priority.
 
 ## Epics
@@ -104,12 +105,12 @@ If the project tag is not already known in this session, ask the user which proj
 
 ## Listing Tasks
 
-- Open tasks are those in the column folders other than \`done/\` and those in \`backlog/\`.
-- A project's tasks can be anywhere in the four columns, \`backlog/\` and \`archive/\`, and nowhere else.
+- Open tasks are those in the column folders other than \`board/done/\` and those in \`backlog/\`.
+- A project's tasks can be anywhere in the four column folders under \`board/\`, in \`backlog/\` and in \`archive/\`, and nowhere else.
 - A listing shows each task once, in this order: the board columns Todo, In Progress, In Review and Done, holding only the active sprint's tasks and nothing when no sprint is active; then the backlog groups: the active sprint's tasks still in \`backlog/\`, each planned sprint by \`start\` then name, any other sprint's tasks by name, and the unassigned rest.
 - The observer's Backlog is a different view and shows every task of the project, the active sprint's board tasks included. A listing gives each of those once, under its column.
-- Finished tasks (Done and \`archive/\`) are given as a count unless the user asks for them.
-- A task in a column folder that is not the active sprint's is listed in its backlog group with its folder named, and is still an \`outside-sprint\` finding.
+- Unless the user asks for them, Done tasks (\`board/done/\`) are given as a count and archived tasks are left out.
+- A task in a column folder under \`board/\` that is not the active sprint's is listed in its backlog group with its folder named, and is still an \`outside-sprint\` finding.
 - Sort the columns by priority, then newest \`updated\`; sort each backlog group by newest \`created\`.
 
 ## Cleanup Rules
@@ -117,7 +118,7 @@ If the project tag is not already known in this session, ask the user which proj
 Manage checks these and reports what it finds. Each one only flags or offers; nothing changes without the user's approval.
 
 - **Long title.** Short name \`long-title\`. A title longer than about 100 characters: offer a shorter title and move the rest into the description. The fix rewrites the \`# \` heading and puts the removed detail at the top of the description.
-- **Stale In Review.** Short name \`stale-review\`. A task in \`in-review/\` whose \`updated\` is more than 14 days old: offer to complete it to Done.
+- **Stale In Review.** Short name \`stale-review\`. A task in \`board/in-review/\` whose \`updated\` is more than 14 days old: offer to complete it to Done.
 - **Wrong or missing project.** Short name \`project-field\`. A task whose \`project\` field is missing or does not match the folder it sits in: offer to fix the field or move the task. The fix sets the field to the folder's project or moves the task to the project folder its field names, as the user chose.
 - **Two active sprints.** Short name \`two-active-sprints\`. More than one sprint note with \`status: active\`: a start or close did not finish. Offer to finish it.
 - **Task outside the active sprint.** Short name \`outside-sprint\`. A task in a board column whose \`sprint\` is not the active sprint: offer to set its \`sprint\` or move it to the backlog.
@@ -132,7 +133,7 @@ In this brain the tools are the \`brain\` MCP server's \`mcp__brain__*\` tools. 
 
 | Capability | Brain tool | Used for |
 | ---------- | ---------- | -------- |
-| list a folder | \`mcp__brain__list_directory\` | a project's folders, \`sprints/\` and \`epics/\`, the projects under \`kanban/\` |
+| list a folder | \`mcp__brain__list_directory\` | a project's folders, the column folders under \`board/\`, \`sprints/\` and \`epics/\`, the projects under \`kanban/\` |
 | read a file by its brain-relative path | \`mcp__brain__read_note\` (or \`mcp__brain__read_multiple_notes\`) | a task, a sprint or epic note |
 | read and update frontmatter | \`mcp__brain__get_frontmatter\`, \`mcp__brain__update_frontmatter\` | a task's priority, \`updated\`, \`sessions\`, \`sprint\`, \`epic\`; a sprint's or epic's \`status\` |
 | write a file (overwrite) | \`mcp__brain__write_note\` (mode \`overwrite\`) | creating or rewriting a task, sprint or epic note |

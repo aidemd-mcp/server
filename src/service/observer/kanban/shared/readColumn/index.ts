@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import isInsideFolder from "@/service/observer/kanban/shared/isInsideFolder/index.js";
 import compareTasks from "@/service/observer/kanban/shared/compareTasks/index.js";
 import namesSlug from "@/service/observer/kanban/shared/namesSlug/index.js";
+import resolveTaskFolder from "@/service/observer/kanban/shared/resolveTaskFolder/index.js";
 import parseTaskNote from "@/service/observer/kanban/shared/parseTaskNote/index.js";
 import type { BoardTask, TaskFolderId } from "@/service/observer/kanban/types/index.js";
 
@@ -22,7 +23,7 @@ async function readNote({
 	sessionKanban: string;
 }): Promise<BoardTask> {
 	const inSession = namesSlug({ text: sessionKanban, slug });
-	const path = join(boardFolder, column, `${slug}${NOTE_EXTENSION}`);
+	const path = join(resolveTaskFolder({ boardFolder, folder: column }), `${slug}${NOTE_EXTENSION}`);
 
 	if (!(await isInsideFolder({ folder: boardFolder, path }))) {
 		return { state: "unreadable", slug, column, reason: "note resolves outside the board", inSession };
@@ -54,7 +55,7 @@ export default async function readColumn({
 }): Promise<BoardTask[]> {
 	let entries;
 	try {
-		entries = await readdir(join(boardFolder, column), { withFileTypes: true });
+		entries = await readdir(resolveTaskFolder({ boardFolder, folder: column }), { withFileTypes: true });
 	} catch {
 		return [];
 	}

@@ -1,9 +1,17 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { TaskFolderId } from "@/service/observer/kanban/types/index.js";
 import type { FixtureBoardPlan, FixtureEpic, FixtureSprint, FixtureTask } from "@/observer/seedFixtures/types/index.js";
 
-/** The folders every board holds: the four board columns, and the backlog and archive beside them. */
-const BOARD_FOLDERS = ["todo", "in-progress", "in-review", "done", "backlog", "archive"];
+/** The path under a board's folder of each task folder: the four board columns sit in `board/`, `backlog` and `archive` beside it. */
+const BOARD_FOLDERS = {
+	todo: "board/todo",
+	"in-progress": "board/in-progress",
+	"in-review": "board/in-review",
+	done: "board/done",
+	backlog: "backlog",
+	archive: "archive",
+} as const satisfies Record<TaskFolderId, string>;
 
 /** The two record folders a board holds only when it has a plan. */
 const PLAN_FOLDERS = ["sprints", "epics"];
@@ -76,9 +84,10 @@ async function writeRecords({ boardFolder, plan }: { boardFolder: string; plan: 
 }
 
 /**
- * Writes a board under the brain: `<brainPath>/kanban/<kanbanTag>/<folder>/<slug>.md` for each task. Every
- * board gets the four columns, `backlog` and `archive`, created even when empty so an empty column still reads
- * as a column. With a `plan` it also gets `sprints` and `epics`, with a note per sprint and epic of the plan;
+ * Writes a board under the brain: `<brainPath>/kanban/<kanbanTag>/<path of its column>/<slug>.md` for each task.
+ * Every board gets `board/todo`, `board/in-progress`, `board/in-review` and `board/done` (the four columns sit in
+ * `board/`), `backlog` and `archive`, created even when empty so an empty column still reads as a column.
+ * With a `plan` it also gets `sprints` and `epics`, with a note per sprint and epic of the plan;
  * without one neither folder exists. A note's text is written as given when it carries `raw`.
  */
 export default async function writeBoard({
@@ -94,13 +103,14 @@ export default async function writeBoard({
 }): Promise<void> {
 	const boardFolder = join(brainPath, "kanban", kanbanTag);
 
-	const folders = plan === undefined ? BOARD_FOLDERS : [...BOARD_FOLDERS, ...PLAN_FOLDERS];
+	const taskFolders = Object.values(BOARD_FOLDERS);
+	const folders = plan === undefined ? taskFolders : [...taskFolders, ...PLAN_FOLDERS];
 	for (const folder of folders) {
 		await mkdir(join(boardFolder, folder), { recursive: true });
 	}
 
 	for (const task of tasks) {
-		await writeFile(join(boardFolder, task.column, `${task.slug}.md`), renderNote(task), "utf-8");
+		await writeFile(join(boardFolder, BOARD_FOLDERS[task.column], `${task.slug}.md`), renderNote(task), "utf-8");
 	}
 
 	if (plan !== undefined) await writeRecords({ boardFolder, plan });

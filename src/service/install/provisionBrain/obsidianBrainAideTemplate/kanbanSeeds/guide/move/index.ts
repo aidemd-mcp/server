@@ -49,7 +49,7 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 4 — Find the task
 
-Look for \`<slug>.md\` in the project's board columns and \`backlog/\` under \`kanban/<project>/\`. If it is not found, tell the user and stop. If it is already in the target, tell the user and stop.
+Look for \`<slug>.md\` in the project's board columns under \`kanban/<project>/board/\` and in \`kanban/<project>/backlog/\`. If it is not found, tell the user and stop. If it is already in the target, tell the user and stop.
 
 ## Step 5 — Propose the move
 
@@ -60,7 +60,7 @@ Propose every move first. The approval names the task, where it is and its targe
 
 ## Step 6 — Move the task
 
-Move the file to \`kanban/<project>/<target folder>/<slug>.md\` and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). For a move that changed the sprint, in the same change set or remove its \`sprint\` field as approved.
+Move the file to \`kanban/<project>/board/<target column folder>/<slug>.md\`, or to \`kanban/<project>/backlog/<slug>.md\` for Backlog, and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). For a move that changed the sprint, in the same change set or remove its \`sprint\` field as approved.
 
 ## Step 7 — Confirm
 

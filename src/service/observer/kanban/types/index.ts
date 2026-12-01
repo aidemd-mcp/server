@@ -1,4 +1,4 @@
-/** The on-disk column folder names of a project's board (brain kanban guide, `kanban/kanban.md`). */
+/** The on-disk task folder names (brain kanban guide, `kanban/kanban.md`): the four columns, kept in `board/`, and `backlog`, which sits beside it. */
 export type BoardColumnId = "backlog" | "todo" | "in-progress" | "in-review" | "done";
 
 /** What the newest session reported that the board needs: its kanban tag. Missing when not reported. */
@@ -45,7 +45,7 @@ export interface BoardUnavailable {
 /** The four board columns: every column folder except `backlog`, which sits beside the board. */
 export type SprintColumnId = Exclude<BoardColumnId, "backlog">;
 
-/** Every folder a task note can sit in: the board's column folders plus `archive`. */
+/** Every task folder a task note can sit in: the four columns, `backlog` and `archive`. */
 export type TaskFolderId = BoardColumnId | "archive";
 
 /** A flag the reader puts on a task it shows: why the task is out of the ordinary in the view it appears in. */
@@ -161,7 +161,7 @@ export interface Board {
 	state: "available";
 	/** The project's kanban tag. */
 	kanbanTag: string;
-	/** Absolute path of the project's board folder. */
+	/** Absolute path of the project folder, which holds `board/` and the folders beside it. */
 	boardFolder: string;
 	columns: BoardColumn[];
 	sprint: BoardSprint;

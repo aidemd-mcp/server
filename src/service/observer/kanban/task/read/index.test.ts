@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import readTask from "./index.js";
 import boardHints from "@/service/observer/kanban/shared/boardHints/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("node:fs/promises")>();
@@ -46,7 +47,7 @@ async function writeTask({
 	content?: string;
 	tag?: string;
 }): Promise<string> {
-	const folder = join(brain, "kanban", tag, column);
+	const folder = join(brain, "kanban", tag, placeFolder(column));
 	await mkdir(folder, { recursive: true });
 	const path = join(folder, `${slug}.md`);
 	await writeFile(path, content ?? `---\nproject: ${tag}\npriority: p1\ntype: feature\n---\n\n# Title of ${slug}\n\nBody.\n`);
@@ -135,9 +136,9 @@ describe("task/read", () => {
 	it("refuses a symlinked note that points outside the board", async (context) => {
 		const outside = join(brain, "secret.md");
 		await writeFile(outside, "secret");
-		await mkdir(join(brain, "kanban", TAG, "todo"), { recursive: true });
+		await mkdir(join(brain, "kanban", TAG, placeFolder("todo")), { recursive: true });
 		try {
-			await symlink(outside, join(brain, "kanban", TAG, "todo", "linked.md"));
+			await symlink(outside, join(brain, "kanban", TAG, placeFolder("todo"), "linked.md"));
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code === "EPERM") return context.skip();
 			throw error;
@@ -188,9 +189,9 @@ describe("task/read", () => {
 	it("opens the second copy when the first is linked outside the board, and refuses a lone one", async (context) => {
 		const outside = join(brain, "secret.md");
 		await writeFile(outside, "---\npriority: p0\n---\n# Secret\n");
-		await mkdir(join(brain, "kanban", TAG, "todo"), { recursive: true });
+		await mkdir(join(brain, "kanban", TAG, placeFolder("todo")), { recursive: true });
 		try {
-			await symlink(outside, join(brain, "kanban", TAG, "todo", "linked.md"));
+			await symlink(outside, join(brain, "kanban", TAG, placeFolder("todo"), "linked.md"));
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code === "EPERM") return context.skip();
 			throw error;

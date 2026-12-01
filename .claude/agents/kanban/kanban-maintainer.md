@@ -54,7 +54,7 @@ This report is how the caller learns what work is available. It uses the report 
 - **path** — exactly as the brain's tools take it, so the caller can open the task directly.
 - A board with no sprints or epics leaves those lines out.
 
-Group and order the tasks as the index says. Leave out empty groups. For finished tasks, give only the count unless the caller asks for them.
+Group and order the tasks as the index says. Leave out empty groups. Show finished tasks as the index says.
 
 ### FIND
 

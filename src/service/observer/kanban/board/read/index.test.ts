@@ -5,6 +5,7 @@ import { join } from "node:path";
 import read from "@/service/observer/kanban/board/read/index.js";
 import findCopies from "@/service/observer/kanban/shared/findCopies/index.js";
 import type { BoardColumnId } from "@/service/observer/kanban/types/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 vi.mock("@/service/observer/kanban/shared/findCopies/index.js", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("@/service/observer/kanban/shared/findCopies/index.js")>();
@@ -64,9 +65,9 @@ async function writeTask({
 	frontmatter?: string;
 	body?: string;
 }): Promise<void> {
-	await mkdir(join(brain, "kanban", tag, column), { recursive: true });
+	await mkdir(join(brain, "kanban", tag, placeFolder(column)), { recursive: true });
 	await writeFile(
-		join(brain, "kanban", tag, column, `${slug}.md`),
+		join(brain, "kanban", tag, placeFolder(column), `${slug}.md`),
 		`---\nproject: ${tag}\n${frontmatter}\n---\n${body ?? `# Title of ${slug}`}\n`,
 	);
 }

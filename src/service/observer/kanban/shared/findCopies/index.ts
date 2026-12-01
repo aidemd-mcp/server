@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { lstat } from "node:fs/promises";
+import resolveTaskFolder from "@/service/observer/kanban/shared/resolveTaskFolder/index.js";
 import type { TaskFolderId } from "@/service/observer/kanban/types/index.js";
 
 /** The extension every task note carries. */
@@ -8,7 +9,7 @@ const NOTE_EXTENSION = ".md";
 /** True when `<folder>/<slug>.md` is a file or a symbolic link, the entries `readColumn` lists; any fs error is "no copy". */
 async function hasNote({ boardFolder, folder, slug }: { boardFolder: string; folder: TaskFolderId; slug: string }): Promise<boolean> {
 	try {
-		const info = await lstat(join(boardFolder, folder, `${slug}${NOTE_EXTENSION}`));
+		const info = await lstat(join(resolveTaskFolder({ boardFolder, folder }), `${slug}${NOTE_EXTENSION}`));
 		return info.isFile() || info.isSymbolicLink();
 	} catch {
 		return false;

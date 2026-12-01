@@ -35,7 +35,7 @@ List \`kanban/<project>/sprints/\` (none yet if the folder is missing) and read 
 
 ## Step 3 — Propose the start
 
-List \`kanban/<project>/backlog/\` and collect every task whose \`sprint\` is this sprint. Show the sprint's name, goal and dates and every task that moves into Todo. Get a clear yes.
+List \`kanban/<project>/backlog/\` and collect every task whose \`sprint\` is this sprint. Show the sprint's name, goal and dates and every task that moves into Todo, with its epic. Get a clear yes.
 
 ## Step 4 — Mark the sprint active
 
@@ -43,7 +43,7 @@ Set \`status: active\` in the sprint note. Do this first, before any task moves.
 
 ## Step 5 — Move its tasks into Todo
 
-Move every task collected in Step 3 from \`backlog/\` to \`kanban/<project>/todo/<slug>.md\`, updating \`updated\` on each.
+Move every task collected in Step 3 from \`backlog/\` to \`kanban/<project>/board/todo/<slug>.md\`, updating \`updated\` on each.
 
 ## Step 6 — Confirm
 

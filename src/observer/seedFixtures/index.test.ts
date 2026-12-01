@@ -59,7 +59,7 @@ describe("seedFixtures", () => {
 		expect(await readdir(appDataRoot)).toEqual([only.projectKey]);
 
 		expect(await readFile(join(only.projectRoot, ".aide", "intent.aide"), "utf-8")).toBe("root\n");
-		expect((await stat(join(workDir, "building", "brain", "kanban", "aidemd-mcp", "todo", "a-task.md"))).isFile()).toBe(true);
+		expect((await stat(join(workDir, "building", "brain", "kanban", "aidemd-mcp", "board", "todo", "a-task.md"))).isFile()).toBe(true);
 
 		const log = await readFile(join(appDataRoot, only.projectKey, "events", `${only.sessionIds[0]}.jsonl`), "utf-8");
 		const [started] = log.trimEnd().split("\n").map((line) => schema.parse(JSON.parse(line)));

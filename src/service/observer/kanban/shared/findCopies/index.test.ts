@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import findCopies from "@/service/observer/kanban/shared/findCopies/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 let board: string;
 
@@ -16,8 +17,8 @@ afterEach(async () => {
 
 /** Writes an empty note into a folder of the temp board. */
 async function writeNote(folder: string, slug: string): Promise<void> {
-	await mkdir(join(board, folder), { recursive: true });
-	await writeFile(join(board, folder, `${slug}.md`), "x");
+	await mkdir(join(board, placeFolder(folder)), { recursive: true });
+	await writeFile(join(board, placeFolder(folder), `${slug}.md`), "x");
 }
 
 describe("findCopies", () => {
@@ -45,16 +46,16 @@ describe("findCopies", () => {
 	});
 
 	it("does not count a directory named like a note", async () => {
-		await mkdir(join(board, "archive", "a.md"), { recursive: true });
+		await mkdir(join(board, placeFolder("archive"), "a.md"), { recursive: true });
 
 		expect(await findCopies({ boardFolder: board, slugs: ["a"], folders: ["archive"] })).toEqual(new Set());
 	});
 
 	it("counts a symlinked note", async (context) => {
-		await mkdir(join(board, "archive"), { recursive: true });
+		await mkdir(join(board, placeFolder("archive")), { recursive: true });
 		await writeFile(join(board, "target.md"), "x");
 		try {
-			await symlink(join(board, "target.md"), join(board, "archive", "a.md"));
+			await symlink(join(board, "target.md"), join(board, placeFolder("archive"), "a.md"));
 		} catch {
 			context.skip();
 			return;

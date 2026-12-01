@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import readAllTasks from "@/service/observer/kanban/shared/readAllTasks/index.js";
 import type { TaskFolderId } from "@/service/observer/kanban/types/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 let board: string;
 
@@ -17,8 +18,8 @@ afterEach(async () => {
 
 /** Writes one task note into a folder of the temp board. */
 async function writeTask({ folder, slug, body = `# Title of ${slug}` }: { folder: TaskFolderId; slug: string; body?: string }): Promise<void> {
-	await mkdir(join(board, folder), { recursive: true });
-	await writeFile(join(board, folder, `${slug}.md`), `---\npriority: p2\n---\n${body}\n`);
+	await mkdir(join(board, placeFolder(folder)), { recursive: true });
+	await writeFile(join(board, placeFolder(folder), `${slug}.md`), `---\npriority: p2\n---\n${body}\n`);
 }
 
 describe("readAllTasks", () => {
@@ -63,8 +64,8 @@ describe("readAllTasks", () => {
 	});
 
 	it("keeps an unreadable note as an unreadable task instead of dropping it", async () => {
-		await mkdir(join(board, "backlog"), { recursive: true });
-		await writeFile(join(board, "backlog", "broken.md"), "no frontmatter here\n");
+		await mkdir(join(board, placeFolder("backlog")), { recursive: true });
+		await writeFile(join(board, placeFolder("backlog"), "broken.md"), "no frontmatter here\n");
 
 		const tasks = await readAllTasks({ boardFolder: board, sessionKanban: "" });
 

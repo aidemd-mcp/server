@@ -42,7 +42,7 @@ For each chosen task, read its \`blocked-by\`. A blocker that is not done and no
 
 ## Step 4 — Propose the plan
 
-Show the sprint's name, goal and dates, then every task it gains or loses, with the sprint each one leaves. Name any blocker found in Step 3. Get a clear yes.
+Show the sprint's name, goal and dates, then every task it gains or loses, with its folder (\`backlog/\`), the sprint it leaves, the one it joins, and its epic. Name any blocker found in Step 3. Get a clear yes.
 
 ## Step 5 — Write the plan
 

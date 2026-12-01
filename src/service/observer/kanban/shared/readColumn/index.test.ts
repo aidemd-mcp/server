@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import readColumn from "@/service/observer/kanban/shared/readColumn/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 let board: string;
 let outside: string;
@@ -11,7 +12,7 @@ beforeEach(async () => {
 	const root = await mkdtemp(join(tmpdir(), "kanban-column-"));
 	board = join(root, "board");
 	outside = join(root, "outside");
-	await mkdir(join(board, "todo"), { recursive: true });
+	await mkdir(join(board, placeFolder("todo")), { recursive: true });
 	await mkdir(outside, { recursive: true });
 });
 
@@ -32,7 +33,7 @@ async function writeNote({
 	body?: string;
 }): Promise<void> {
 	const lines = ["---", "project: demo", ...(priority ? [`priority: ${priority}`] : []), ...(updated ? [`updated: "${updated}"`] : []), "---", body || `# ${slug}`];
-	await writeFile(join(board, "todo", `${slug}.md`), lines.join("\n"));
+	await writeFile(join(board, placeFolder("todo"), `${slug}.md`), lines.join("\n"));
 }
 
 describe("readColumn", () => {
@@ -44,8 +45,8 @@ describe("readColumn", () => {
 
 	it("reads only .md files, ignoring sub-folders and other files", async () => {
 		await writeNote({ slug: "real" });
-		await writeFile(join(board, "todo", "notes.txt"), "x");
-		await mkdir(join(board, "todo", "folder.md"));
+		await writeFile(join(board, placeFolder("todo"), "notes.txt"), "x");
+		await mkdir(join(board, placeFolder("todo"), "folder.md"));
 
 		const tasks = await readColumn({ boardFolder: board, column: "todo", sessionKanban: "" });
 
@@ -59,7 +60,7 @@ describe("readColumn", () => {
 		await writeNote({ slug: "b-p1-none", priority: "p1" });
 		await writeNote({ slug: "p0-task", priority: "p0" });
 		await writeNote({ slug: "p3-task", priority: "p3" });
-		await writeFile(join(board, "todo", "broken.md"), "---\npriority: [p1\n---\n# broken");
+		await writeFile(join(board, placeFolder("todo"), "broken.md"), "---\npriority: [p1\n---\n# broken");
 
 		const tasks = await readColumn({ boardFolder: board, column: "todo", sessionKanban: "" });
 
@@ -87,7 +88,7 @@ describe("readColumn", () => {
 	});
 
 	it("keeps a malformed note as unreadable with its column", async () => {
-		await writeFile(join(board, "todo", "broken.md"), "---\npriority: [p1\n---\n# broken");
+		await writeFile(join(board, placeFolder("todo"), "broken.md"), "---\npriority: [p1\n---\n# broken");
 
 		const [task] = await readColumn({ boardFolder: board, column: "todo", sessionKanban: "" });
 
@@ -97,7 +98,7 @@ describe("readColumn", () => {
 	it("marks a note that resolves outside the board as unreadable without reading it", async () => {
 		await writeFile(join(outside, "secret.md"), "---\npriority: p0\n---\n# secret");
 		try {
-			await symlink(join(outside, "secret.md"), join(board, "todo", "secret.md"));
+			await symlink(join(outside, "secret.md"), join(board, placeFolder("todo"), "secret.md"));
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code === "EPERM") return;
 			throw error;

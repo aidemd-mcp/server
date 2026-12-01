@@ -4,85 +4,94 @@ intent: >
   Read every board one way, hold only the active sprint in its columns, list
   every unarchived task in the backlog by sprint, derive the roadmap from task
   fields and sprint notes, add one sprint's read, give epics their tasks, and
-  remove the roadmap-note and layout code.
+  remove the roadmap-note and layout code. Then take the four columns from the
+  project's board folder (steps 13 to 18).
 ---
 
 ## Project Structure
 
-Every read takes `{ reported: ReportedLocation | null; kanbanOverride?: string; projectRoot: string }`, never throws and never writes. "#n" is a commitment of `brief.aide`.
+Every read takes `{ reported: ReportedLocation | null; kanbanOverride?: string; projectRoot: string }` (`input` below), never throws and never writes. "#n" is a commitment of `brief.aide`. Steps 1 to 12 are built; the marks are for steps 13 to 18 (session decision 131). An unmarked file is existing and unchanged. Every `index.ts` with an `index.test.ts` beside it keeps it; a test is drawn only when it changes.
 
 ```
 kanban/
-├── .aide
-├── brief.aide
-├── index.test.ts                        ← MODIFIED: the cross-view test, rewritten for the new reads (step 11)
-├── types/index.ts                       ← MODIFIED: shapes in step 1a, 3a, 4a, 5a, 6a, 7a, 8a, 9a, 10a
+├── .aide, brief.aide
+├── index.test.ts                        ← MODIFIED: fixture paths (13c); the layout cases (14 to 16)
+├── __fixtures__/placeFolder/index.ts    ← NEW: (folder: string) => string; test-only: where a task folder lies under the project folder, written out, never from shared code
+├── types/index.ts                       ← MODIFIED: JSDoc of `BoardColumnId`, `TaskFolderId` and `Board.boardFolder` only; no type changes (17)
 ├── backlog/read/
-│   ├── index.ts                         ← MODIFIED: (input) => Promise<BacklogResult>; columns + backlog + sprint and epic notes
-│   ├── index.test.ts                    ← MODIFIED
-│   ├── index.speed.test.ts              ← NEW: opt-in budget test
-│   ├── compareCreated/index.ts          ← NEW: (left: BoardTask, right: BoardTask) => number, newest created first
-│   ├── compareCreated/index.test.ts     ← NEW
-│   ├── listEpicOptions/index.ts         ← NEW: (notes: EpicNote[]) => EpicOption[]
-│   ├── listEpicOptions/index.test.ts    ← NEW
-│   ├── groupBacklog/index.ts            ← MODIFIED: ({ tasks, sprints }) => Pick<AvailableBacklog, "groups" | "otherSprints" | "unassigned" | "unreadableSprints">
-│   └── groupBacklog/index.test.ts       ← MODIFIED
+│   ├── index.ts                         (input) => Promise<BacklogResult>
+│   ├── index.test.ts, index.speed.test.ts   ← MODIFIED: fixture paths (13c)
+│   ├── compareCreated/index.ts          (left: BoardTask, right: BoardTask) => number
+│   ├── listEpicOptions/index.ts         (notes: EpicNote[]) => EpicOption[]
+│   └── groupBacklog/index.ts            ({ tasks, sprints }) => Pick<AvailableBacklog, "groups" | "otherSprints" | "unassigned" | "unreadableSprints">
 ├── board/read/
-│   ├── index.ts                         ← MODIFIED: (input) => Promise<BoardResult>; one layout, active sprint only
-│   ├── index.test.ts                    ← MODIFIED
-│   ├── keepActiveSprint/index.ts        ← NEW: ({ tasks, sprint }: { tasks: BoardTask[]; sprint: BoardSprint }) => ReadableTask[]
-│   ├── keepActiveSprint/index.test.ts   ← NEW
-│   └── markOutOfSprint/                 ← REMOVED (with its test)
+│   ├── index.ts                         (input) => Promise<BoardResult>
+│   ├── index.test.ts                    ← MODIFIED: fixture paths (13c)
+│   └── keepActiveSprint/index.ts        ({ tasks, sprint }) => ReadableTask[]
 ├── epics/read/
-│   ├── index.ts                         ← MODIFIED: (input) => Promise<EpicsResult>; tasks per epic, no roadmap.md
-│   ├── index.test.ts                    ← MODIFIED
-│   ├── index.speed.test.ts              ← MODIFIED
-│   ├── sortEpicTasks/index.ts           ← NEW: ({ tasks, sprints }: { tasks: BoardTask[]; sprints: SprintNote[] }) => BoardTask[]
-│   └── sortEpicTasks/index.test.ts      ← NEW
+│   ├── index.ts                         (input) => Promise<EpicsResult>
+│   ├── index.test.ts, index.speed.test.ts   ← MODIFIED: fixture paths (13c)
+│   └── sortEpicTasks/index.ts           ({ tasks, sprints }) => BoardTask[]
 ├── roadmap/read/
-│   ├── index.ts                         ← MODIFIED: (input) => Promise<RoadmapResult>
-│   ├── index.test.ts                    ← MODIFIED
-│   ├── index.speed.test.ts              ← MODIFIED
-│   ├── buildRoadmap/index.ts            ← MODIFIED (rewritten): ({ tasks, sprints, notes }) => Pick<AvailableRoadmap, "rows" | "noEpic" | "sprints">
-│   ├── buildRoadmap/index.test.ts       ← MODIFIED (rewritten)
-│   ├── buildRoadmap/countSprints/index.ts      ← NEW: ({ tasks, sprints }) => RoadmapSprint[] for one epic's (or the no-epic group's) tasks
-│   ├── buildRoadmap/countSprints/index.test.ts ← NEW
-│   └── deriveBlocks/                    ← REMOVED (with its test)
+│   ├── index.ts                         (input) => Promise<RoadmapResult>
+│   ├── index.test.ts, index.speed.test.ts   ← MODIFIED: fixture paths (13c)
+│   └── buildRoadmap/index.ts            ({ tasks, sprints, epics }) => Pick<AvailableRoadmap, "rows" | "noEpic" | "sprints">
+│       └── countSprints/index.ts        ({ tasks, sprints }) => RoadmapSprint[]
 ├── sprint/read/
-│   ├── index.ts                         ← NEW: (input & { name: string }) => Promise<SprintResult>
-│   ├── index.test.ts                    ← NEW
-│   ├── index.speed.test.ts              ← NEW
-│   ├── groupByEpic/index.ts             ← NEW: ({ name, tasks, sprints, notes }) => SprintGroup[]
-│   ├── groupByEpic/index.test.ts        ← NEW
-│   ├── resolveBlockers/index.ts         ← NEW: ({ task, bySlug }: { task: BoardTask; bySlug: ReadonlyMap<string, BoardTask> }) => SprintBlocker[]
-│   └── resolveBlockers/index.test.ts    ← NEW
+│   ├── index.ts                         (input & { name: string }) => Promise<SprintResult>
+│   ├── index.test.ts, index.speed.test.ts   ← MODIFIED: fixture paths (13c)
+│   ├── groupByEpic/index.ts             ({ name, tasks, sprints, notes }) => SprintGroup[]
+│   └── resolveBlockers/index.ts         ({ task, bySlug }) => SprintBlocker[]
 ├── task/read/
-│   ├── index.ts                         ← MODIFIED: found answer gains `missingRefs: string[]`; no layout
-│   ├── index.test.ts                    ← MODIFIED
-│   ├── findTaskFile/index.ts            ← MODIFIED in step 1, then REMOVED in step 10 (with its test)
-│   ├── findTaskCopies/index.ts          ← NEW: ({ boardFolder, slug }) => Promise<{ state: "found"; copies: TaskCopy[] } | { state: "not-found" } | { state: "refused"; detail: string }>; `TaskCopy = { column: TaskFolderId; path: string; inside: boolean }`, local to this file
-│   ├── findTaskCopies/index.test.ts     ← NEW (takes over findTaskFile's cases)
-│   ├── pickCopy/index.ts                ← NEW: ({ slug, copies, sessionKanban }) => Promise<{ state: "found"; column; markdown; task } | { state: "refused"; detail: string }>
-│   ├── pickCopy/index.test.ts           ← NEW
-│   ├── findMissingRefs/index.ts         ← NEW: ({ boardFolder, task }: { boardFolder: string; task: BoardTask }) => Promise<string[]>
-│   └── findMissingRefs/index.test.ts    ← NEW
+│   ├── index.ts                         ← MODIFIED: JSDoc says project folder (17). (input & { slug: string }) => Promise<TaskReadResult>
+│   ├── index.test.ts                    ← MODIFIED: fixture paths (13c)
+│   ├── findTaskCopies/index.ts          ← MODIFIED: its one join goes through `resolveTaskFolder`; JSDoc says project folder (13b). ({ boardFolder, slug }) => Promise<FoundTaskCopies>
+│   ├── findTaskCopies/index.test.ts     ← MODIFIED: fixture paths (13c)
+│   ├── pickCopy/index.ts                ({ slug, copies, sessionKanban }) => Promise<PickedCopy>
+│   ├── findMissingRefs/index.ts         ({ boardFolder, task }) => Promise<string[]>
+│   └── findMissingRefs/index.test.ts    ← MODIFIED: fixture paths (13c)
 └── shared/
-    ├── buildBoardTask/                  ← MODIFIED: reads `created` (index.ts, index.test.ts)
-    ├── buildEpicEntries/                ← MODIFIED: ({ notes, tasks }) => { epics: EpicEntry[]; unknownEpic: BoardTask[] }; no `order`, adds `derived`
-    ├── dedupeTasks/                     ← MODIFIED: a readable copy wins over an unreadable one
-    ├── markUnknownEpic/                 ← NEW: ({ tasks, notes }: { tasks: BoardTask[]; notes: EpicNote[] }) => BoardTask[]  (index.ts, index.test.ts)
-    ├── markUnknownSprint/               ← NEW: ({ tasks, sprints }: { tasks: BoardTask[]; sprints: SprintNote[] }) => BoardTask[]  (index.ts, index.test.ts)
-    ├── openSprintBoard/                 ← MODIFIED: (input) => Promise<OpenedSprintBoard | BoardUnavailable>; locate plus session record
-    ├── orderEpics/                      ← NEW: ({ epics, tasks, sprints }: { epics: EpicEntry[]; tasks: BoardTask[]; sprints: SprintNote[] }) => { epic: EpicEntry; span: Span | null }[]  (index.ts, index.test.ts)
-    ├── readAllTasks/                    ← MODIFIED: uses the one folder list
-    ├── resolveSpan/                     ← NEW: (note: SprintNote) => Span | null  (index.ts, index.test.ts)
-    ├── compareSprints/                  ← NEW: comparator over `{ name: string; span: Span | null }` (start, then name; no span last, by name)  (index.ts, index.test.ts)
-    ├── taskFolders/                     ← MODIFIED: one `readonly TaskFolderId[]`
-    ├── columns/                         ← REMOVED
-    ├── detectLayout/                    ← REMOVED
-    ├── migrateHint/                     ← REMOVED
-    ├── parseRoadmap/                    ← REMOVED
-    └── boardHints, boardUnavailable, compareTasks, findCopies, folderLabels, isInsideFolder, locateBoard, mapBounded, markDuplicated, namesSlug, parseTaskHead, parseTaskNote, pickBoardSprint, readColumn, readEpicNotes, readFrontmatter, readSessionKanban, readSprints, readTaskHeads, scanFrontmatter, splitFrontmatter, sprintColumns   ← existing, unchanged (a JSDoc mention of the old layout is reworded where one exists)
+    ├── resolveTaskFolder/index.ts       ← NEW: ({ boardFolder, folder }: { boardFolder: string; folder: TaskFolderId }) => string; a column is `<boardFolder>/board/<folder>`, any other `<boardFolder>/<folder>`; pure, no fs
+    ├── resolveTaskFolder/index.test.ts  ← NEW
+    ├── readColumn/index.ts              ← MODIFIED: its two joins (13b). ({ boardFolder, column, sessionKanban }) => Promise<BoardTask[]>
+    ├── readColumn/index.test.ts         ← MODIFIED: fixture paths (13c)
+    ├── readTaskHeads/index.ts           ← MODIFIED: its two joins (13b). ({ boardFolder, column, sessionKanban }) => Promise<BoardTask[]>
+    ├── readTaskHeads/index.test.ts      ← MODIFIED: fixture paths (13c); one linked-board case (16)
+    ├── findCopies/index.ts              ← MODIFIED: its one join (13b). ({ boardFolder, slugs, folders }) => Promise<Set<string>>
+    ├── findCopies/index.test.ts         ← MODIFIED: fixture paths (13c)
+    ├── readAllTasks/index.ts            ({ boardFolder, sessionKanban }) => Promise<BoardTask[]>
+    ├── readAllTasks/index.test.ts       ← MODIFIED: fixture paths (13c)
+    ├── boardHints/index.ts              ← MODIFIED: the `board-folder-missing` text (17). Record<BoardUnavailable["reason"], string>
+    ├── boardHints/index.test.ts         ← MODIFIED: one case (17)
+    ├── locateBoard/index.ts             ← MODIFIED: JSDoc and one comment say project folder; no code (17). (input) => Promise<LocatedBoard | BoardUnavailable>
+    ├── locateBoard/readKanbanFolder/index.ts   ({ projectRoot }) => Promise<{ state: "configured"; kanbanFolder: string } | BoardUnavailable>
+    ├── boardUnavailable/index.ts        ({ reason, detail }) => BoardUnavailable
+    ├── buildBoardTask/index.ts          ({ slug, column, data, body, inSession }) => BoardTask
+    ├── buildEpicEntries/index.ts        ({ notes, tasks }) => { epics: EpicEntry[]; unknownEpic: BoardTask[] }
+    ├── compareSprints/index.ts          (left: SprintKey, right: SprintKey) => number
+    ├── compareTasks/index.ts            (left: BoardTask, right: BoardTask) => number
+    ├── dedupeTasks/index.ts             (tasks: BoardTask[]) => BoardTask[]
+    ├── folderLabels/index.ts            Record<TaskFolderId, string>
+    ├── isInsideFolder/index.ts          ({ folder, path }) => Promise<boolean>
+    ├── mapBounded/index.ts              ({ items, limit, map }) => Promise<Result[]>
+    ├── markDuplicated/index.ts          ({ tasks, slugs }) => T[]
+    ├── markUnknownEpic/index.ts         ({ tasks, notes }) => BoardTask[]
+    ├── markUnknownSprint/index.ts       ({ tasks, sprints }) => BoardTask[]
+    ├── namesSlug/index.ts               ({ text, slug }) => boolean
+    ├── openSprintBoard/index.ts         (input) => Promise<OpenedSprintBoard | BoardUnavailable>
+    ├── orderEpics/index.ts              ({ epics, tasks, sprints }) => { epic: EpicEntry; span: Span | null }[]
+    ├── parseTaskHead/index.ts           ({ slug, column, markdown, inSession }) => BoardTask
+    ├── parseTaskNote/index.ts           ({ slug, column, markdown, inSession }) => BoardTask
+    ├── pickBoardSprint/index.ts         (sprints: SprintNote[]) => BoardSprint
+    ├── readEpicNotes/index.ts           ({ boardFolder }) => Promise<EpicNote[]>
+    ├── readFrontmatter/index.ts         (markdown: string) => { state: "ok"; data; body } | { state: "error"; reason }
+    ├── readSessionKanban/index.ts       ({ projectRoot }) => Promise<string>
+    ├── readSprints/index.ts             ({ boardFolder }) => Promise<SprintNote[]>
+    ├── resolveSpan/index.ts             (note: SprintNote) => Span | null
+    ├── scanFrontmatter/index.ts         (block: string) => Record<string, unknown> | null
+    ├── splitFrontmatter/index.ts        (markdown: string) => { block: string; body: string } | null
+    ├── sprintColumns/index.ts           SPRINT_COLUMNS, the four column ids and labels
+    └── taskFolders/index.ts             TASK_FOLDERS: readonly TaskFolderId[]
 ```
 
 ## Plan
@@ -194,6 +203,47 @@ Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene"
 
 - [x] Grep this folder for `layout`, `legacy`, `migrate`, `not-set-up`, `no-roadmap`, `roadmap.md`, `rank`, `out-of-sprint`, `unranked`, `above-blocker`, `unknownSprint`: no match outside a test that proves the thing is ignored, and `rankOf` in `compareTasks`. `npx tsc --noEmit` is clean inside this folder; list the files outside it that still fail (only `src/types`, `src/observer`).
 
+### 13. The columns are read from board/
+
+Read: `coding-playbook/architecture/folder-structure.md` — section "Shared Submodules Within a Domain", `coding-playbook/foundations/conventions.md` — section "Naming", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+- [x] 13a. Create `shared/resolveTaskFolder` as the tree states: a folder is a column when `SPRINT_COLUMNS` holds its id, so no second list of columns exists; the segment `board` is one named constant in this file and is a path segment in no other non-test file (#52). Test, every expected path written out with `join`, not computed: one row per member of `TASK_FOLDERS`, and one row for a project folder itself named `board` (`.../board/board/todo`).
+- [x] 13b. Replace the six joins of #52 by it: `readColumn` (its `readdir` and `readNote`), `readTaskHeads` (`folder` and `readNote`; the symlink check keeps deriving from `folder`), `findCopies` (`hasNote`), `findTaskCopies`. `isInsideFolder` keeps taking the project folder (#54). No signature, id, label, result or fs call changes. `findTaskCopies`' JSDoc says project folder. After it, `join(boardFolder` in a non-test file of this folder matches only `resolveTaskFolder`, `readSprints` and `readEpicNotes`.
+- [x] 13c. Create `__fixtures__/placeFolder`: `todo`, `in-progress`, `in-review` and `done` answer `board/<folder>`, any other name answers itself; the four names are written there and nothing is imported. In the thirteen test files and four speed files the tree marks "fixture paths", every `mkdir`, `writeFile`, `symlink` and expected path that places a task note goes through it, paths written as literals included. Ids passed to the code and `column` values expected back stay as they are. No assertion is removed or loosened. The `taskFolders`, `sprintColumns`, `folderLabels`, `pickCopy` and `isInsideFolder` tests do not change.
+- [x] 13d. `npx vitest run src/service/observer/kanban` is green and `npx tsc --noEmit` is clean. Until steps 5 and 6 of the `src/observer` plan are built, the `src/observer` tests that write a board are red and nothing else is.
+
+### 14. Outcome: the board's columns come from board/, and a missing board folder is an empty board
+
+Read: `coding-playbook/workflow/testing.md` — section "Test Structure", `coding-playbook/foundations/conventions.md` — section "Code Hygiene"
+
+- [x] In `index.test.ts` add a `describe` with its own temp board per test, its paths written out literally (no `placeFolder`, no `resolveTaskFolder`), reading through all five reads and the task read. Cases: (a) one task of the active sprint in each of `board/todo`, `board/in-progress`, `board/in-review` and `board/done` shows in its column with `column` `todo`, `in-progress`, `in-review`, `done`, and `boardFolder` is the project folder; (b) no `board/` folder, with notes in `backlog/`, `archive/`, `sprints/` and `epics/`: the board is `available` with the active sprint and four empty columns, backlog, epics, roadmap and sprint answer `available` with those notes, and a backlog and an archive task open; (c) `board/` holding only `todo/`: the other three columns are empty; (d) a `board` that is a plain file: the same answers as (b), nothing thrown; (e) a missing project folder is still `unavailable` with `board-folder-missing` (#50, #53, #55).
+
+### 15. Outcome: no task note outside those folders is read
+
+Read: `coding-playbook/workflow/testing.md` — section "Parameterized Tests", `coding-playbook/foundations/conventions.md` — section "Code Hygiene"
+
+- [x] In `index.test.ts`, literal paths again. Parameterized over `<project folder>/todo`, `in-progress`, `in-review`, `done` and over `<project folder>/board` itself: a readable note of the active sprint, with an epic, put there is in no column, no backlog list, no epic's tasks or count, no roadmap count and no sprint group; the task read of its slug is `not-found`; a board task naming it in `blocked-by` has it in `missingRefs` and as a `missing` blocker. The board answer equals the answer of the same board without that note, so no hint or field tells of it. One more case: the same slug in `<project folder>/todo` and `board/todo` shows once, not marked `duplicated` (#50; session decision 117).
+
+### 16. Outcome: a board that leads outside the project folder shows nothing of it
+
+Read: `coding-playbook/workflow/testing.md` — section "Test Structure", `coding-playbook/foundations/conventions.md` — section "Problem Solving"
+
+- [x] 16a. In `index.test.ts`, with `symlink(<absolute target>, <project folder>/board, "junction")` so the cases run on Windows without extra rights: (a) linked to a folder outside the project folder that holds `todo/secret.md` with the active sprint: no column shows it; the backlog's `unassigned` has it unreadable with `note resolves outside the board` and `column` `todo`; the task read is `refused`; with a second copy in `backlog/` the task read opens that one; a task naming it in `related` has no missing reference; no answer contains the note's title or body text; (b) linked to a folder inside the project folder that holds `todo/`: its tasks show in Todo and open; (c) a dangling link (target removed after linking): four empty columns, every other read as without `board/` (#54, #55).
+- [x] 16b. In the `readTaskHeads` test: for a `board` linked outside, its answer for `todo` equals `readColumn`'s.
+
+### 17. The missing-project-folder hint and the words for the two folders
+
+Read: `coding-playbook/foundations/conventions.md` — section "Comments & JSDoc", `coding-playbook/workflow/testing.md` — section "Test Structure"
+
+- [x] 17a. `boardHints["board-folder-missing"]` becomes exactly: "The project folder is the folder named after the project's kanban tag inside the kanban folder. Check the instructions file's `Kanban project tag:` line, or create the project folder." Test: it contains "project folder" and not "board folder". The reason id and the `detail` texts stay.
+- [x] 17b. Comments only, no code: in `types`, `BoardColumnId` says task folder names (four columns, kept in `board/`, and the backlog beside it), `TaskFolderId` keeps its members and stops calling them all board folders, `Board.boardFolder` is the absolute path of the project folder, which holds `board/` and the folders beside it; `locateBoard`'s JSDoc, its `LocatedBoard` line and the comment of its step 5 say project folder; `task/read`'s JSDoc says project folder. The identifiers `boardFolder`, `locateBoard` and `LocatedBoard` stay (#53).
+
+### 18. Budgets and module check
+
+Read: `coding-playbook/workflow/testing.md`, `coding-playbook/foundations/conventions.md` — section "Code Hygiene"
+
+- [x] Run the four speed tests with nothing else running: `AIDE_MEASURE_KANBAN=1 npx vitest run --no-file-parallelism` on the `index.speed.test.ts` of `backlog/read`, `epics/read`, `roadmap/read` and `sprint/read`. Each stays under its unchanged 500 ms, and each really reads its column tasks from `board/todo`: add an assertion on the count it must find if it has none. Report the times; a budget missed is reported, not hidden. Then grep the non-test files of this folder: `board` as an on-disk path segment only in `resolveTaskFolder` (import paths aside); no code or text names a column folder directly under the project folder. `npx vitest run src/service/observer/kanban` and `npx tsc --noEmit` are clean.
+
 ## Decisions
 
 - **Opening a task follows the same rule as showing it** (user, 2026-11-30): `pickCopy` repeats `dedupeTasks`' choice over the copies of one slug, so a card never opens a different note from the one it shows.
@@ -206,3 +256,9 @@ Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene"
 - **The epics payload is accepted as it is** (every task of every epic, loopback only); its size is printed by the speed test so it can be judged.
 - **`openSprintBoard` keeps its name and `state: "sprint"`.** Renaming would touch every read for no outcome.
 - **No `.aide` for `sprint/read`.** It is a helper-level read of this module like `epics/read`; this spec already covers it.
+- **One path helper, `shared/resolveTaskFolder`** (session decision 131). No shared helper turns an id into a path today: `taskFolders`, `sprintColumns` and `folderLabels` hold ids and labels handed to the page, and putting paths into them would change what the page receives. It decides "column" from `SPRINT_COLUMNS`, so a column cannot be in one list and not the other.
+- **Its parameter is `boardFolder`**, like every reader's, though it means the project folder; renaming it everywhere would touch every read for no outcome (#53).
+- **Test fixtures place notes through their own helper.** If the tests wrote through `resolveTaskFolder`, a wrong path would be wrong on both sides and stay green. Steps 14 to 16 write paths out for the same reason.
+- **The layout cases live in the module's `index.test.ts`.** Each must hold for all five reads and the task read at once; one board read by all of them proves it once.
+- **The hint says project folder in both places** (it was the brief's open question); that is the folder the user has to create, and `board/` is not required.
+- **Order and parallel work for 13 to 18.** 13 first. 14, 15 and 16 in order, they share `index.test.ts`. 17 can run beside any of them, 13 included. 18 last. The provisionBrain plan is independent of this one; `src/observer` steps 5 and 6 wait for 13 to be green.

@@ -3,62 +3,36 @@ status: approved
 intent: >
   Serve one sprint's tasks, pass a task's missing references on, drop the
   retired answers from the planning routes, and seed QA boards that match the
-  derived roadmap, with every edge case it must show.
+  derived roadmap, with every edge case it must show. Then write fixture boards
+  with their columns under board/ (steps 5 and 6).
 ---
 
 ## Project Structure
 
-Only the folders this plan touches are drawn in full; `page/` has its own spec and plan.
+Only the folders these steps touch are drawn in full; `page/` has its own spec and plan. Steps 1 to 4 are built; the marks below are for steps 5 and 6 (session decision 131). An unmarked file is existing and unchanged.
 
 ```
 observer/
 ├── .aide
-├── handleRequest/
-│   ├── index.ts                        ← existing, unchanged
-│   ├── index.test.ts                   ← MODIFIED: the token-required list gains the sprint route
-│   └── matchRoute/
-│       ├── index.ts                    ← MODIFIED: one handler added
-│       └── index.test.ts               ← MODIFIED: one row added
-├── routes/
-│   ├── getBacklog/                     ← MODIFIED: comment and test
-│   ├── getEpics/                       ← MODIFIED: comment and test
-│   ├── getRoadmap/                     ← MODIFIED: comment and test
-│   ├── getSprint/index.ts              ← NEW: (input: RouteInput) => Promise<void>
-│   ├── getSprint/index.test.ts         ← NEW
-│   ├── getTask/                        ← MODIFIED: the 200 answer carries `missingRefs` (index.ts, index.test.ts)
-│   └── every other route               ← existing, unchanged
-├── shared/
-│   ├── routeTable/                     ← MODIFIED: sprint row, three purposes (index.ts, index.test.ts)
-│   ├── sendPlanningRead/               ← MODIFIED: comment and test (index.ts, index.test.ts)
-│   └── every other helper              ← existing, unchanged
+├── index.ts                            the observer's start
+├── index.test.ts                       ← MODIFIED: the two boards under the tag `board` put their column in `board/` (6)
 ├── seedFixtures/
-│   ├── index.ts, index.test.ts         ← existing, unchanged
-│   ├── types/index.ts                  ← MODIFIED: FixtureTask, FixtureSprint, FixtureEpic, FixtureBoardPlan, FixtureProject comment
-│   ├── writeBoard/                     ← MODIFIED: no roadmap.md, no links, one folder set, raw notes (index.ts, index.test.ts)
-│   ├── deadPid, writeBrainConfig, writePresence, writeProjectFiles, writeSessionLog   ← existing, unchanged
-│   └── scenarios/
-│       ├── index.ts, index.test.ts     ← MODIFIED: catalog and reads
-│       ├── legacyBoard/                ← REMOVED
-│       ├── newBoard/index.ts           ← NEW: () => FixtureScenario, `s-new-board`
-│       ├── planning/index.ts           ← NEW: () => FixtureScenario, `s-roadmap`
-│       ├── planning/boardTasks/index.ts   ← NEW: () => FixtureTask[]
-│       ├── planning/boardPlan/index.ts    ← NEW: () => FixtureBoardPlan
-│       ├── sprintConflict/index.ts     ← NEW: () => FixtureScenario, `s-two-active`
-│       ├── noActiveSprint/index.ts     ← MODIFIED: JSDoc wording only
-│       ├── every other scenario        ← existing, unchanged
-│       └── shared/
-│           ├── sprintPlan/index.ts     ← MODIFIED: no roadmap text. ({ active }: { active: boolean }) => FixtureBoardPlan
-│           ├── sprintNames/index.ts    ← existing, unchanged
-│           ├── tasks/index.ts          ← MODIFIED: no `legacy`; stamps `created`. ({ large }: { large: boolean }) => FixtureTask[]
-│           ├── tasks/sprintTags/index.ts ← MODIFIED: comment on the blocker only
-│           └── everything else         ← existing, unchanged
-└── index.ts, bindServer, buildPageShell, buildProjectView, buildViewLink, createEventStore, createStatusPusher, createStop, createStreamHub, findRunningObserver, guardRequest, listPorts, loadToken, locatePageAssets, mintToken, page, rebuildStatus, removeRecord, replaySessions, resolvePort, takeOver, types, writeRecord   ← existing, unchanged
+│   ├── index.ts                        ({ appDataRoot, workDir, now, set }) => Promise<SeededFixtures>
+│   ├── index.test.ts                   ← MODIFIED: one expected path (5)
+│   ├── types/index.ts                  FixtureTask and the other fixture shapes; `column` keeps its ids
+│   ├── writeBoard/index.ts             ← MODIFIED: the folder list and the task path, and the JSDoc that names them (5). ({ brainPath, kanbanTag, tasks, plan? }) => Promise<void>
+│   ├── writeBoard/index.test.ts        ← MODIFIED: folder lists and paths (5)
+│   ├── scenarios/                      every scenario and its test, unchanged
+│   └── deadPid, writeBrainConfig, writePresence, writeProjectFiles, writeSessionLog
+├── handleRequest, routes, shared       route matching, the routes, their helpers
+└── bindServer, buildPageShell, buildProjectView, buildViewLink, createEventStore, createStatusPusher, createStop, createStreamHub, findRunningObserver, guardRequest, listPorts, loadToken, locatePageAssets, mintToken, page, rebuildStatus, removeRecord, replaySessions, resolvePort, takeOver, types, writeRecord
 ```
 
 ## Prerequisites
 
 - `src/service/observer/kanban` must export `sprint/read` (input plus `name`, answering `SprintResult`), a task read whose found answer carries `missingRefs: string[]`, and planning reads that answer only `available` or `unavailable`; `shared/columns` no longer exists.
 - `src/types` must re-export the new kanban shapes.
+- For steps 5 and 6: `src/service/observer/kanban` must read the four columns from `<project folder>/board/` (its plan step 13).
 
 ## Plan
 
@@ -99,6 +73,20 @@ Read: `coding-playbook/foundations/conventions.md` — section "Naming", `coding
 - [x] 4f. `scenarios/index.test.ts`: ids, labels, "fifteen"; the shared boards read `available` with the active sprint and no `layout`; s-idle's backlog has groups s3 (11 tasks, column and backlog) and the next sprint (2), two unassigned, `otherSprints` empty, options listing the three epics; s-no-sprint's columns are empty and its backlog groups keep their counts; epics come with tasks, `derived` statuses and roadmap order (assert against the rule, not a guessed list); the roadmap has no task slug; s-new-board answers `available` everywhere with empty columns, all its unarchived tasks unassigned, no epics, no rows and no sprints; s-two-active is a conflict with both sprints' tasks in the columns; s-roadmap covers one assertion per case of 4d through the five reads.
 - [x] 4g. `npx vitest run src/observer --exclude "src/observer/page/**"` is green, and `npx tsc --noEmit` names only files under `src/observer/page`.
 
+### 5. The fixture boards keep their columns under board/
+
+Read: `coding-playbook/workflow/type-system.md` — section "`as const satisfies` for Config Objects", `coding-playbook/workflow/testing.md` — section "Test Structure"
+
+- [x] 5a. `writeBoard`: `BOARD_FOLDERS` becomes the path under the project folder of each `TaskFolderId`: `todo`, `in-progress`, `in-review`, `done` under `board/`; `backlog` and `archive` beside it (a `const` map that satisfies `Record<TaskFolderId, string>`). Every folder is still made even when empty, and a task is written at `<path of its column>/<slug>.md`. `PLAN_FOLDERS`, `writeRecords`, the note texts and the signature do not change. JSDoc: the paths, and that the four columns sit in `board/`. Write the paths out here; import nothing from the kanban reader but the type.
+- [x] 5b. Tests: without a plan the project folder holds `archive`, `backlog` and `board`, and `board/` holds `done`, `in-progress`, `in-review` and `todo`; with a plan also `epics` and `sprints`; the path of every column note read back follows; the archive path stays. `seedFixtures/index.test.ts` expects `kanban/aidemd-mcp/board/todo/a-task.md`.
+- [x] 5c. `npx vitest run src/observer/seedFixtures` is green with `scenarios/index.test.ts` untouched: the same boards, read through the real reads, answer the same.
+
+### 6. The override and config boards of the observer's own test
+
+Read: `coding-playbook/workflow/testing.md` — section "Test Structure"
+
+- [x] In `src/observer/index.test.ts`, the two tests that write a board under the tag `board` ("applies the kanban override to its own project only", "serves the board as available from the brain config when the newest session reported no brain folder") write their column at `<kanban folder>/board/board/todo/`. The tag, the assertions and everything else stay. `npx vitest run src/observer/index.test.ts` is green.
+
 ## Decisions
 
 - **A missing or refused sprint is 200 with its state.** The task route's 404/403 stays as it is; the sprint's details refresh every two seconds and a notice, not a failed request, is what they show.
@@ -106,3 +94,6 @@ Read: `coding-playbook/foundations/conventions.md` — section "Naming", `coding
 - **A no-sprints scenario stays** under the name `s-new-board`, so it cannot be confused with `s-no-sprint` (sprints exist, none active).
 - **Fixture dates stay fixed.** The axis always reaches today, so a fixed plan still draws on any day QA runs.
 - **No new spec.** `routes`, `shared` and `seedFixtures` are helpers of `src/observer`, whose spec covers them; route matching was always owned there.
+- **The fixture writer does not use the reader's `resolveTaskFolder`.** A board written by the code that reads it would agree with any mistake in it; the scenarios are what checks the reads end to end.
+- **The tag `board` stays in the observer's test.** `kanban/board/board/todo/` is a path a project can really have, so it is worth keeping covered.
+- **Order and parallel work for 5 and 6.** They touch different files and can run together, once the kanban reader's step 13 is green. After both, `npx vitest run src/observer --exclude "src/observer/page/**"` must be green.

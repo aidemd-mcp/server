@@ -19,7 +19,7 @@ const boardHints = {
 	"kanban-folder-missing":
 		"Check that the kanban folder named above exists: the kanban field's path in the brain config, or the folder given to aidemd-mcp view --kanban.",
 	"board-folder-missing":
-		"The board is the folder named after the project's kanban tag inside the kanban folder. Check the instructions file's `Kanban project tag:` line, or create the project's board folder.",
+		"The project folder is the folder named after the project's kanban tag inside the kanban folder. Check the instructions file's `Kanban project tag:` line, or create the project folder.",
 	"no-kanban-tag":
 		"The tag comes from the instructions file's `Kanban project tag:` line, which the agent reports at session start. Add the line and start a new session.",
 	"board-read-failed": "The board is read again on every new event and page load.",

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import readSprint from "@/service/observer/kanban/sprint/read/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 /**
  * Opt-in wall-clock check of the sprint read on a large archive. Skipped unless `AIDE_MEASURE_KANBAN=1`,
@@ -35,7 +36,7 @@ let project: string;
 async function writeTask({ folder, name, sprint }: { folder: string; name: string; sprint: string }): Promise<void> {
 	const body = "## Context\n\nWhy this exists.\n\n## Plan\n\n- step one\n- step two\n".repeat(20);
 	await writeFile(
-		join(kanban, TAG, folder, `${name}.md`),
+		join(kanban, TAG, placeFolder(folder), `${name}.md`),
 		`---\npriority: p2\nsprint: ${sprint}\nepic: auth\ntags: [a, b]\nupdated: 2026-11-01\n---\n# ${name}\n\n${body}`,
 	);
 }
@@ -50,7 +51,7 @@ describe.skipIf(!measure)("readSprint speed", () => {
 		root = await mkdtemp(join(tmpdir(), "kanban-sprint-speed-"));
 		kanban = join(root, "kanban");
 		project = join(root, "project");
-		for (const folder of ["sprints", "epics", "archive", "todo"]) await mkdir(join(kanban, TAG, folder), { recursive: true });
+		for (const folder of ["sprints", "epics", "archive", "todo"]) await mkdir(join(kanban, TAG, placeFolder(folder)), { recursive: true });
 		await mkdir(join(project, ".aide"), { recursive: true });
 		await writeFile(join(kanban, TAG, "epics", "auth.md"), "---\ntitle: Auth\nstatus: open\n---\n");
 

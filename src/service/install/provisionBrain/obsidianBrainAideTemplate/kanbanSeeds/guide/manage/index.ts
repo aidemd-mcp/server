@@ -27,7 +27,7 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 2 — List the tasks
 
-List \`kanban/<project>/sprints/\` (none yet if the folder is missing) and read each sprint note's frontmatter to find the active sprint and the planned ones. Then list the board columns under \`kanban/<project>/\`: \`todo/\`, \`in-progress/\`, \`in-review/\`, \`done/\`, and \`backlog/\`. For each task, read its frontmatter (\`priority\`, \`type\`, \`project\`, \`sprint\`, \`epic\`, \`created\`, \`updated\`) and its \`# <Title>\` line. Group and order them as Listing Tasks in [[kanban/kanban|Kanban]] says.
+List \`kanban/<project>/sprints/\` (none yet if the folder is missing) and read each sprint note's frontmatter to find the active sprint and the planned ones. Then list the board columns \`board/todo/\`, \`board/in-progress/\`, \`board/in-review/\` and \`board/done/\`, and \`backlog/\`, all under \`kanban/<project>/\` (a missing folder is empty). For each task, read its frontmatter (\`priority\`, \`type\`, \`project\`, \`sprint\`, \`epic\`, \`created\`, \`updated\`) and its \`# <Title>\` line. Group and order them as Listing Tasks in [[kanban/kanban|Kanban]] says.
 
 ## Step 3 — Check the cleanup rules
 
@@ -56,7 +56,7 @@ Backlog — 2026-12-s1 (not yet on the board)
 
 Backlog — 2026-12-s2 (15 Dec – 26 Dec)
   add-search-filter — p2: Add a search filter
-  update-docs-index — p3: Update the docs index (in todo/)
+  update-docs-index — p3: Update the docs index (in board/todo/)
 
 Backlog — unassigned
   add-email-validation — p2: Add email validation
@@ -77,14 +77,14 @@ Accept natural answers such as:
 
 Valid targets: \`Todo\`, \`In Progress\`, \`In Review\`, \`Done\` and \`Backlog\`.
 
-Every move needs a yes. The approval names the task, where it is, its target and the sprint it joins or leaves. A move that crosses between the backlog and the board changes the task's sprint. With no active sprint, a move from the backlog to the board is not applied: tell the user no sprint is active and offer [[kanban/guide/start-sprint|Start Sprint]].
+Every move needs a yes. The approval names the task, where it is, its target, its sprint (the one it joins or leaves, when the move crosses between the backlog and the board) and its epic. A move that crosses between the backlog and the board changes the task's sprint. With no active sprint, a move from the backlog to the board is not applied: tell the user no sprint is active and offer [[kanban/guide/start-sprint|Start Sprint]].
 
 ## Step 5 — Apply what the user approved
 
 For each approved change:
 
-- **Move between board columns:** move the file to \`kanban/<project>/<target column folder>/<slug>.md\` and update its \`updated\` field.
-- **Move from the backlog to the board:** set \`sprint\` to the active sprint, move the file to the target column and update \`updated\`.
+- **Move between board columns:** move the file to \`kanban/<project>/board/<target column folder>/<slug>.md\` and update its \`updated\` field.
+- **Move from the backlog to the board:** set \`sprint\` to the active sprint, move the file to the target column's folder under \`board/\` and update \`updated\`.
 - **Move from the board to the backlog:** remove \`sprint\`, or set it to the planned sprint the user named; move the file to \`backlog/\` and update \`updated\`.
 - **Fix a title or a project field:** apply the fix as the Cleanup Rules in [[kanban/kanban|Kanban]] say, and update \`updated\`.
 - **Other cleanup items:** apply the fix the finding offered and the user chose, through the operation that owns it (finish a sprint start or close with [[kanban/guide/start-sprint|Start Sprint]] or [[kanban/guide/close-sprint|Close Sprint]]).

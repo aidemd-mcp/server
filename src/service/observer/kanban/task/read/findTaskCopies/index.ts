@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { stat } from "node:fs/promises";
 import TASK_FOLDERS from "@/service/observer/kanban/shared/taskFolders/index.js";
 import isInsideFolder from "@/service/observer/kanban/shared/isInsideFolder/index.js";
+import resolveTaskFolder from "@/service/observer/kanban/shared/resolveTaskFolder/index.js";
 import { SEGMENT_PATTERN } from "@/service/observer/kanban/shared/locateBoard/index.js";
 import type { TaskFolderId } from "@/service/observer/kanban/types/index.js";
 
@@ -24,7 +25,7 @@ async function isFile(path: string): Promise<boolean> {
 }
 
 /**
- * Finds every note for a slug inside this project's board folder, one per task folder that holds it,
+ * Finds every note for a slug inside this project's project folder, one per task folder that holds it,
  * in `TASK_FOLDERS` order, each with whether its real path lies inside the board. The slug must be one
  * safe file-name segment, so a `../` slug is refused without any lookup. No copy is `not-found`.
  * A copy outside the board is returned, not refused here: `pickCopy` decides which copy is opened. Never throws.
@@ -42,7 +43,7 @@ export default async function findTaskCopies({
 
 	const held = await Promise.all(
 		TASK_FOLDERS.map(async (column) => {
-			const path = join(boardFolder, column, `${slug}.md`);
+			const path = join(resolveTaskFolder({ boardFolder, folder: column }), `${slug}.md`);
 			if (!(await isFile(path))) return null;
 			return { column, path, inside: await isInsideFolder({ folder: boardFolder, path }) };
 		}),

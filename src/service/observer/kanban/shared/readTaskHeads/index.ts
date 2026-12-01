@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { readFile, readdir } from "node:fs/promises";
 import isInsideFolder from "@/service/observer/kanban/shared/isInsideFolder/index.js";
 import namesSlug from "@/service/observer/kanban/shared/namesSlug/index.js";
+import resolveTaskFolder from "@/service/observer/kanban/shared/resolveTaskFolder/index.js";
 import parseTaskHead from "@/service/observer/kanban/shared/parseTaskHead/index.js";
 import mapBounded from "@/service/observer/kanban/shared/mapBounded/index.js";
 import compareTasks from "@/service/observer/kanban/shared/compareTasks/index.js";
@@ -32,7 +33,7 @@ async function readNote({
 
 	let markdown: string;
 	try {
-		markdown = await readFile(join(boardFolder, column, `${slug}${NOTE_EXTENSION}`), "utf-8");
+		markdown = await readFile(join(resolveTaskFolder({ boardFolder, folder: column }), `${slug}${NOTE_EXTENSION}`), "utf-8");
 	} catch (error) {
 		const code = (error as NodeJS.ErrnoException).code ?? "unknown";
 		return { state: "unreadable", slug, column, reason: `cannot be read: ${code}`, inSession };
@@ -56,7 +57,7 @@ export default async function readTaskHeads({
 	column: TaskFolderId;
 	sessionKanban: string;
 }): Promise<BoardTask[]> {
-	const folder = join(boardFolder, column);
+	const folder = resolveTaskFolder({ boardFolder, folder: column });
 	let entries;
 	try {
 		entries = await readdir(folder, { withFileTypes: true });

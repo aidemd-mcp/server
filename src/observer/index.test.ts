@@ -1021,8 +1021,8 @@ describe("startObserver project views", () => {
 		const brains = await mkdtemp(join(tmpdir(), "aide-observer-brains-"));
 		try {
 			const note = async ({ brain, slug }: { brain: string; slug: string }) => {
-				await mkdir(join(brain, "kanban", "board", "todo"), { recursive: true });
-				await writeFile(join(brain, "kanban", "board", "todo", `${slug}.md`), `# ${slug}\n`);
+				await mkdir(join(brain, "kanban", "board", "board", "todo"), { recursive: true });
+				await writeFile(join(brain, "kanban", "board", "board", "todo", `${slug}.md`), `# ${slug}\n`);
 			};
 			const [brainA, brainB, override] = ["a", "b", "override"].map((name) => join(brains, name));
 			await note({ brain: brainA, slug: "a-own" });
@@ -1055,8 +1055,8 @@ describe("startObserver project views", () => {
 
 	it("serves the board as available from the brain config when the newest session reported no brain folder", async () => {
 		const kanban = join(sandbox, "brain", "kanban");
-		await mkdir(join(kanban, "board", "todo"), { recursive: true });
-		await writeFile(join(kanban, "board", "todo", "a-task.md"), "# a-task\n");
+		await mkdir(join(kanban, "board", "board", "todo"), { recursive: true });
+		await writeFile(join(kanban, "board", "board", "todo", "a-task.md"), "# a-task\n");
 		await writeKanbanConfig({ projectRoot: rootA, kanbanFolder: kanban });
 		const newest = "20260101T000001Z-a3a3a3";
 		await seedSession({

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import readRoadmap from "@/service/observer/kanban/roadmap/read/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 const TAG = "demo";
 
@@ -34,8 +35,8 @@ async function writeNote({
 	frontmatter: string;
 	body?: string;
 }): Promise<void> {
-	await mkdir(join(kanban, TAG, folder), { recursive: true });
-	await writeFile(join(kanban, TAG, folder, `${name}.md`), `---\n${frontmatter}\n---\n# ${name}\n${body}`);
+	await mkdir(join(kanban, TAG, placeFolder(folder)), { recursive: true });
+	await writeFile(join(kanban, TAG, placeFolder(folder), `${name}.md`), `---\n${frontmatter}\n---\n# ${name}\n${body}`);
 }
 
 /** Writes a sprint note. */

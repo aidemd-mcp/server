@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import readBacklog from "@/service/observer/kanban/backlog/read/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 import type { AvailableBacklog } from "@/service/observer/kanban/types/index.js";
 
 const TAG = "demo";
@@ -25,8 +26,8 @@ afterEach(async () => {
 
 /** Writes a note into a folder of the demo board. */
 async function writeNote({ folder, name, frontmatter }: { folder: string; name: string; frontmatter: string }): Promise<void> {
-	await mkdir(join(kanban, TAG, folder), { recursive: true });
-	await writeFile(join(kanban, TAG, folder, `${name}.md`), `---\n${frontmatter}\n---\n# ${name}\n`);
+	await mkdir(join(kanban, TAG, placeFolder(folder)), { recursive: true });
+	await writeFile(join(kanban, TAG, placeFolder(folder), `${name}.md`), `---\n${frontmatter}\n---\n# ${name}\n`);
 }
 
 /** Reads the demo board's backlog. */
@@ -215,7 +216,7 @@ describe("readBacklog", () => {
 		const before = await readAvailable();
 
 		await writeNote({ folder: "archive", name: "junk", frontmatter: "priority: [p1" });
-		await writeFile(join(kanban, TAG, "archive", "binary.md"), Buffer.from([0xff, 0xfe, 0x00]));
+		await writeFile(join(kanban, TAG, placeFolder("archive"), "binary.md"), Buffer.from([0xff, 0xfe, 0x00]));
 
 		expect(await readAvailable()).toEqual(before);
 	});

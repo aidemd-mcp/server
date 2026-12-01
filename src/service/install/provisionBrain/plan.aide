@@ -3,47 +3,46 @@ status: approved
 intent: >
   Take the roadmap note, ranking, every task link list and the earlier-layout
   rule out of the bundled kanban seeds, let a sprint close ask for any planned
-  sprint, a new one or the backlog, and move the drift pins.
+  sprint, a new one or the backlog, and move the drift pins. Then put the four
+  board columns under board/ in the seeded layout (steps 5 to 8). Then make the
+  index say how the active sprint is found and how finished tasks are listed,
+  and make every approval name the epic (steps 9 to 11).
 ---
 
 ## Project Structure
+
+Steps 1 to 8 are built; the marks below are for steps 9 to 11 (fixes the user approved 2026-12-01). "#n" is a commitment of `brief.aide`. An unmarked file is existing and unchanged.
 
 ```
 provisionBrain/
 ├── .aide
 ├── brief.aide
-├── index.ts                          ← existing, unchanged
-├── index.test.ts                     ← existing, unchanged
-├── buildBrainAideStep/               ← existing, unchanged
-├── classifySeedNote/                 ← existing, unchanged
-├── detectBrainMigration/             ← existing, unchanged
-├── fingerprintSection/               ← existing, unchanged
-├── isTemplateIntegration/            ← existing, unchanged
-├── outdatedSeedNotes/                ← existing, unchanged (no new fingerprint: see Decisions)
+├── todo.aide                         existing, not edited by this plan; its two open items are closed by steps 9 and 10
+├── index.ts, index.test.ts           plans the config scaffold and the brain MCP entry
+├── buildBrainAideStep/               with summarizeBrainConfig/
+├── classifySeedNote/                 with splitSeedFrontmatter/; its `__fixtures__` are older texts and stay
+├── detectBrainMigration/             with findLegacyLauncher/, findStaleSections/
+├── fingerprintSection/
+├── isTemplateIntegration/
+├── outdatedSeedNotes/                no new fingerprint (#21)
 ├── outdatedTemplateSections/
-│   ├── index.ts                      ← existing, unchanged (no new fingerprint: see Decisions)
-│   └── index.test.ts                 ← MODIFIED: `CURRENT_FINGERPRINTS` loses `kanban-rank` and takes the new pin of every changed section
+│   ├── index.ts                      no new fingerprint (#21)
+│   └── index.test.ts                 ← MODIFIED: `CURRENT_FINGERPRINTS` takes the new pin of the six changed sections (11)
 ├── obsidianBrainAideTemplate/
-│   ├── index.ts                      ← MODIFIED: no rank import or block; orientation paragraph; header comment counts. `() => string`
-│   ├── index.test.ts                 ← MODIFIED: outlines, anchors and retired-anchor cases named in the steps
-│   └── kanbanSeeds/
-│       ├── hub/index.ts              ← MODIFIED: no rank, roadmap note, links or earlier-layout rule; gains the board rules the skill and agent no longer carry. Default export: the seed text, `string`
-│       └── guide/                    (each `index.ts` default-exports its seed text, `string`)
-│           ├── closeSprint/index.ts  ← MODIFIED: the three-way question; no links
-│           ├── complete/index.ts     ← MODIFIED: Step 4 says what the approval names; Step 5 loses the link and roadmap sentences
-│           ├── create/index.ts       ← MODIFIED: what the approval names; no roadmap position, no link step
-│           ├── epic/index.ts         ← MODIFIED: no roadmap section, lists or links
-│           ├── manage/index.ts       ← MODIFIED: lists as the index says, no link upkeep, no rank; the title and project fixes point at the index
-│           ├── move/index.ts         ← MODIFIED: Step 5 proposes every move; Step 6 loses the link move
-│           ├── planSprint/index.ts   ← MODIFIED: created order, note before tags, no links
-│           ├── rank/                 ← REMOVED
-│           ├── review/index.ts       ← existing, unchanged
-│           ├── startSprint/index.ts  ← existing, unchanged (it names no link, rank or roadmap)
-│           ├── stash/index.ts        ← existing, unchanged
-│           └── work/index.ts         ← MODIFIED: the activation step loses its link clause
-├── parseBundledTemplate/             ← existing, unchanged
-├── planBrainRepair/                  ← existing, unchanged
-└── readBrainMigrationNotice/         ← existing, unchanged
+│   ├── index.ts                      () => string
+│   ├── index.test.ts                 ← MODIFIED: index rule anchors (9) and approval anchors (10)
+│   └── kanbanSeeds/                  (each `index.ts` default-exports its seed text, `string`)
+│       ├── hub/index.ts              ← MODIFIED: one new Sprints bullet, one reworded Listing Tasks bullet, `backlog/` in the may-lack bullet (9)
+│       └── guide/
+│           ├── complete/index.ts     ← MODIFIED: Step 4's approval sentence (10)
+│           ├── manage/index.ts       ← MODIFIED: Step 4's approval sentence (10)
+│           ├── planSprint/index.ts   ← MODIFIED: Step 4's first sentence (10)
+│           ├── startSprint/index.ts  ← MODIFIED: Step 3's second sentence (10)
+│           ├── closeSprint/index.ts  ← MODIFIED: Step 3's first sentence (10)
+│           └── create/, work/, move/, epic/, review/, stash/   unchanged
+├── parseBundledTemplate/
+├── planBrainRepair/
+└── readBrainMigrationNotice/
 ```
 
 ## Prerequisites
@@ -94,6 +93,78 @@ Read: `coding-playbook/workflow/testing.md`, `coding-playbook/foundations/conven
 - [x] 4b. Confirm with `git diff -- src/service/install/provisionBrain/outdatedTemplateSections/index.ts src/service/install/provisionBrain/outdatedSeedNotes/index.ts` that this plan changed neither record, and that the entries labelled "v0.21.1 and earlier (7ca7d03, before the sprint layout)" are still there.
 - [x] 4c. `npx vitest run src/service/install src/service/brainContract src/service/parseBrainAide src/tools/brain src/tools/upgrade src/tools/info src/startServer` is green and `npx tsc --noEmit` is clean for those folders.
 
+### 5. The index describes the board folder
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+Texts in steps 5 to 7 are the exact seed wording; backticks are escaped in the template literal as the file already does. Change nothing else, and no sentence that says what an approval names or how the active sprint is found: the two open items of `todo.aide` own those.
+
+- [x] 5a. `hub`, Projects and Folders. The columns bullet becomes "`board/`: the active sprint's tasks and nothing else, in four column folders, in this order: Todo `board/todo/`, In Progress `board/in-progress/`, In Review `board/in-review/`, Done `board/done/`;". The bullet "`backlog/` and `archive/` hold only task notes..." gains a last sentence: "`board/` holds only its four column folders." The may-lack bullet becomes "A project folder may lack `board/`, a column folder under it, `sprints/`, `epics/` or `archive/`: a missing `board/` is an empty board, a missing column is empty, and for the others a missing one means none yet. Treat it as empty without listing it, and create it with the first note written or moved there."
+- [x] 5b. `hub`, Tasks, first bullet: "Each task is one markdown file at `kanban/<project>/<folder>/<slug>.md`, where `<folder>` is `board/<column folder>`, `backlog` or `archive`."
+- [x] 5c. `hub`, Listing Tasks: "Open tasks are those in the column folders other than `board/done/` and those in `backlog/`."; "A project's tasks can be anywhere in the four column folders under `board/`, in `backlog/` and in `archive/`, and nowhere else."; the outside-sprint bullet starts "A task in a column folder under `board/` that is not the active sprint's". Cleanup Rules, Stale In Review: "A task in `board/in-review/`". Tools table, list a folder: "a project's folders, the column folders under `board/`, `sprints/` and `epics/`, the projects under `kanban/`".
+- [x] 5d. `hub` header comment: one folder per project, holding `board/` with the active sprint's columns, and the backlog and the archive beside it.
+- [x] 5e. Tests: the layout-folder list names `board/todo/`, `board/in-progress/`, `board/in-review/`, `board/done/` in place of the bare columns, and `board/`; the `in-progress/` anchor becomes `board/in-progress/`; the open-task, places, outside-sprint and missing-folder anchors follow the new texts; add anchors for the task-path sentence, the missing-`board/` rule and "`board/` holds only its four column folders." The drift pin of `kanban-index` stays red until step 8; name it in the return.
+
+### 6. The task guides use the board folder
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+- [x] 6a. `create` Step 2, third bullet: it lands in `kanban/<project>/board/todo/` with `sprint` set to it. The report line is `FOLDER: <backlog or board/todo>`.
+- [x] 6b. `work` Step 1: look for the slug "in the board columns under `kanban/<project>/board/` and in `kanban/<project>/backlog/`"; list `kanban/<project>/board/in-progress/`, `kanban/<project>/board/todo/` and `kanban/<project>/backlog/` "(a missing folder is empty)". Step 5b: the resume check reads `kanban/<project>/board/in-progress/` and the move goes to `kanban/<project>/board/in-progress/<slug>.md`.
+- [x] 6c. `manage` Step 2: "Then list the board columns under `kanban/<project>/`: ..." becomes "Then list the board columns `board/todo/`, `board/in-progress/`, `board/in-review/` and `board/done/`, and `backlog/`, all under `kanban/<project>/` (a missing folder is empty)." Step 4's sample line ends "(in board/todo/)". Step 5, between columns: move the file to `kanban/<project>/board/<target column folder>/<slug>.md`; from the backlog: move the file to the target column's folder under `board/`.
+- [x] 6d. `move` Step 4: look "in the project's board columns under `kanban/<project>/board/` and in `kanban/<project>/backlog/`". Step 6: "Move the file to `kanban/<project>/board/<target column folder>/<slug>.md`, or to `kanban/<project>/backlog/<slug>.md` for Backlog, and update ...".
+- [x] 6e. `complete` Step 4: look "in the project's board columns under `kanban/<project>/board/`, in `kanban/<project>/backlog/` and in `kanban/<project>/archive/`". Step 5: `kanban/<project>/board/in-review/<slug>.md`, or `kanban/<project>/board/done/<slug>.md` with `--done`.
+- [x] 6f. Tests: one parameterized case, guide and the paths it names, for 6a to 6e. The outlines and approval anchors do not change. The five guides' drift pins stay red until step 8.
+
+### 7. Starting and closing a sprint move between board/ and the folders beside it
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+- [x] 7a. `startSprint` Step 5: to `kanban/<project>/board/todo/<slug>.md`. Nothing else.
+- [x] 7b. `closeSprint` Step 2: "List the board columns `board/todo/`, `board/in-progress/` and `board/in-review/` under `kanban/<project>/` (a missing folder is empty)." Step 3: every task in `board/done/`. Step 4: every task in `board/todo/`, `board/in-progress/` and `board/in-review/` to `kanban/<project>/backlog/<slug>.md`. Step 5: every task in `board/done/` to `kanban/<project>/archive/<slug>.md`. The order of writes, the question and the headings stay.
+- [x] 7c. Tests: the parameterized case of 6f gains both guides; the existing ordered rows ("marks the sprint active before any task moves", the close row) stay green as they are.
+- [x] 7d. Add a guard over `orientation`, `config` and every `KANBAN_FIELDS` entry: the text has no column folder directly under the project (`kanban/<project>/` followed by `todo`, `in-progress`, `in-review` or `done` and a word boundary), no backtick directly followed by `todo/`, `in-progress/`, `in-review/` or `done/`, no `(in todo/)`-style bare column in the manage sample, and no "old layout" or "earlier layout" (case ignored). A place missed in step 5 or 6 fails here: fix the seed.
+
+### 8. Dry run, drift pins, and nothing released touched
+
+Read: `coding-playbook/workflow/testing.md`, `coding-playbook/foundations/conventions.md` — section "Problem Solving"
+
+- [x] 8a. Paper dry run, reading the index plus only that operation's guide: create (backlog and active sprint), work, manage, move, complete, stash, review, plan, start, close and epic, each on a project folder with no `board/`, `sprints/` or `archive/`, and on one mid-sprint. For each, the folder listed, the file written or moved and the folder created must be the ones of #16 to #18. Fix a wrong path; a gap that is one of the two open `todo.aide` items, or any other rule, is reported and not fixed.
+- [x] 8b. Run the pin test and copy the reported fingerprint of each changed section into `CURRENT_FINGERPRINTS`. Expected to change, and no other: `kanban-index`, `kanban-create`, `kanban-work`, `kanban-manage`, `kanban-move`, `kanban-complete`, `kanban-start-sprint`, `kanban-close-sprint`. Another section reported means a mistake in steps 5 to 7: fix the seed, not the pin.
+- [x] 8c. `git diff -- src/service/install/provisionBrain/outdatedTemplateSections/index.ts src/service/install/provisionBrain/outdatedSeedNotes/index.ts` shows no change (#21). `npx vitest run src/service/install src/service/brainContract src/service/parseBrainAide src/tools/brain src/tools/upgrade src/tools/info src/startServer` is green and `npx tsc --noEmit` is clean for those folders.
+
+### 9. The index says how to find the active sprint and how finished tasks are listed
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+Texts in steps 9 and 10 are the exact seed wording; escape backticks as the file does. Change nothing else. No guide gains a lookup of the active sprint and no existing lookup changes. Closes the first open item of `todo.aide` (Move, Complete and Create name the active sprint but no step finds it); do not edit `todo.aide`.
+
+- [x] 9a. `hub`, Sprints: after the bullet "At most one sprint is `active`. Its tasks are the ones in the board columns." add one bullet: "To find the active sprint, list `kanban/<project>/sprints/` (none yet if the folder is missing) and read each note's `status`. When none is `active`, there is no active sprint."
+- [x] 9b. `hub`, Listing Tasks. Before: "Finished tasks (Done and `archive/`) are given as a count unless the user asks for them." After: "Unless the user asks for them, Done tasks (`board/done/`) are given as a count and archived tasks are left out."
+- [x] 9c. `hub`, Projects and Folders, the may-lack bullet. Before: "A project folder may lack `board/`, a column folder under it, `sprints/`, `epics/` or `archive/`: a missing". After: "A project folder may lack `board/`, a column folder under it, `backlog/`, `sprints/`, `epics/` or `archive/`: a missing". The rest of the bullet is unchanged.
+- [x] 9d. Tests, in "kanbanIndex section carries every board rule": the "the finished-task count" row takes the 9b text; a new row "how to find the active sprint" takes the 9a text in full; the "a missing board" row, which pins the whole may-lack bullet, gains `backlog/` as in 9c. Add a parameterized case over `kanbanCreate`, `kanbanMove` and `kanbanComplete`: the text does not contain `kanban/<project>/sprints/` (the index alone says it). Outlines do not change. The `kanban-index` drift pin stays red until step 11; name it in the return.
+
+### 10. Every approval names the epic
+
+Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene", `coding-playbook/workflow/testing.md` — section "Parameterized Tests"
+
+Makes five guides agree with the index rule that an approval names, for each task it touches, its folder or column, its sprint and its epic (#15). The rule itself does not change. Closes the second open item of `todo.aide` (Complete and Manage name no epic); do not edit `todo.aide`.
+
+- [x] 10a. `complete` Step 4. Before: "The approval names the task, where it is, its target (In Review unless the user asked for Done) and, for a task from the backlog, the active sprint it joins." After: "The approval names the task, where it is, its target (In Review unless the user asked for Done), its sprint (the active sprint it joins, for a task from the backlog) and its epic."
+- [x] 10b. `manage` Step 4. Before: "The approval names the task, where it is, its target and the sprint it joins or leaves." After: "The approval names the task, where it is, its target, its sprint (the one it joins or leaves, when the move crosses between the backlog and the board) and its epic."
+- [x] 10c. `planSprint` Step 4. Before: "Show the sprint's name, goal and dates, then every task it gains or loses, with the sprint each one leaves." After: "Show the sprint's name, goal and dates, then every task it gains or loses, with its folder (`backlog/`), the sprint it leaves, the one it joins, and its epic."
+- [x] 10d. `startSprint` Step 3. Before: "Show the sprint's name, goal and dates and every task that moves into Todo." After: "Show the sprint's name, goal and dates and every task that moves into Todo, with its epic."
+- [x] 10e. `closeSprint` Step 3. Before: "Show every unfinished task with where it goes, and every task in `board/done/` going to the archive." After: "Show every unfinished task with where it goes (`backlog/`, and the sprint it joins or none) and its epic, and every task in `board/done/` going to the archive, with the sprint it keeps and its epic."
+- [x] 10f. Tests, in "each guide says what its approval names": the `kanbanComplete` row takes the 10a sentence; new rows for `kanbanManage`, `kanbanPlanSprint`, `kanbanStartSprint` and `kanbanCloseSprint` take the 10b to 10e sentences in full. The `kanbanCreate`, `kanbanMove` and `kanbanEpic` rows, the outlines, the path rows and the ordered rows stay as they are and green. The five guides' drift pins stay red until step 11; name them in the return.
+
+### 11. Dry run, drift pins, and nothing released touched
+
+Read: `coding-playbook/workflow/testing.md`, `coding-playbook/foundations/conventions.md` — section "Problem Solving"
+
+- [x] 11a. Paper dry run, reading the index plus only that operation's guide, on a project with no `sprints/`, on one with sprints but none active, and on one mid-sprint. Create, work, manage, move and complete: the active sprint (or that there is none) can be found. Create, manage's move, move, complete, plan, start, close and epic: the approval names each task's folder or column, sprint and epic, for a task with an epic and one without. Manage: Done shows as a count and no archived task shows. Fix only wording that differs from steps 9 and 10; report any other gap and do not fix it.
+- [x] 11b. Run the pin test and copy the reported fingerprint of each changed section into `CURRENT_FINGERPRINTS`. Expected to change, and no other: `kanban-index`, `kanban-manage`, `kanban-complete`, `kanban-plan-sprint`, `kanban-start-sprint`, `kanban-close-sprint`. Another section reported means a mistake in step 9 or 10: fix the seed, not the pin.
+- [x] 11c. `git diff -- src/service/install/provisionBrain/outdatedTemplateSections/index.ts src/service/install/provisionBrain/outdatedSeedNotes/index.ts` shows no change (#21). `npx vitest run src/service/install src/service/brainContract src/service/parseBrainAide src/tools/brain src/tools/upgrade src/tools/info src/startServer` is green and `npx tsc --noEmit` is clean for those folders.
+
 ## Decisions
 
 - **No new fingerprints.** The sprint-layout seeds were written in 744085a, which is in no tag and not an ancestor of v0.22.0, and npm's latest is 0.22.0, so no brain or host config holds them. Recording them would record text nobody has. The text 0.22.0 ships is the pre-sprint text, whose fingerprints this branch already recorded; those stay.
@@ -103,3 +174,12 @@ Read: `coding-playbook/workflow/testing.md`, `coding-playbook/foundations/conven
 - **`## Roadmap` stays as a heading.** An agent asked about the roadmap must find in the index that nothing writes it; dropping the word would invite a hand-made note.
 - **"No field for its order", not "no rank field".** One no-rank pattern can then cover every seed.
 - **CHANGELOG, the skill, the maintainer agent and upgrade.md are not here.** The main agent edits them, with any install test that checks them (brief, Cross-module contracts); the board-migration entry is still open with the user.
+- **Column paths are written `board/<column>/` everywhere in the seeds**, never a bare `todo/`. One spelling lets one guard (7d) prove no seed reads a column anywhere else, with no earlier-layout wording in any seed (session decision 117).
+- **A missing column folder is empty too**, not only a missing `board/` (#17, #23). `board/` is created by the first move, which makes one column; the other three are then missing, and an agent told only about `board/` would list one and fail.
+- **No fingerprint is recorded for the seeds changed in steps 5 to 7** (#21): none was released. Only the pins move.
+- **Steps 5 to 8 left the open `todo.aide` items open**; steps 9 and 10 close them. They concern what Move, Complete, Create and Manage name in an approval and how they find the active sprint; steps 6 and 7 change only paths in those guides, so either can land first. Whichever lands second moves the pins again.
+- **Order and parallel work for 5 to 8.** 5, 6 and 7 in order, they share `obsidianBrainAideTemplate/index.test.ts`; 8 last. The whole run is independent of the kanban reader's and `src/observer`'s steps.
+- **The active-sprint lookup is in the index only** (user, 2026-12-01). Create, move and complete get none, since every guide sends the reader to the index first. The lookups already in manage, startSprint, closeSprint, planSprint and work stay: none contradicts the index, and each reads more than the active sprint or runs inside an agent request (manage the planned sprints, startSprint the named sprint's own status, closeSprint two active ones, planSprint names and planned sprints, work returns `ACTIVE_SPRINT`). Work's agent, `kanban-maintainer`, reads the index before every request, so it has the rule too.
+- **"Unless the user asks" covers Done and archived tasks both**, as the bullet it replaces did. Manage already shows Done as a count and no archive, so only the index changes.
+- **Close names where a task lands, not the column it leaves**, since the index rule is about where each task lands; a Done task also names the sprint it keeps, which the rule requires and the guide lacked. Start needs the epic only: Todo and the sprint are already shown.
+- **Steps 9 to 11 run in order**, sharing `obsidianBrainAideTemplate/index.test.ts`. No fingerprint is recorded (#21) and no commitment of the brief changes: #15 already requires all of it.

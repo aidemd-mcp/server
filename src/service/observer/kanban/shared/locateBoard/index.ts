@@ -7,7 +7,7 @@ import readKanbanFolder from "./readKanbanFolder/index.js";
 /** A single safe folder or file-name segment: no separators, no leading dot, bounded length. */
 export const SEGMENT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 
-/** Where the board was found: its folder and the kanban tag it belongs to. */
+/** Where the board was found: the project folder and the kanban tag it belongs to. */
 type LocatedBoard = { state: "located"; boardFolder: string; kanbanTag: string };
 
 /** True when the path exists and is a directory; any fs error counts as no. */
@@ -20,10 +20,10 @@ async function isDirectory(path: string): Promise<boolean> {
 }
 
 /**
- * Locates the project's board folder: the kanban folder comes from the kanban
+ * Locates the project folder: the kanban folder comes from the kanban
  * field of the project's brain config at the project root, the tag comes from
- * what the newest session reported, and the board is the tag's folder inside the
- * kanban folder. `kanbanOverride` replaces the kanban folder for this project
+ * what the newest session reported, and the project folder is the tag's folder
+ * inside the kanban folder. `kanbanOverride` replaces the kanban folder for this project
  * only (the brain config is then not read at all); the tag always comes from the
  * session. Never reads the launcher or a brain folder a session reported, reads
  * nothing but the config and folder metadata, and never throws: every failure is
@@ -81,7 +81,7 @@ export default async function locateBoard({
 		});
 	}
 
-	// 5. The board is the tag's folder inside the kanban folder.
+	// 5. The project folder is the tag's folder inside the kanban folder.
 	const boardFolder = join(kanbanFolder, kanbanTag);
 	if (!(await isDirectory(boardFolder))) {
 		return boardUnavailable({

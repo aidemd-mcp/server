@@ -6,7 +6,7 @@ import findMissingRefs from "@/service/observer/kanban/task/read/findMissingRefs
 import type { ReportedLocation, TaskReadResult } from "@/service/observer/kanban/types/index.js";
 
 /**
- * Reads one task's full note from this project's board folder: locates the board from the project's
+ * Reads one task's full note from this project's folder in the kanban folder: locates the board from the project's
  * brain config and the reported kanban tag (or the user's kanban folder override), finds every copy
  * of the slug confined to that board, opens the copy every view shows (the first readable one in
  * folder order, else the first), and returns its text exactly as stored with the parsed task and the

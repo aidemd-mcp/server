@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import readEpics from "@/service/observer/kanban/epics/read/index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 const TAG = "demo";
 
@@ -24,8 +25,8 @@ afterEach(async () => {
 
 /** Writes a note into a folder of the demo board. */
 async function writeNote({ folder, name, frontmatter }: { folder: string; name: string; frontmatter: string }): Promise<void> {
-	await mkdir(join(kanban, TAG, folder), { recursive: true });
-	await writeFile(join(kanban, TAG, folder, `${name}.md`), `---\n${frontmatter}\n---\n# ${name}\n`);
+	await mkdir(join(kanban, TAG, placeFolder(folder)), { recursive: true });
+	await writeFile(join(kanban, TAG, placeFolder(folder), `${name}.md`), `---\n${frontmatter}\n---\n# ${name}\n`);
 }
 
 /** Writes `count` tasks of one epic into a folder, named `<prefix><n>`. */

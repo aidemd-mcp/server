@@ -21,4 +21,9 @@ describe("boardHints", () => {
 	it("points the missing-folder hint at --kanban", () => {
 		expect(boardHints["kanban-folder-missing"]).toContain("--kanban");
 	});
+
+	it("calls the folder named after the tag the project folder, never the board folder", () => {
+		expect(boardHints["board-folder-missing"]).toContain("project folder");
+		expect(boardHints["board-folder-missing"]).not.toContain("board folder");
+	});
 });

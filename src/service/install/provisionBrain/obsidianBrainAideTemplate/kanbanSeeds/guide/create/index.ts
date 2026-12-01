@@ -50,7 +50,7 @@ After this step you have \`TITLE\`, \`PRIORITY\`, \`TYPE\`, \`DESCRIPTION\`, \`S
 
 - The task lands in \`kanban/<project>/backlog/\`, unassigned, by default.
 - With \`SPRINT\` naming a planned sprint, it lands in \`backlog/\` with \`sprint\` set to it.
-- With \`SPRINT\` naming the active sprint, it lands in \`todo/\` with \`sprint\` set to it.
+- With \`SPRINT\` naming the active sprint, it lands in \`kanban/<project>/board/todo/\` with \`sprint\` set to it.
 - A \`SPRINT\` that names no sprint, or a closed one, is asked about again. An \`EPIC\` that names no open epic is asked about again.
 
 Show the user what the approval names: the task's title, priority, folder, sprint and epic, plus its blockers, related tasks and target when given. Get a clear yes.
@@ -89,7 +89,7 @@ Show the user what the approval names: the task's title, priority, folder, sprin
   SLUG: <slug>
   PATH: <brain-relative path>
   PRIORITY: <priority>
-  FOLDER: <backlog or todo>
+  FOLDER: <backlog or board/todo>
   SPRINT: <sprint name or "none">
   EPIC: <epic slug or "none">
   PROJECT: <project tag>

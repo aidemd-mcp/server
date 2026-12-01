@@ -39,15 +39,15 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]).
 
 ## Step 4 — Find the task
 
-Look for \`<slug>.md\` in the project's board columns, \`backlog/\` and \`archive/\` under \`kanban/<project>/\`. If it is not found, tell the user and stop. A task in \`archive/\` is already done: tell the user and stop.
+Look for \`<slug>.md\` in the project's board columns under \`kanban/<project>/board/\`, in \`kanban/<project>/backlog/\` and in \`kanban/<project>/archive/\`. If it is not found, tell the user and stop. A task in \`archive/\` is already done: tell the user and stop.
 
 A task in \`backlog/\` must join the active sprint. With no active sprint, tell the user and stop.
 
-Propose the complete first. The approval names the task, where it is, its target (In Review unless the user asked for Done) and, for a task from the backlog, the active sprint it joins. Get a clear yes.
+Propose the complete first. The approval names the task, where it is, its target (In Review unless the user asked for Done), its sprint (the active sprint it joins, for a task from the backlog) and its epic. Get a clear yes.
 
 ## Step 5 — Move the task
 
-Move the file to \`kanban/<project>/in-review/<slug>.md\` (or \`kanban/<project>/done/<slug>.md\` with \`--done\`) and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). A task that came from the backlog also gets \`sprint\` set to the active sprint in the same change.
+Move the file to \`kanban/<project>/board/in-review/<slug>.md\` (or \`kanban/<project>/board/done/<slug>.md\` with \`--done\`) and update its \`updated\` field to the current datetime (\`YYYY-MM-DDTHH:MM:SS\`). A task that came from the backlog also gets \`sprint\` set to the active sprint in the same change.
 
 ## Step 6 — Confirm
 

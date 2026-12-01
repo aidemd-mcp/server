@@ -21,17 +21,17 @@ function makeTask(overrides: Partial<FixtureTask> = {}): FixtureTask {
 }
 
 describe("writeBoard", () => {
-	it("writes the four columns, backlog and archive under kanban/<tag>, even when empty, and nothing else without a plan", async () => {
+	it("writes backlog, archive and board under kanban/<tag>, with the four columns in board/, even when empty, and nothing else without a plan", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [] });
 
-		const columns = (await readdir(join(brainPath, "kanban", "aidemd-mcp"))).sort();
-		expect(columns).toEqual(["archive", "backlog", "done", "in-progress", "in-review", "todo"]);
+		expect((await readdir(join(brainPath, "kanban", "aidemd-mcp"))).sort()).toEqual(["archive", "backlog", "board"]);
+		expect((await readdir(join(brainPath, "kanban", "aidemd-mcp", "board"))).sort()).toEqual(["done", "in-progress", "in-review", "todo"]);
 	});
 
-	it("writes each task as <column>/<slug>.md with priority, type, tags and the default title heading", async () => {
+	it("writes each task as <path of its column>/<slug>.md with priority, type, tags and the default title heading", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [makeTask()] });
 
-		const note = await readFile(join(brainPath, "kanban", "aidemd-mcp", "todo", "wire-the-score.md"), "utf-8");
+		const note = await readFile(join(brainPath, "kanban", "aidemd-mcp", "board", "todo", "wire-the-score.md"), "utf-8");
 		expect(note).toBe("---\npriority: p1\ntype: feature\ntags: []\n---\n# Wire the score\n");
 	});
 
@@ -42,7 +42,7 @@ describe("writeBoard", () => {
 			tasks: [makeTask({ column: "done", updated: "2026-11-22T18:00:00.000Z" })],
 		});
 
-		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "done", "wire-the-score.md"), "utf-8");
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "board", "done", "wire-the-score.md"), "utf-8");
 		expect(markdown).toContain('updated: "2026-11-22T18:00:00.000Z"\n---');
 		const task = parseTaskNote({ slug: "wire-the-score", column: "done", markdown, inSession: false });
 		expect(task).toMatchObject({ state: "readable", updated: "2026-11-22T18:00:00.000Z" });
@@ -55,7 +55,7 @@ describe("writeBoard", () => {
 			tasks: [makeTask({ column: "done", markdown: "# Wire it\n\nDone and dusted." })],
 		});
 
-		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "done", "wire-the-score.md"), "utf-8");
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "board", "done", "wire-the-score.md"), "utf-8");
 		const task = parseTaskNote({ slug: "wire-the-score", column: "done", markdown, inSession: false });
 		expect(task).toMatchObject({ state: "readable", title: "Wire it", priority: "p1", column: "done" });
 	});
@@ -89,17 +89,18 @@ describe("writeBoard with a plan", () => {
 		makeTask({ column: "archive", slug: "old-work", title: "Old work", sprint: "2026-11-s2", epic: "cli" }),
 	];
 
-	it("writes the column folders, backlog, archive, sprints and epics, and no roadmap", async () => {
+	it("writes board with its four columns, backlog, archive, sprints and epics, and no roadmap", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks, plan });
 
 		const entries = (await readdir(join(brainPath, "kanban", "aidemd-mcp"))).sort();
-		expect(entries).toEqual(["archive", "backlog", "done", "epics", "in-progress", "in-review", "sprints", "todo"]);
+		expect(entries).toEqual(["archive", "backlog", "board", "epics", "sprints"]);
+		expect((await readdir(join(brainPath, "kanban", "aidemd-mcp", "board"))).sort()).toEqual(["done", "in-progress", "in-review", "todo"]);
 	});
 
 	it("writes each task's sprint, epic, blocked-by, related and target lines, which the board parser reads back", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks, plan });
 
-		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "todo", "wire-the-score.md"), "utf-8");
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "board", "todo", "wire-the-score.md"), "utf-8");
 		expect(markdown).toBe(
 			"---\npriority: p1\ntype: feature\ntags: []\nsprint: 2026-11-s3\nepic: observer\nblocked-by: [other-task, third-task]\nrelated: [fourth-task]\ntarget: 2026-12-01\n---\n# Wire the score\n",
 		);
@@ -171,7 +172,7 @@ describe("writeBoard task stamps and raw notes", () => {
 			tasks: [makeTask({ sprint: "2026-11-s3", created: "2026-11-20T09:00:00.000Z", updated: "2026-11-22T18:00:00.000Z" })],
 		});
 
-		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "todo", "wire-the-score.md"), "utf-8");
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "board", "todo", "wire-the-score.md"), "utf-8");
 		expect(markdown).toBe(
 			'---\npriority: p1\ntype: feature\ntags: []\nsprint: 2026-11-s3\ncreated: "2026-11-20T09:00:00.000Z"\nupdated: "2026-11-22T18:00:00.000Z"\n---\n# Wire the score\n',
 		);
@@ -185,7 +186,7 @@ describe("writeBoard task stamps and raw notes", () => {
 	it("writes no created line for a task without one", async () => {
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [makeTask()] });
 
-		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "todo", "wire-the-score.md"), "utf-8");
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "board", "todo", "wire-the-score.md"), "utf-8");
 		expect(markdown).not.toContain("created");
 	});
 
@@ -193,7 +194,7 @@ describe("writeBoard task stamps and raw notes", () => {
 		const raw = "---\npriority: [p1\n---\n# Broken\n";
 		await writeBoard({ brainPath, kanbanTag: "aidemd-mcp", tasks: [makeTask({ raw })] });
 
-		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "todo", "wire-the-score.md"), "utf-8");
+		const markdown = await readFile(join(brainPath, "kanban", "aidemd-mcp", "board", "todo", "wire-the-score.md"), "utf-8");
 		expect(markdown).toBe(raw);
 		expect(parseTaskNote({ slug: "wire-the-score", column: "todo", markdown, inSession: false })).toMatchObject({ state: "unreadable" });
 	});

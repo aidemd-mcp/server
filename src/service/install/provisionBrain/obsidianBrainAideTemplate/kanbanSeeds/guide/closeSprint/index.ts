@@ -29,7 +29,7 @@ Get the project tag (see Project in [[kanban/kanban|Kanban]]). List \`kanban/<pr
 
 ## Step 2 — Ask where unfinished tasks go
 
-List the board columns \`todo/\`, \`in-progress/\` and \`in-review/\`. If no task is there, do not ask. Otherwise ask once, for all of them, and never choose for the user, where they go:
+List the board columns \`board/todo/\`, \`board/in-progress/\` and \`board/in-review/\` under \`kanban/<project>/\` (a missing folder is empty). If no task is there, do not ask. Otherwise ask once, for all of them, and never choose for the user, where they go:
 
 - **A planned sprint:** every planned sprint, by name and dates.
 - **A new sprint:** ask for its name, goal, start date and end date. It takes the naming rule and fields of [[kanban/guide/plan-sprint|Plan Sprint]].
@@ -37,15 +37,15 @@ List the board columns \`todo/\`, \`in-progress/\` and \`in-review/\`. If no tas
 
 ## Step 3 — Propose the close
 
-Show every unfinished task with where it goes, and every task in \`done/\` going to the archive. For a new sprint, show its name, goal and dates too, so one yes covers creating it. Get a clear yes.
+Show every unfinished task with where it goes (\`backlog/\`, and the sprint it joins or none) and its epic, and every task in \`board/done/\` going to the archive, with the sprint it keeps and its epic. For a new sprint, show its name, goal and dates too, so one yes covers creating it. Get a clear yes.
 
 ## Step 4 — Return unfinished tasks to the backlog
 
-When a new sprint was chosen, write its note first, as [[kanban/guide/plan-sprint|Plan Sprint]] does, with \`status: planned\`. Then move every task in \`todo/\`, \`in-progress/\` and \`in-review/\` to \`kanban/<project>/backlog/<slug>.md\`. Set its \`sprint\` to the sprint named in Step 2, or remove it for the unassigned backlog, and update \`updated\`.
+When a new sprint was chosen, write its note first, as [[kanban/guide/plan-sprint|Plan Sprint]] does, with \`status: planned\`. Then move every task in \`board/todo/\`, \`board/in-progress/\` and \`board/in-review/\` to \`kanban/<project>/backlog/<slug>.md\`. Set its \`sprint\` to the sprint named in Step 2, or remove it for the unassigned backlog, and update \`updated\`.
 
 ## Step 5 — Archive the Done tasks
 
-Move every task in \`done/\` to \`kanban/<project>/archive/<slug>.md\` and update \`updated\`. Its \`sprint\` and \`epic\` stay as they are.
+Move every task in \`board/done/\` to \`kanban/<project>/archive/<slug>.md\` and update \`updated\`. Its \`sprint\` and \`epic\` stay as they are.
 
 ## Step 6 — Mark the sprint closed
 

@@ -1294,7 +1294,7 @@ describe("kanbanIndex section ships the shared rules and the operations list", (
 		"Related: [[projects/<project-note>|<display-name>]]",
 		"mcp__brain__list_directory",
 		"mcp__brain__move_note",
-		"in-progress/",
+		"board/in-progress/",
 		"**Wrong or missing project.**",
 		"**Two active sprints.**",
 		"**Task outside the active sprint.**",
@@ -1359,7 +1359,17 @@ describe.each(GUIDES)("$field guide", ({ field, title, outline }) => {
 });
 
 describe("kanbanIndex section teaches the sprint layout", () => {
-	it.each(["todo/", "in-progress/", "in-review/", "done/", "backlog/", "archive/", "sprints/", "epics/"])(
+	it.each([
+		"board/",
+		"board/todo/",
+		"board/in-progress/",
+		"board/in-review/",
+		"board/done/",
+		"backlog/",
+		"archive/",
+		"sprints/",
+		"epics/",
+	])(
 		"names the layout folder %s",
 		async (folder) => {
 			const result = await parseTemplate();
@@ -1385,12 +1395,16 @@ describe("kanbanIndex section teaches the sprint layout", () => {
 
 describe("kanbanIndex section carries every board rule", () => {
 	it.each([
-		["open tasks", "Open tasks are those in the column folders other than `done/` and those in `backlog/`."],
-		["the three places a task can be", "A project's tasks can be anywhere in the four columns, `backlog/` and `archive/`, and nowhere else."],
+		["open tasks", "Open tasks are those in the column folders other than `board/done/` and those in `backlog/`."],
+		["the three places a task can be", "A project's tasks can be anywhere in the four column folders under `board/`, in `backlog/` and in `archive/`, and nowhere else."],
+		["the task path", "Each task is one markdown file at `kanban/<project>/<folder>/<slug>.md`, where `<folder>` is `board/<column folder>`, `backlog` or `archive`."],
+		["the board folder holding only its columns", "`board/` holds only its four column folders."],
+		["a missing board", "A project folder may lack `board/`, a column folder under it, `backlog/`, `sprints/`, `epics/` or `archive/`: a missing `board/` is an empty board, a missing column is empty, and for the others a missing one means none yet. Treat it as empty without listing it, and create it with the first note written or moved there."],
 		["the group order", "then the backlog groups: the active sprint's tasks still in `backlog/`, each planned sprint by `start` then name, any other sprint's tasks by name, and the unassigned rest."],
-		["a column task outside the active sprint", "A task in a column folder that is not the active sprint's is listed in its backlog group with its folder named, and is still an `outside-sprint` finding."],
+		["a column task outside the active sprint", "A task in a column folder under `board/` that is not the active sprint's is listed in its backlog group with its folder named, and is still an `outside-sprint` finding."],
 		["empty columns with no active sprint", "holding only the active sprint's tasks and nothing when no sprint is active"],
-		["the finished-task count", "Finished tasks (Done and `archive/`) are given as a count unless the user asks for them."],
+		["how to find the active sprint", "To find the active sprint, list `kanban/<project>/sprints/` (none yet if the folder is missing) and read each note's `status`. When none is `active`, there is no active sprint."],
+		["the finished-task count", "Unless the user asks for them, Done tasks (`board/done/`) are given as a count and archived tasks are left out."],
 		["the observer Backlog as a different view", "The observer's Backlog is a different view and shows every task of the project, the active sprint's board tasks included."],
 		["a missing sprints, epics or archive folder", "a missing one means none yet."],
 		["both sort rules", "Sort the columns by priority, then newest `updated`; sort each backlog group by newest `created`."],
@@ -1489,6 +1503,14 @@ describe("Create guide lands tasks in the backlog by default", () => {
 	});
 });
 
+describe("the active-sprint lookup lives in the index alone", () => {
+	it.each(["kanbanCreate", "kanbanMove", "kanbanComplete"] as const)("%s does not repeat the sprints lookup", async (field) => {
+		const result = await parseTemplate();
+
+		expect(result[field]).not.toContain("kanban/<project>/sprints/");
+	});
+});
+
 describe("each guide says what its approval names", () => {
 	it.each([
 		[
@@ -1508,8 +1530,28 @@ describe("each guide says what its approval names", () => {
 		],
 		[
 			"kanbanComplete",
-			"the task, where it is, its target and the sprint a backlog task joins",
-			["The approval names the task, where it is, its target (In Review unless the user asked for Done) and, for a task from the backlog, the active sprint it joins."],
+			"the task, where it is, its target, its sprint and its epic",
+			["The approval names the task, where it is, its target (In Review unless the user asked for Done), its sprint (the active sprint it joins, for a task from the backlog) and its epic."],
+		],
+		[
+			"kanbanManage",
+			"the task, where it is, its target, its sprint and its epic",
+			["The approval names the task, where it is, its target, its sprint (the one it joins or leaves, when the move crosses between the backlog and the board) and its epic."],
+		],
+		[
+			"kanbanPlanSprint",
+			"each task's folder, the sprint it leaves, the one it joins and its epic",
+			["Show the sprint's name, goal and dates, then every task it gains or loses, with its folder (`backlog/`), the sprint it leaves, the one it joins, and its epic."],
+		],
+		[
+			"kanbanStartSprint",
+			"each task that moves into Todo, with its epic",
+			["Show the sprint's name, goal and dates and every task that moves into Todo, with its epic."],
+		],
+		[
+			"kanbanCloseSprint",
+			"each unfinished and each archived task, with its epic",
+			["Show every unfinished task with where it goes (`backlog/`, and the sprint it joins or none) and its epic, and every task in `board/done/` going to the archive, with the sprint it keeps and its epic."],
 		],
 	] as const)("%s names %s", async (field, _rule, anchors) => {
 		const result = await parseTemplate();
@@ -1589,6 +1631,66 @@ describe("every kanban section is project-neutral and standalone", () => {
 
 		expect(result[field]).not.toContain("roadmap.md");
 		expect(result[field]).not.toMatch(/\brank(ed|ing|s)?\b/i);
+	});
+
+	it.each([
+		["kanbanCreate", ["`kanban/<project>/board/todo/`", "FOLDER: <backlog or board/todo>"]],
+		[
+			"kanbanWork",
+			[
+				"in the board columns under `kanban/<project>/board/` and in `kanban/<project>/backlog/`",
+				"list `kanban/<project>/board/in-progress/`, `kanban/<project>/board/todo/` and `kanban/<project>/backlog/` (a missing folder is empty)",
+				"already under `kanban/<project>/board/in-progress/`",
+				"Move the task to `kanban/<project>/board/in-progress/<slug>.md`",
+			],
+		],
+		[
+			"kanbanManage",
+			[
+				"list the board columns `board/todo/`, `board/in-progress/`, `board/in-review/` and `board/done/`, and `backlog/`, all under `kanban/<project>/` (a missing folder is empty)",
+				"(in board/todo/)",
+				"move the file to `kanban/<project>/board/<target column folder>/<slug>.md`",
+				"move the file to the target column's folder under `board/`",
+			],
+		],
+		[
+			"kanbanMove",
+			[
+				"in the project's board columns under `kanban/<project>/board/` and in `kanban/<project>/backlog/`",
+				"Move the file to `kanban/<project>/board/<target column folder>/<slug>.md`, or to `kanban/<project>/backlog/<slug>.md` for Backlog, and update",
+			],
+		],
+		[
+			"kanbanComplete",
+			[
+				"in the project's board columns under `kanban/<project>/board/`, in `kanban/<project>/backlog/` and in `kanban/<project>/archive/`",
+				"`kanban/<project>/board/in-review/<slug>.md` (or `kanban/<project>/board/done/<slug>.md` with `--done`)",
+			],
+		],
+		["kanbanStartSprint", ["to `kanban/<project>/board/todo/<slug>.md`"]],
+		[
+			"kanbanCloseSprint",
+			[
+				"List the board columns `board/todo/`, `board/in-progress/` and `board/in-review/` under `kanban/<project>/` (a missing folder is empty)",
+				"every task in `board/done/` going to the archive",
+				"move every task in `board/todo/`, `board/in-progress/` and `board/in-review/` to `kanban/<project>/backlog/<slug>.md`",
+				"Move every task in `board/done/` to `kanban/<project>/archive/<slug>.md`",
+			],
+		],
+	] as const)("%s names the board folder in every path it reads or writes", async (field, paths) => {
+		const result = await parseTemplate();
+
+		for (const path of paths) expect(result[field]).toContain(path);
+	});
+
+	it.each(["orientation", "config", ...KANBAN_FIELDS] as const)("%s reads a column nowhere but under board/", async (field) => {
+		const result = await parseTemplate();
+		const text = result[field];
+
+		expect(text).not.toMatch(/kanban\/<project>\/(todo|in-progress|in-review|done)\b/);
+		expect(text).not.toMatch(/`(todo|in-progress|in-review|done)\//);
+		expect(text).not.toMatch(/\(in (todo|in-progress|in-review|done)\/\)/);
+		expect(text).not.toMatch(/old layout|earlier layout/i);
 	});
 
 	it.each(["kanbanPlanSprint", "kanbanCloseSprint", "kanbanEpic"] as const)("%s lists no task links in a sprint or epic note", async (field) => {

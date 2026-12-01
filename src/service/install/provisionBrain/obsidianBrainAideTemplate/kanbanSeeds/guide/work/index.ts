@@ -80,9 +80,9 @@ Delegate to the \`kanban-maintainer\` agent with this request, filled in:
 > - [ ] **Find the active sprint.** List \`kanban/<project>/sprints/\` (none yet if the folder is missing) and read each note's frontmatter. The sprint whose \`status\` is \`active\` is the active sprint; with none, it is \`none\`.
 > - [ ] **Find the task.**
 >
->   **If the arguments contain a task name or slug:** look for it in the board columns and \`backlog/\` under \`kanban/<project>/\`. A single match: read its full content and return it as DIRECT. Multiple matches: return all of them for clarification. No match: fall through to the listing.
+>   **If the arguments contain a task name or slug:** look for it in the board columns under \`kanban/<project>/board/\` and in \`kanban/<project>/backlog/\`. A single match: read its full content and return it as DIRECT. Multiple matches: return all of them for clarification. No match: fall through to the listing.
 >
->   **Otherwise:** list \`kanban/<project>/in-progress/\`, \`kanban/<project>/todo/\` and \`kanban/<project>/backlog/\`. Read each task's frontmatter for its priority (\`p0\`/\`p1\`/\`p2\`/\`p3\`, default \`p2\`), its \`sprint\` and its \`project\` field. A backlog task's Status reads \`Backlog (<sprint>)\` when its \`sprint\` is set and \`Backlog\` when it is unassigned. If a task's \`project\` field is missing or does not match the folder, do NOT change it — collect it for the return output. Return as TABLE.
+>   **Otherwise:** list \`kanban/<project>/board/in-progress/\`, \`kanban/<project>/board/todo/\` and \`kanban/<project>/backlog/\` (a missing folder is empty). Read each task's frontmatter for its priority (\`p0\`/\`p1\`/\`p2\`/\`p3\`, default \`p2\`), its \`sprint\` and its \`project\` field. A backlog task's Status reads \`Backlog (<sprint>)\` when its \`sprint\` is set and \`Backlog\` when it is unassigned. If a task's \`project\` field is missing or does not match the folder, do NOT change it — collect it for the return output. Return as TABLE.
 >
 > - [ ] **Return** — one of:
 >
@@ -216,10 +216,10 @@ You are now in act mode. Delegate to the \`kanban-maintainer\` agent with this r
 >
 > ## Checklist
 >
-> - [ ] **Check the current status.** If the task path is already under \`kanban/<project>/in-progress/\`, this is a resume. Only stamp the session (append the datetime to \`sessions\`, update \`updated\`). Skip the move. Return \`DONE (resumed)\`.
+> - [ ] **Check the current status.** If the task path is already under \`kanban/<project>/board/in-progress/\`, this is a resume. Only stamp the session (append the datetime to \`sessions\`, update \`updated\`). Skip the move. Return \`DONE (resumed)\`.
 > - [ ] **Stamp.** Read the frontmatter, then update it: append the current datetime to the \`sessions\` list (preserve existing entries) and update \`updated\`.
 > - [ ] **Bring a backlog task into the sprint.** If the task is under \`kanban/<project>/backlog/\`, set its \`sprint\` to the active sprint and nothing else.
-> - [ ] **Move the file.** Move the task to \`kanban/<project>/in-progress/<slug>.md\`.
+> - [ ] **Move the file.** Move the task to \`kanban/<project>/board/in-progress/<slug>.md\`.
 > - [ ] Return \`DONE\` or \`DONE (resumed)\`.
 
 Do not proceed to Step 6 until the agent returns \`DONE\` or \`DONE (resumed)\`.

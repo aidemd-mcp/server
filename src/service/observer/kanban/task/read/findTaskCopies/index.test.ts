@@ -3,14 +3,15 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import findTaskCopies from "./index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 
 let root: string;
 let boardFolder: string;
 
 /** Writes a note into a column folder of the temp board. */
 async function writeNote({ column, slug }: { column: string; slug: string }): Promise<string> {
-	await mkdir(join(boardFolder, column), { recursive: true });
-	const path = join(boardFolder, column, `${slug}.md`);
+	await mkdir(join(boardFolder, placeFolder(column)), { recursive: true });
+	const path = join(boardFolder, placeFolder(column), `${slug}.md`);
 	await writeFile(path, "---\npriority: p2\n---\n# T\n");
 	return path;
 }
@@ -81,16 +82,16 @@ describe("findTaskCopies", () => {
 	it("returns a symlinked note that resolves outside the board marked not inside", async (context) => {
 		const outside = join(root, "secret.md");
 		await writeFile(outside, "secret");
-		await mkdir(join(boardFolder, "todo"), { recursive: true });
+		await mkdir(join(boardFolder, placeFolder("todo")), { recursive: true });
 		try {
-			await symlink(outside, join(boardFolder, "todo", "linked.md"));
+			await symlink(outside, join(boardFolder, placeFolder("todo"), "linked.md"));
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code === "EPERM") return context.skip();
 			throw error;
 		}
 		expect(await findTaskCopies({ boardFolder, slug: "linked" })).toEqual({
 			state: "found",
-			copies: [{ column: "todo", path: join(boardFolder, "todo", "linked.md"), inside: false }],
+			copies: [{ column: "todo", path: join(boardFolder, placeFolder("todo"), "linked.md"), inside: false }],
 		});
 	});
 });

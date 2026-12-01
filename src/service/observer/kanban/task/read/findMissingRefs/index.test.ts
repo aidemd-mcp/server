@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import findMissingRefs from "./index.js";
+import placeFolder from "@/service/observer/kanban/__fixtures__/placeFolder/index.js";
 import type { BoardTask } from "@/service/observer/kanban/types/index.js";
 
 let root: string;
@@ -10,8 +11,8 @@ let boardFolder: string;
 
 /** Writes a note into a folder of the temp board. */
 async function writeNote({ column, slug }: { column: string; slug: string }): Promise<void> {
-	await mkdir(join(boardFolder, column), { recursive: true });
-	await writeFile(join(boardFolder, column, `${slug}.md`), "---\npriority: p2\n---\n# T\n");
+	await mkdir(join(boardFolder, placeFolder(column)), { recursive: true });
+	await writeFile(join(boardFolder, placeFolder(column), `${slug}.md`), "---\npriority: p2\n---\n# T\n");
 }
 
 /** A readable task naming the given references. */
