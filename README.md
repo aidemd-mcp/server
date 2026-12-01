@@ -48,7 +48,7 @@ This command:
 - Writes the bundled brain config template to `.aide/config/brain.aide` (the brain location stays unset until `/aide:brain config` fills it and writes the brain MCP entry)
 - Writes every pipeline slash command to `.claude/commands/aide/`
 - Installs 11 canonical agents to `.claude/agents/aide/` (the pipeline agents plus `aide-upgrader`, which `/aide:upgrade` runs to migrate the project's own files) and the `kanban-maintainer` board agent to `.claude/agents/kanban/`
-- Installs skills (`study-playbook`, `brain`, `aide`, `aide-handoff`, `kanban`, `aide-brain-author`) to `.claude/skills/`
+- Installs skills (`study-playbook`, `brain`, `aide`, `aide-observer`, `aide-handoff`, `kanban`, `aide-brain-author`) to `.claude/skills/`
 - Installs the methodology docs hub to `.aide/docs/`
 - Writes the `aide-tree` launcher to `.aide/bin/aide-tree.mjs`
 - Adds an AIDE badge to `README.md` (appends if not present)

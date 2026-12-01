@@ -697,10 +697,17 @@ await check("3.wire", "brain wired to temp vault + sync + kanban tag", ["3.init"
 	const pathCr = lines[pathAt].endsWith("\r") ? "\r" : "";
 	lines[pathAt] = `  path: ${JSON.stringify(join(VAULT, "kanban"))}${pathCr}`;
 	writeFileSync(brainAide, lines.join("\n"));
-	// One task on the board the harness's observer must show (inside the temp ROOT only).
-	const backlog = join(VAULT, "kanban", "release-check", "backlog");
-	mkdirSync(backlog, { recursive: true });
-	writeFileSync(join(backlog, "release-check-task.md"), "---\npriority: p2\n---\n# Release check task\n");
+	// A board with an active sprint (inside the temp ROOT only): one task on the sprint's board, one in the
+	// backlog that the board must not show, and a broken note that must be listed as unreadable.
+	const seedBoard = (rel, text) => {
+		const path = join(VAULT, "kanban", "release-check", ...rel.split("/"));
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, text);
+	};
+	seedBoard("sprints/rc-sprint.md", "---\ngoal: Check the release\nstart: 2026-12-01\nend: 2026-12-14\nstatus: active\n---\n# rc-sprint\n");
+	seedBoard("board/todo/release-check-task.md", "---\ntitle: Release check task\npriority: p2\nsprint: rc-sprint\n---\n# Release check task\n");
+	seedBoard("backlog/release-check-backlog-task.md", "---\ntitle: Backlog task\npriority: p2\n---\n# Backlog task\n");
+	seedBoard("board/todo/release-check-broken-task.md", "---\ntitle: Broken: the note has an extra colon\nsprint: rc-sprint\n---\n# Broken\n");
 	const r = await run("aidemd-mcp", ["sync"], { cwd: PROJECT, label: "sync" });
 	assert(r.code === 0, `sync exited ${r.code}: ${r.stdout}${r.stderr}`);
 	const claudeMd = join(PROJECT, "CLAUDE.md");
@@ -932,9 +939,24 @@ await check("8.page", "GET link + JSON API: 200 and liveness states", ["6s.sessi
 	assert(board?.state === "available", `board not available (${boardWhy}); see ${join(LOGS, "api-status.json")}`);
 	const boardTasks = (board.columns ?? []).flatMap((c) => c.tasks ?? []);
 	assert(boardTasks.some((t) => t.slug === "release-check-task"), `board lacks task release-check-task; has ${boardTasks.map((t) => t.slug).join(",") || "none"}`);
+	for (const slug of ["release-check-backlog-task", "release-check-broken-task"]) {
+		assert(!boardTasks.some((t) => t.slug === slug), `the board shows ${slug}, which is not a readable task of the active sprint`);
+	}
+	const planning = {};
+	for (const view of ["backlog", "epics", "roadmap"]) {
+		const res = await fetch(`${url.origin}/api/projects/${encodeURIComponent(PROJECT_KEY)}/${view}`, { headers });
+		planning[view] = await res.json();
+		writeFileSync(join(LOGS, `api-${view}.json`), JSON.stringify(planning[view], null, 2));
+		assert(res.status === 200 && JSON.stringify(planning[view]).includes('"available"'), `/api/projects/:key/${view} -> ${res.status}; see ${join(LOGS, `api-${view}.json`)}`);
+	}
+	const backlogText = JSON.stringify(planning.backlog);
+	for (const slug of ["release-check-task", "release-check-backlog-task", "release-check-broken-task"]) {
+		assert(backlogText.includes(`"${slug}"`), `the backlog view lacks ${slug}`);
+	}
+	assert(/"state":"unreadable","slug":"release-check-broken-task"/.test(backlogText), "the broken note is not listed as unreadable");
 	const noToken = await fetch(`${url.origin}/api/projects`);
 	assert(noToken.status === 401 || noToken.status === 403, `/api/projects without token -> ${noToken.status}`);
-	return `page 200 (${html.length} bytes); ${rows.length} sessions [${states.join(", ")}]; board available with ${boardTasks.length} task(s); no-token -> ${noToken.status}`;
+	return `page 200 (${html.length} bytes); ${rows.length} sessions [${states.join(", ")}]; board shows the active sprint only (${boardTasks.length} task); backlog lists all 3, the broken one unreadable; no-token -> ${noToken.status}`;
 });
 
 await check("6s.end", "sim session ends via Stop + SessionEnd hooks", ["6s.session"], async () => {
@@ -1409,6 +1431,63 @@ await check("12.approval", "proposed specs, the approval gates, aide_move and ai
 		const removed = await client.call("aide_discard", { path: "src/refunds", confirm: discardCode });
 		assert(!removed.isError && !existsSync(join(dir, "src/refunds")), `discard: ${removed.text}`);
 		return "proposed on disk, gates hold, move corrects 2 specs, code at depth refused by both, late file kept, discard removed only what it listed";
+	} finally {
+		await client.stop();
+	}
+});
+
+// 13. Scaffold fields and the seeded-note preview --------------------------------
+
+console.log("\n[13] aide_scaffold fields and the seeded-note preview");
+await check("13.scaffold", "aide_scaffold writes the passed fields, and nothing else, on the packed server", ["2.resolve"], async () => {
+	const dir = join(ROOT, "scaffold-project");
+	seedProject(dir);
+	const client = new McpClient("scaffold", dir);
+	try {
+		await client.start();
+		const partial = await client.call("aide_scaffold", { directory: "src/a", type: "intent", scope: "src/a", description: 'Sends "it": the #1 report' });
+		assert(!partial.isError, partial.text);
+		const spec = readFileSync(join(dir, "src/a/.aide"), "utf8");
+		assert(/^scope: src\/a$/m.test(spec), `scope not written:\n${spec.slice(0, 300)}`);
+		assert(/^approval: proposed$/m.test(spec) && /^alignment: unreviewed$/m.test(spec), "starting values not set by the tool");
+		const map = await client.call("aide_discover", {});
+		assert(map.text.includes('Sends "it": the #1 report'), `the description does not read back as passed:\n${map.text}`);
+		const again = await client.call("aide_scaffold", { directory: "src/a", type: "intent", scope: "src/other" });
+		assert(readFileSync(join(dir, "src/a/.aide"), "utf8") === spec, `a second scaffold changed the spec: ${again.text}`);
+		const bare = await client.call("aide_scaffold", { directory: "src/b", type: "intent" });
+		assert(!bare.isError && existsSync(join(dir, "src/b/.aide")), `scaffold with no fields: ${bare.text}`);
+		return "fields read back exactly, starting values held, never overwrites, no field required";
+	} finally {
+		await client.stop();
+	}
+});
+
+await check("13.seed", "aide_upgrade previews a seeded brain note read-only on the packed server", ["3.wire", "11.prev-init"], async () => {
+	const MARKER = "kanban-move";
+	const seedOf = (project) => {
+		const text = readFileSync(join(project, ".aide", "config", "brain.aide"), "utf8").replace(/\r\n/g, "\n");
+		const section = new RegExp(`<!-- aide-${MARKER}-start -->\\n([\\s\\S]*?)\\n<!-- aide-${MARKER}-end -->`).exec(text);
+		assert(section, `no ${MARKER} section in ${project}`);
+		return section[1];
+	};
+	const current = seedOf(PROJECT);
+	const previous = seedOf(UP_PROJECT);
+	const client = new McpClient("seed-preview", PROJECT);
+	const before = snapshot(PROJECT);
+	const preview = (seedText) => client.call("aide_upgrade", { category: "brain", brainChange: MARKER, seedText });
+	try {
+		await client.start();
+		const cases = [
+			["the current seed", current, "seed-current"],
+			["the previous release's seed", previous, previous === current ? "seed-current" : "seed-change"],
+			["a note the user edited", `${current}\n\nMy own rule.\n`, "seed-customized"],
+		];
+		for (const [what, text, outcome] of cases) {
+			const r = await preview(text);
+			assert(!r.isError && r.text.includes(`"${outcome}"`), `${what}: expected ${outcome}, got ${r.text.slice(0, 300)}`);
+		}
+		assert(diffSnapshots(before, snapshot(PROJECT)).length === 0, "a seeded-note preview changed project files");
+		return cases.map(([what, , outcome]) => `${what} -> ${outcome}`).join("; ");
 	} finally {
 		await client.stop();
 	}
