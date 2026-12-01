@@ -55,4 +55,4 @@ Numbers 1 to 18 belonged to a superseded draft that was never approved; numberin
 
 ## Open questions
 
-- The board-migration `Detect` and the upgrader's brain writes: see the `src/service/install/provisionBrain` brief. Nothing in the page waits on them.
+None.
