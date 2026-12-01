@@ -11,6 +11,8 @@ vi.mock("@/observer/page/api/fetchRoadmap/index.js", () => ({ default: vi.fn() }
 import fetchBacklog from "@/observer/page/api/fetchBacklog/index.js";
 import fetchEpics from "@/observer/page/api/fetchEpics/index.js";
 import fetchRoadmap from "@/observer/page/api/fetchRoadmap/index.js";
+import LANDING_LIMIT from "@/observer/page/__fixtures__/LANDING_LIMIT/index.js";
+import makeFence from "@/observer/page/__fixtures__/makeFence/index.js";
 import usePlanningRead from "./index.js";
 
 const mockBacklog = fetchBacklog as ReturnType<typeof vi.fn>;
@@ -28,18 +30,20 @@ function makeAnswer(detail: string): ApiResult<PlanningData> {
 	return { ok: true, data: unavailable(detail) };
 }
 
-/** Mounts `usePlanningRead` for one project and exposes the latest state. Timers and the clock are fake; `settle` waits on real microtask turns. */
+/** Mounts `usePlanningRead` for one project and exposes the latest state. Timers and the clock are fake; `settle` waits, in real time, until every update so far has landed. */
 function mount(initial: Props) {
 	const latest: { state: PlanningState | null } = { state: null };
+	const fence = makeFence();
 	function Probe(props: Props) {
 		latest.state = usePlanningRead({ ...props, token: "tok", projectKey: "demo" });
+		fence.useFence();
 		return createElement(Text, null, latest.state.state);
 	}
 	const view = render(createElement(Probe, initial));
 	return {
 		view,
 		rerender: (next: Props) => view.rerender(createElement(Probe, next)),
-		settle: () => new Promise((resolve) => setImmediate(resolve)),
+		settle: fence.settle,
 		get state(): PlanningState {
 			if (latest.state === null) throw new Error("hook did not run");
 			return latest.state;
@@ -64,6 +68,7 @@ describe("usePlanningRead", () => {
 		const probe = mount({ view: "board", statusAt: "t0" });
 		await probe.settle();
 		probe.rerender({ view: "board", statusAt: "t1" });
+		await probe.settle();
 		await vi.advanceTimersByTimeAsync(5000);
 
 		expect(probe.state).toEqual({ state: "idle" });
@@ -77,10 +82,9 @@ describe("usePlanningRead", () => {
 		const probe = mount({ view: "backlog", statusAt: "t0" });
 		expect(probe.state).toEqual({ state: "loading" });
 
-		await probe.settle();
+		await expect.poll(() => probe.state, LANDING_LIMIT).toEqual({ state: "ready", data: unavailable("backlog"), refreshing: false });
 		expect(mockBacklog).toHaveBeenCalledTimes(1);
 		expect(mockBacklog).toHaveBeenCalledWith({ token: "tok", projectKey: "demo" });
-		expect(probe.state).toEqual({ state: "ready", data: unavailable("backlog"), refreshing: false });
 		probe.view.unmount();
 	});
 
@@ -128,40 +132,34 @@ describe("usePlanningRead", () => {
 
 	it("keeps the last data on screen, refreshing, while a re-read is in flight", async () => {
 		const probe = mount({ view: "backlog", statusAt: "t0" });
-		await probe.settle();
+		await expect.poll(() => probe.state, LANDING_LIMIT).toEqual({ state: "ready", data: unavailable("backlog"), refreshing: false });
 		let resolveSecond: (result: ApiResult<PlanningData>) => void = () => {};
 		mockBacklog.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
 
 		await vi.advanceTimersByTimeAsync(2500);
 		probe.rerender({ view: "backlog", statusAt: "t1" });
-		await probe.settle();
-		expect(probe.state).toEqual({ state: "ready", data: unavailable("backlog"), refreshing: true });
+		await expect.poll(() => probe.state, LANDING_LIMIT).toEqual({ state: "ready", data: unavailable("backlog"), refreshing: true });
 
 		resolveSecond(makeAnswer("second"));
-		await probe.settle();
-		expect(probe.state).toEqual({ state: "ready", data: unavailable("second"), refreshing: false });
+		await expect.poll(() => probe.state, LANDING_LIMIT).toEqual({ state: "ready", data: unavailable("second"), refreshing: false });
 		probe.view.unmount();
 	});
 
 	it("keeps the last data in the error state when a re-read fails", async () => {
 		const probe = mount({ view: "backlog", statusAt: "t0" });
-		await probe.settle();
+		await expect.poll(() => probe.state, LANDING_LIMIT).toEqual({ state: "ready", data: unavailable("backlog"), refreshing: false });
 		mockBacklog.mockResolvedValueOnce({ ok: false, status: 500, message: "boom" });
 
 		await vi.advanceTimersByTimeAsync(2500);
 		probe.rerender({ view: "backlog", statusAt: "t1" });
-		await probe.settle();
-
-		expect(probe.state).toEqual({ state: "error", message: "boom", data: unavailable("backlog") });
+		await expect.poll(() => probe.state, LANDING_LIMIT).toEqual({ state: "error", message: "boom", data: unavailable("backlog") });
 		probe.view.unmount();
 	});
 
 	it("reports an error with no data when the first read fails", async () => {
 		mockBacklog.mockResolvedValueOnce({ ok: false, status: 0, message: "The observer could not be reached." });
 		const probe = mount({ view: "backlog", statusAt: null });
-		await probe.settle();
-
-		expect(probe.state).toEqual({ state: "error", message: "The observer could not be reached.", data: null });
+		await expect.poll(() => probe.state, LANDING_LIMIT).toEqual({ state: "error", message: "The observer could not be reached.", data: null });
 		probe.view.unmount();
 	});
 
@@ -173,7 +171,7 @@ describe("usePlanningRead", () => {
 
 		probe.rerender({ view: "backlog", statusAt: "t1" });
 		probe.rerender({ view: "epics", statusAt: "t1" });
-		await probe.settle();
+		await expect.poll(() => probe.state, LANDING_LIMIT).toEqual({ state: "ready", data: unavailable("epics"), refreshing: false });
 		resolveBacklog(makeAnswer("late backlog"));
 		await probe.settle();
 

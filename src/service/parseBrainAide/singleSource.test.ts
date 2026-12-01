@@ -184,6 +184,7 @@ async function collectSourceFiles(dir: string): Promise<string[]> {
 }
 
 describe("brain contract single-source guard", () => {
+	// Reads and parses every source file under src: about 0.5 s alone, but over the default 5 s on a loaded machine.
 	it("no non-test source file outside the contract and the bundled template restates a marker token", async () => {
 		const files = await collectSourceFiles(SRC_DIR);
 		expect(files.length).toBeGreaterThan(0);
@@ -201,7 +202,7 @@ describe("brain contract single-source guard", () => {
 			);
 		}
 		expect(offenders).toEqual([]);
-	});
+	}, 20_000);
 
 	it("walks the source tree rather than an empty set, and skips the excluded subtrees", async () => {
 		const files = await collectSourceFiles(SRC_DIR);

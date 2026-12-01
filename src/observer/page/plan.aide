@@ -248,7 +248,7 @@ Read: `coding-playbook/client/components.md` — section "Responsive Render Func
 Read: `coding-playbook/foundations/conventions.md` — section "Code Hygiene"
 
 - [x] 14a. Grep `src/observer` and `src/service/observer/kanban` for `legacy`, `not-set-up`, `no-roadmap`, `out-of-sprint`, `unranked`, `above-blocker`, `unknownSprint`, `roadmap.md`, `Ranked`: none outside a test proving absence, and `RANK_TASK_NOTE`, a task's own name.
-- [ ] 14b. `npx tsc --noEmit`, `npx vitest run`, `npm run build` all pass on this machine; report any failing test by name.
+- [x] 14b. `npx tsc --noEmit`, `npx vitest run`, `npm run build` all pass on this machine; report any failing test by name.
 
 ### 15. Sprint marks on the axis (todo item 2)
 

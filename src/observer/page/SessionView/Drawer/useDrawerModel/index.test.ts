@@ -11,8 +11,10 @@ import fetchFile from "@/observer/page/api/fetchFile/index.js";
 import fetchSprint from "@/observer/page/api/fetchSprint/index.js";
 import fetchTask from "@/observer/page/api/fetchTask/index.js";
 import type { DrawerContext, DrawerItem, DrawerModel, Fetched } from "@/observer/page/types/index.js";
+import LANDING_LIMIT from "@/observer/page/__fixtures__/LANDING_LIMIT/index.js";
 import makeContext from "@/observer/page/__fixtures__/makeContext/index.js";
 import makeEvent from "@/observer/page/__fixtures__/makeEvent/index.js";
+import makeFence from "@/observer/page/__fixtures__/makeFence/index.js";
 import makeStatus from "@/observer/page/__fixtures__/makeStatus/index.js";
 import SCORE_NODE from "@/observer/page/__fixtures__/SCORE_NODE/index.js";
 import useDrawerModel from "./index.js";
@@ -31,7 +33,6 @@ function mount({ item, context }: { item: DrawerItem; context: DrawerContext }) 
 	const view = render(createElement(Probe));
 	return {
 		view,
-		settle: () => new Promise((resolve) => setTimeout(resolve, 20)),
 		get model(): Fetched<DrawerModel> {
 			if (latest.model === null) throw new Error("hook did not run");
 			return latest.model;
@@ -51,20 +52,17 @@ describe("useDrawerModel", () => {
 		const probe = mount({ item: { kind: "module", folder: "src/tools/score" }, context: WITH_TREE });
 		expect(probe.model).toEqual({ state: "loading" });
 
-		await probe.settle();
+		await expect.poll(() => probe.model, LANDING_LIMIT).toMatchObject({ state: "ready", data: { kind: "Module", title: "src/tools/score" } });
 		expect(file).toHaveBeenCalledTimes(3);
 		for (const path of ["src/tools/score/.aide", "src/tools/score/plan.aide", "src/tools/score/todo.aide"]) {
 			expect(file).toHaveBeenCalledWith({ token: "tok", projectKey: "proj", path });
 		}
-		expect(probe.model.state).toBe("ready");
-		expect(probe.model).toMatchObject({ data: { kind: "Module", title: "src/tools/score" } });
 		probe.view.unmount();
 	});
 
 	it("opens an AIDE file as its module, with that file open first", async () => {
 		const probe = mount({ item: { kind: "file", path: "src/tools/score/todo.aide" }, context: WITH_TREE });
-		await probe.settle();
-		expect(probe.model).toMatchObject({ state: "ready", data: { kind: "Module", sections: { open: "todo" } } });
+		await expect.poll(() => probe.model, LANDING_LIMIT).toMatchObject({ state: "ready", data: { kind: "Module", sections: { open: "todo" } } });
 		probe.view.unmount();
 	});
 
@@ -74,17 +72,15 @@ describe("useDrawerModel", () => {
 			data: { slug: "fix-it", column: "todo", markdown: "# Fix it\n", task: { state: "readable", slug: "fix-it", column: "todo", title: "Fix it", priority: "p2", tags: [], inSession: false } },
 		});
 		const probe = mount({ item: { kind: "task", slug: "fix-it" }, context: WITH_TREE });
-		await probe.settle();
+		await expect.poll(() => probe.model, LANDING_LIMIT).toMatchObject({ state: "ready", data: { kind: "Task", title: "Fix it", meta: "fix-it", taskChips: { column: "Todo", priority: "p2", type: null } } });
 		expect(task).toHaveBeenCalledWith({ token: "tok", projectKey: "proj", slug: "fix-it" });
-		expect(probe.model).toMatchObject({ state: "ready", data: { kind: "Task", title: "Fix it", meta: "fix-it", taskChips: { column: "Todo", priority: "p2", type: null } } });
 		probe.view.unmount();
 	});
 
 	it("shows the observer's message as the drawer's one block when a read fails, not an error state", async () => {
 		task.mockResolvedValue({ ok: false, status: 404, message: "Task not found" });
 		const probe = mount({ item: { kind: "task", slug: "gone" }, context: WITH_TREE });
-		await probe.settle();
-		expect(probe.model).toEqual({
+		await expect.poll(() => probe.model, LANDING_LIMIT).toEqual({
 			state: "ready",
 			data: { kind: "Task", title: "gone", titleMono: false, meta: null, blocks: [{ heading: "Message", icon: "error", badge: null, type: "pre", text: "Task not found" }] },
 		});
@@ -105,9 +101,8 @@ describe("useDrawerModel", () => {
 		const probe = mount({ item: { kind: "event", sessionId: "s1", seq: 1 }, context: makeContext({ status: makeStatus({ tree: [SCORE_NODE] }), events }) });
 
 		expect(probe.model).toMatchObject({ state: "ready", data: { kind: "QA verdict", blocks: [] } });
-		await probe.settle();
+		await expect.poll(() => probe.model, LANDING_LIMIT).toMatchObject({ state: "ready", data: { blocks: [{ heading: "Issues" }] } });
 		expect(file).toHaveBeenCalledWith({ token: "tok", projectKey: "proj", path: "src/tools/score/todo.aide" });
-		expect(probe.model).toMatchObject({ state: "ready", data: { blocks: [{ heading: "Issues" }] } });
 		probe.view.unmount();
 	});
 
@@ -136,19 +131,21 @@ function goalOf(model: Fetched<DrawerModel>): string | null {
 describe("useDrawerModel, a sprint", () => {
 	const SPRINT: DrawerItem = { kind: "sprint", name: "s4", epic: "auth" };
 
-	/** Mounts the hook for one item with a status frame at `generatedAt`; `frame` re-renders with a later one. */
+	/** Mounts the hook for one item with a status frame at `generatedAt`; `frame` re-renders with a later one, and `settle` waits, in real time, until every update so far has landed. */
 	function mountAt({ item, generatedAt }: { item: DrawerItem; generatedAt: string }) {
 		const latest: { model: Fetched<DrawerModel> | null } = { model: null };
+		const fence = makeFence();
 		const contextAt = (at: string) => makeContext({ status: makeStatus({ tree: [SCORE_NODE], generatedAt: at }) });
 		function Probe({ at }: { at: string }) {
 			latest.model = useDrawerModel({ item, context: contextAt(at) });
+			fence.useFence();
 			return createElement(Text, null, latest.model.state);
 		}
 		const view = render(createElement(Probe, { at: generatedAt }));
 		return {
 			view,
 			frame: (at: string) => view.rerender(createElement(Probe, { at })),
-			settle: () => new Promise((resolve) => setImmediate(resolve)),
+			settle: fence.settle,
 			get model(): Fetched<DrawerModel> {
 				if (latest.model === null) throw new Error("hook did not run");
 				return latest.model;
@@ -169,17 +166,16 @@ describe("useDrawerModel, a sprint", () => {
 		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
 		expect(probe.model).toEqual({ state: "loading" });
 
-		await probe.settle();
+		await expect.poll(() => probe.model, LANDING_LIMIT).toMatchObject({ state: "ready", data: { kind: "Sprint", title: "s4" } });
 		expect(sprint).toHaveBeenCalledTimes(1);
 		expect(sprint).toHaveBeenCalledWith({ token: "tok", projectKey: "proj", name: "s4" });
-		expect(probe.model).toMatchObject({ state: "ready", data: { kind: "Sprint", title: "s4" } });
 		expect(goalOf(probe.model)).toBe("first");
 		probe.view.unmount();
 	});
 
 	it("reads again once, at the end of the 2 000 ms window, for status frames 500 ms apart", async () => {
 		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
-		await probe.settle();
+		await expect.poll(() => goalOf(probe.model), LANDING_LIMIT).toBe("first");
 		sprint.mockResolvedValue(sprintAnswer("second"));
 
 		await vi.advanceTimersByTimeAsync(500);
@@ -192,9 +188,8 @@ describe("useDrawerModel, a sprint", () => {
 		await vi.advanceTimersByTimeAsync(999);
 		expect(sprint).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(1);
-		await probe.settle();
+		await expect.poll(() => goalOf(probe.model), LANDING_LIMIT).toBe("second");
 		expect(sprint).toHaveBeenCalledTimes(2);
-		expect(goalOf(probe.model)).toBe("second");
 		probe.view.unmount();
 	});
 
@@ -211,11 +206,12 @@ describe("useDrawerModel, a sprint", () => {
 
 	it("keeps the last drawer after a failed re-read", async () => {
 		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
-		await probe.settle();
+		await expect.poll(() => goalOf(probe.model), LANDING_LIMIT).toBe("first");
 		sprint.mockResolvedValue({ ok: false, status: 500, message: "boom" });
 
 		await vi.advanceTimersByTimeAsync(2500);
 		probe.frame("t1");
+		await expect.poll(() => sprint.mock.calls.length, LANDING_LIMIT).toBe(2);
 		await probe.settle();
 		expect(sprint).toHaveBeenCalledTimes(2);
 		expect(goalOf(probe.model)).toBe("first");
@@ -225,8 +221,7 @@ describe("useDrawerModel, a sprint", () => {
 	it("shows the observer's message when the first read fails", async () => {
 		sprint.mockResolvedValue({ ok: false, status: 500, message: "boom" });
 		const probe = mountAt({ item: SPRINT, generatedAt: "t0" });
-		await probe.settle();
-		expect(probe.model).toMatchObject({ state: "ready", data: { kind: "Sprint", blocks: [{ heading: "Message", type: "pre", text: "boom" }] } });
+		await expect.poll(() => probe.model, LANDING_LIMIT).toMatchObject({ state: "ready", data: { kind: "Sprint", blocks: [{ heading: "Message", type: "pre", text: "boom" }] } });
 		probe.view.unmount();
 	});
 

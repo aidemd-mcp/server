@@ -2,6 +2,7 @@ import { Text } from "ink";
 import { render } from "ink-testing-library";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import makeFence from "@/observer/page/__fixtures__/makeFence/index.js";
 import useStableOrder from "./index.js";
 
 const KEY = "aide-viewer:project-activity-order";
@@ -18,13 +19,21 @@ type Props = { wanted: string[]; ready: boolean };
 
 function mount(initial: Props) {
 	const latest: { value: ReturnType<typeof useStableOrder> | null } = { value: null };
+	const fence = makeFence();
 	function Probe(props: Props) {
 		latest.value = useStableOrder(props);
+		fence.useFence();
 		return createElement(Text, null, "x");
 	}
 	const view = render(createElement(Probe, initial));
 	return {
 		view,
+		/** Moves the fake clock by `ms`, then waits until the renders and effects that follow have landed. */
+		tick: async (ms: number) => {
+			await vi.advanceTimersByTimeAsync(ms);
+			await fence.settle();
+		},
+		flush: fence.settle,
 		update: (props: Props) => view.rerender(createElement(Probe, props)),
 		get hook(): ReturnType<typeof useStableOrder> {
 			if (latest.value === null) throw new Error("hook did not run");
@@ -32,14 +41,6 @@ function mount(initial: Props) {
 		},
 	};
 }
-
-/** Moves the fake clock by `ms`, then lets React (which schedules on the real event loop) flush the renders and effects that follow. */
-async function tick(ms: number): Promise<void> {
-	await vi.advanceTimersByTimeAsync(ms);
-	await new Promise((resolve) => setImmediate(resolve));
-	await new Promise((resolve) => setImmediate(resolve));
-}
-const flush = () => tick(0);
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
@@ -54,7 +55,7 @@ describe("useStableOrder", () => {
 	it("starts from the order remembered in this browser, with new projects appended in the wanted order", async () => {
 		stubStorage(JSON.stringify(["b", "a"]));
 		const probe = mount({ wanted: ["a", "b", "c", "d"], ready: false });
-		await flush();
+		await probe.flush();
 		expect(probe.hook.order).toEqual(["b", "a", "c", "d"]);
 		probe.view.unmount();
 	});
@@ -62,13 +63,13 @@ describe("useStableOrder", () => {
 	it("keeps a remembered order whole, even for projects not in the list yet, and starts from the wanted order with nothing stored", async () => {
 		stubStorage(JSON.stringify(["gone", "a"]));
 		const kept = mount({ wanted: ["a"], ready: false });
-		await flush();
+		await kept.flush();
 		expect(kept.hook.order).toEqual(["gone", "a"]);
 		kept.view.unmount();
 
 		stubStorage();
 		const fresh = mount({ wanted: ["x", "y"], ready: false });
-		await flush();
+		await fresh.flush();
 		expect(fresh.hook.order).toEqual(["x", "y"]);
 		fresh.view.unmount();
 	});
@@ -76,7 +77,7 @@ describe("useStableOrder", () => {
 	it("ignores stored text that is not a list of strings", async () => {
 		stubStorage("{oops");
 		const probe = mount({ wanted: ["a"], ready: false });
-		await flush();
+		await probe.flush();
 		expect(probe.hook.order).toEqual(["a"]);
 		probe.view.unmount();
 	});
@@ -84,7 +85,7 @@ describe("useStableOrder", () => {
 	it("does not adopt the activity order until every project's status has arrived", async () => {
 		const data = stubStorage(JSON.stringify(["b", "a"]));
 		const probe = mount({ wanted: ["a", "b"], ready: false });
-		await flush();
+		await probe.flush();
 		expect(probe.hook.order).toEqual(["b", "a"]);
 		expect(data.get(KEY)).toBe(JSON.stringify(["b", "a"]));
 		probe.view.unmount();
@@ -94,7 +95,7 @@ describe("useStableOrder", () => {
 		const data = stubStorage(JSON.stringify(["b", "a"]));
 		const probe = mount({ wanted: ["a", "b"], ready: false });
 		probe.update({ wanted: ["a", "b"], ready: true });
-		await flush();
+		await probe.flush();
 		expect(probe.hook.order).toEqual(["a", "b"]);
 		expect(data.get(KEY)).toBe(JSON.stringify(["a", "b"]));
 		expect(probe.hook.settled).toBe(false);
@@ -104,18 +105,18 @@ describe("useStableOrder", () => {
 	it("waits out the two-second gap before a later change, then moves and reports settled", async () => {
 		stubStorage();
 		const probe = mount({ wanted: ["a", "b"], ready: true });
-		await flush();
+		await probe.flush();
 		expect(probe.hook.settled).toBe(false);
 
-		await tick(500);
+		await probe.tick(500);
 		probe.update({ wanted: ["b", "a"], ready: true });
-		await flush();
+		await probe.flush();
 		expect(probe.hook.order).toEqual(["a", "b"]);
 
-		await tick(1400);
+		await probe.tick(1400);
 		expect(probe.hook.order).toEqual(["a", "b"]);
 
-		await tick(200);
+		await probe.tick(200);
 		expect(probe.hook.order).toEqual(["b", "a"]);
 		expect(probe.hook.settled).toBe(true);
 		probe.view.unmount();
@@ -124,10 +125,10 @@ describe("useStableOrder", () => {
 	it("moves a change at once when the last move was over two seconds ago", async () => {
 		stubStorage();
 		const probe = mount({ wanted: ["a", "b"], ready: true });
-		await flush();
-		await tick(4500);
+		await probe.flush();
+		await probe.tick(4500);
 		probe.update({ wanted: ["b", "a"], ready: true });
-		await flush();
+		await probe.flush();
 		expect(probe.hook.order).toEqual(["b", "a"]);
 		expect(probe.hook.settled).toBe(true);
 		probe.view.unmount();

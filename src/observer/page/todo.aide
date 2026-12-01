@@ -22,7 +22,7 @@ misalignment:
 - [x] `Timeline/AxisHead/index.tsx:35`, `TimelineRow/index.tsx:88` (`.rm-today`). The today line is `aria-hidden`, has no text or tooltip, and is told apart by colour (red) alone; the spec says no state is shown by colour alone and names a "today line".
   Traces to: desired outcome "no state is shown by colour alone". Minor.
   Misalignment: implementation-drift. (user, 2026-12-01: no label; told by its shape)
-- [ ] `src/observer/page/plan.aide` step 14b is still unchecked (tsc, vitest, build on this machine); scoped vitest for RoadmapView and BoardArea passed here (23 files, 163 tests) but the full run was not part of this QA.
+- [x] `src/observer/page/plan.aide` step 14b is still unchecked (tsc, vitest, build on this machine); scoped vitest for RoadmapView and BoardArea passed here (23 files, 163 tests) but the full run was not part of this QA.
   Traces to: plan completeness. Misalignment: plan-gap (bookkeeping).
 
 ## Notes (non-blocking)
