@@ -7,30 +7,27 @@ import {
 import compareBytes from "@/service/install/shared/compareBytes/index.js";
 
 /**
- * Fixed registry of the /aide orchestrator entry point plus the AIDE pipeline
- * phase commands. Owning this list here — rather than discovering it
+ * Fixed registry of the AIDE pipeline phase commands. Owning this list here — rather than discovering it
  * from .claude/commands/ at runtime — is the mechanical guarantee that a stray
  * Markdown file committed under .claude/commands/aide/ cannot silently expand
  * the pipeline.
  *
- * Layout: the orchestrator is installed at <commandDir>/aide.md — a peer of
- * the `aide/` subfolder, not inside it. Phase commands are installed at
- * <commandDir>/aide/<phase>.md. The `aide/` subfolder is the namespace, not a
+ * Layout: phase commands are installed at <commandDir>/aide/<phase>.md. There is
+ * no aide.md beside that folder: Claude Code loads a skill over a command of the
+ * same name, and `/aide` is the `aide` skill. The `aide/` subfolder is the namespace, not a
  * filename prefix — host frameworks derive slash-command namespaces from folder
  * nesting, so a file at aide/research.md becomes `/aide:research` on the host.
  * This is the layout .claude/commands/aide/.aide mandates: "filenames must be
  * bare phase names ... the enclosing aide/ folder already carries the
  * namespace". Reintroducing an `aide-` filename prefix here would produce
  * `/aide:aide-research` on the host — the exact double-namespace failure the
- * canonical spec names as undesired. The orchestrator lives one level up
- * (aide.md) so it registers as the plain `/aide` command with no colon suffix.
+ * canonical spec names as undesired.
  */
 export const COMMANDS: readonly {
 	canonical: CanonicalDocName;
 	hostPath: string;
 	displayName: string;
 }[] = [
-	{ canonical: "commands/aide/aide", hostPath: "aide.md", displayName: "aide" },
 	{ canonical: "commands/aide/research", hostPath: "aide/research.md", displayName: "aide:research" },
 	{ canonical: "commands/aide/spec", hostPath: "aide/spec.md", displayName: "aide:spec" },
 	{ canonical: "commands/aide/synthesize", hostPath: "aide/synthesize.md", displayName: "aide:synthesize" },
@@ -47,7 +44,7 @@ export const COMMANDS: readonly {
 ];
 
 /**
- * Return planning steps for the /aide orchestrator and pipeline phase commands.
+ * Return planning steps for the pipeline phase commands.
  *
  * For each command in COMMANDS, compares the host file bytes against the
  * canonical content:

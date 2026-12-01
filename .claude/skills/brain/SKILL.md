@@ -12,6 +12,7 @@ description: >
   instead), for first-time brain wiring (that's `/aide:brain config`, which
   `/aide` routes to directly) or for writing a brain config for another
   backend (that's the `aide-brain-author` skill).
+user-invocable: false
 ---
 
 # brain — Signpost to the Brain

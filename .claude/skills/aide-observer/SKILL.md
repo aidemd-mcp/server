@@ -9,20 +9,21 @@ description: >
   phases, skips, gates, plan steps, QA verdicts, files, commits. The
   observer is mandatory: it is the single source of truth for which
   session works in a project. Run this skill FIRST in every /aide
-  session, before the `aide` skill, including when `aide` is invoked
-  directly, unless the user said not to observe this session. Its
+  session, before the `aide-orchestrator` skill, however the session
+  was started, unless the user said not to observe this session. Its
   reporting rules apply for the rest of the session.
+user-invocable: false
 ---
 
 # aide-observer — the observer session
 
 The observer is a local web page, one per user per machine, that shows every project's agent sessions live. It is the single source of truth for which session is working in a project, so it is not optional: a project has at most one open session at a time, and the session start is where that is checked.
 
-This skill owns everything the agent does with the observer. The `aide` skill keeps no observer text; it relies on the rules below.
+This skill owns everything the agent does with the observer. The `aide` skill only runs it first, and the `aide-orchestrator` skill keeps no observer text; it relies on the rules below.
 
 ## Session start
 
-Run these in order, one call at a time, before the `aide` skill's boot:
+Run these in order, one call at a time, before the `aide-orchestrator` skill's boot:
 
 1. **Check the tools.** If `aide_observer_event` and `aide_observer_start` are not available, tell the user once that the observer tools are missing (the aide server is not loaded) and stop: nothing proceeds unobserved.
 2. **Report the session start, alone.** Call `aide_observer_event` with `kind: "session_started"` and what you know: `projectRoot` (the project's absolute path) and `kanbanTag` (the `Kanban project tag:` line of the instructions file). Leave out anything you don't know. Do not report a brain folder: the observer finds the board from the `kanban` field of the project's own brain config. **Make this call on its own and read its reply before anything else** — never batch it with another call. The reply ends with `[observer-session <id>]`; that is this session's observer id, and the hook links your Claude session to it while the reply comes back.
@@ -34,7 +35,7 @@ Run these in order, one call at a time, before the `aide` skill's boot:
    - `HALT: …` — another session of this project is open. **Hard stop.** See "HALT" below.
    - `STOPPED: …` — this conversation had ended and cannot reopen: either a newer session has worked the project since, or another session ended it with the user's approval. **Hard stop, and no approval lifts it.** Tell the user, in plain words, which of the two it is, that nothing proceeds here, and that they should continue in a new session. Do not offer to end any session and do not call `aide_observer_start` again.
    - `BLOCKED: …` — the observer could not start on any port (it names every port tried), or this ended conversation could not be reopened (it gives the reason). **Hard stop.** Tell the user the reason as given and stop. Nothing proceeds until the user fixes it and starts a new session.
-5. **Give the user the link** once the `aide` skill's boot sequence is complete, in one line.
+5. **Give the user the link** once the `aide-orchestrator` skill's boot sequence is complete, in one line.
 
 ## HALT
 
@@ -42,7 +43,7 @@ A HALT reply names each open session of the project: its observer id (or `claude
 
 A HALT is the observer's view, not proof that the session is still running. A session whose transcript shows it closed no longer halts anyone, but a crash or force-kill leaves no such record, so a session can still look open after it is gone. Check each one before you tell the user anything about it.
 
-1. Stop all other work. Do not run the `aide` skill's boot or touch any file.
+1. Stop all other work. Do not invoke `aide-orchestrator`, run its boot or touch any file.
 2. **Find each session's Claude session id.** A `claude:<id>` line already names it. For an observer id, read the project's presence records: the `*.json` files in the `presence` folder of the project's runtime folder, whose name is the `p/<key>` part of the observer link (under `$AIDEMD_HOME` when it is set, else `~/.aidemd` on Windows, `~/Library/Application Support/aidemd` on macOS, `$XDG_STATE_HOME/aidemd` or `~/.local/state/aidemd` elsewhere). The record whose `sessionId` is the observer id gives `claudeSessionId`, its last hook (`hookEvent`, `at`) and its `transcriptPath`. Only read these files; never edit or delete them.
 3. **Check whether that Claude session is really running,** with whatever the host gives you. In the Claude desktop app, list the sessions including archived ones and find the one in this project's folder whose last activity matches the presence `at`: `isRunning` and `isArchived` give its real state. In a terminal, look for a running `claude` process for this project and at when the transcript was last written. If nothing you can reach answers it, say you could not verify it, and never claim it is running.
 4. Tell the user, in plain words, which session holds the project, what it was doing, its Claude session id, and what the check found: still running (and where), closed without reporting its end, or not verifiable.

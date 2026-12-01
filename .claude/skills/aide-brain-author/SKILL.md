@@ -14,6 +14,7 @@ description: >
   config` hands off a create or a custom-backend repair. Do NOT trigger for wiring, syncing,
   migrating or repairing a config that uses the bundled default backend;
   that stays with `/aide:brain config`.
+user-invocable: false
 ---
 
 # aide-brain-author — Write a Brain Config for Any Backend

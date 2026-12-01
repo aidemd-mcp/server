@@ -17,7 +17,7 @@ vi.mock("@/service/install/detectFramework/index.js");
 vi.mock("@/service/install/initContent/index.js");
 vi.mock("@/service/install/scaffoldCommands/index.js", () => ({
 	COMMANDS: [
-		{ canonical: "commands/aide/aide", hostPath: "aide.md", displayName: "aide" },
+		{ canonical: "commands/aide/spec", hostPath: "aide/spec.md", displayName: "aide:spec" },
 		{ canonical: "commands/aide/research", hostPath: "aide/research.md", displayName: "aide:research" },
 	],
 }));

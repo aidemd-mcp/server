@@ -18,6 +18,7 @@ description: >
   end a turn or a session with `session.aide` behind. `session.aide`
   is never deleted — when a feature closes, UPDATE it for the next
   task.
+user-invocable: false
 ---
 
 # /aide:handoff — Session Handoff

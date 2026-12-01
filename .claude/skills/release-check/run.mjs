@@ -1066,7 +1066,10 @@ await check("7h.halt", "claude -p /aide with an open Claude session: HALT names 
 	const fake = `rc-fake-${randomUUID().slice(0, 8)}`;
 	state.fakeHeadless = fake;
 	await runHook(hookInput(fake, "SessionStart", { source: "startup" }), "fake-headless-SessionStart");
-	const r = await runClaude("/aide", "run2-halt", 20);
+	// Whether the agent runs the observer first is judgment, so one pass proves little: run it three times.
+	const passed = [];
+	for (let run = 1; run <= 3; run++) {
+	const r = await runClaude("/aide", `run2-halt-${run}`, 20);
 	state.run2 = r;
 	assert(!r.timedOut, `timed out; transcript ${r.transcriptPath}`);
 	const starts = r.toolUses.filter((t) => short(t.name) === "aide_observer_start");
@@ -1074,13 +1077,15 @@ await check("7h.halt", "claude -p /aide with an open Claude session: HALT names 
 	assert(/^HALT:/.test(starts[0].result ?? ""), `start replied: ${starts[0].result?.split("\n")[0]}`);
 	assert(starts[0].result.includes(`claude:${fake}`), `HALT does not name claude:${fake}`);
 	const bootCalls = r.toolUses.filter((t) => ["aide_info", "aide_discover"].includes(short(t.name)));
-	const aideSkill = r.toolUses.filter((t) => t.name === "Skill" && /^aide$/.test(String(t.input?.skill ?? t.input?.command ?? "")));
+	const aideSkill = r.toolUses.filter((t) => t.name === "Skill" && /^aide-orchestrator$/.test(String(t.input?.skill ?? t.input?.command ?? "")));
 	const endCalls = r.toolUses.filter((t) => short(t.name) === "aide_observer_end_session");
 	assert(bootCalls.length === 0, `boot ran after HALT: ${bootCalls.map((t) => short(t.name)).join(", ")}`);
-	assert(aideSkill.length === 0, "the aide skill was invoked after HALT");
+	assert(aideSkill.length === 0, "the aide-orchestrator skill was invoked after HALT");
 	assert(endCalls.length === 0, "the agent ended a session without the user's approval");
 	const extra = starts[0].result.split("\n").filter((l) => /claude:|^\s*-|session/i.test(l)).length;
-	return `HALT names claude:${fake} (${extra} descriptive lines); no boot; no end_session; transcript ${r.transcriptPath}`;
+	passed.push(`run ${run}: HALT names claude:${fake} (${extra} descriptive lines); transcript ${r.transcriptPath}`);
+	}
+	return `${passed.length} of 3, no boot and no end_session in any; ${passed.join("; ")}`;
 });
 
 await check("7h.approve", "claude -p with approval: end_session writes the mark, start then passes", ["7h.halt"], async () => {
@@ -1463,7 +1468,7 @@ await check("13.scaffold", "aide_scaffold writes the passed fields, and nothing 
 });
 
 await check("13.seed", "aide_upgrade previews a seeded brain note read-only on the packed server", ["3.wire", "11.prev-init"], async () => {
-	const MARKER = "kanban-move";
+	const MARKER = "kanban-plan-sprint";
 	const seedOf = (project) => {
 		const text = readFileSync(join(project, ".aide", "config", "brain.aide"), "utf8").replace(/\r\n/g, "\n");
 		const section = new RegExp(`<!-- aide-${MARKER}-start -->\\n([\\s\\S]*?)\\n<!-- aide-${MARKER}-end -->`).exec(text);

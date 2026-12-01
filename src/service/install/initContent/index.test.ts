@@ -477,7 +477,7 @@ describe("aide-observer skill", () => {
 		expect(entry!.hostPath).toBe("aide-observer/SKILL.md");
 		expect(skills[skills.length - 1]).toBe(entry);
 		expect(skills[skills.length - 2]?.canonical).toBe("skills/aide-brain-author");
-		expect(skills).toHaveLength(7);
+		expect(skills).toHaveLength(8);
 	});
 
 	it("declares frontmatter name aide-observer", () => {

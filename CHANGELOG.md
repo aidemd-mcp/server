@@ -13,6 +13,8 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 - Plan Sprint says how to rename a sprint, the active one included: the note takes the new name first, then each of its tasks, and running it again finishes a rename that was cut off.
 - Moving a kanban board to sprints no longer puts every task on the old board into one sprint: `/aide:upgrade` asks which of them join it, and the rest go back to the backlog. The sprint's name follows its goal. The 0.23.0 board entry below says so.
 - The kanban skill also answers to renaming a sprint.
+- The `aide` skill, which `/aide` loads, is a short router: it runs `aide-observer`, then the new `aide-orchestrator` skill, which holds the orchestrator and its boot. An agent no longer sees the boot before the observer has passed. The block AIDE keeps in the project's instructions file says so and no longer names a command file.
+- The skills AIDE runs for itself (`aide-orchestrator`, `aide-observer`, `aide-handoff`, `aide-brain-author`, `brain` and `study-playbook`) are hidden from the `/` menu with `user-invocable: false`. Agents still run them.
 - [migration] Brain configs gain the new sprint naming, grouping and rename text.
   - Detect: `.aide/config/brain.aide` for which `aide_upgrade`'s summary lists `kanban-index`, `kanban-manage` or `kanban-plan-sprint` in `staleSections`. A customized section is never listed there, and neither is a current one, so neither matches.
   - Migrate: `/aide:brain config`, which previews and applies each stale section through `brainChange` and `beforeHash`.
@@ -21,6 +23,18 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
   - Detect: `kanban/kanban.md`, `kanban/guide/manage.md` or `kanban/guide/plan-sprint.md` for which `aide_upgrade` with `category: "brain"`, `brainChange: <its marker>` and `seedText: <the note as read>` answers `seed-change`. A note answering `seed-current` or `seed-customized` never matches.
   - Migrate: `/aide:brain config` shows each note's before and after and, on the user's yes, writes the new note through the brain's write tool.
   - Confirm: per file.
+
+### Removed
+
+- The `/aide` command file, `.claude/commands/aide.md`. Claude Code loads a skill over a command of the same name, so typing `/aide` has been loading the `aide` skill and the command never ran. `/aide` works as before.
+- [migration] The `/aide` command file is gone.
+  - Detect: `.claude/commands/aide.md` exists in the project.
+  - Migrate: nothing for the upgrader to write. Follow-up for the caller: show the user any text in the file that is not AIDE's own, then delete that one file. The `.claude/commands/aide/` folder stays.
+  - Confirm: per file.
+
+### Fixed
+
+- A session could run the whole `/aide` boot before the observer, and so before a HALT: the instruction to run the observer first was in the command file that never loaded.
 
 ## [0.23.0] - 2026-12-01
 

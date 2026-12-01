@@ -53,7 +53,6 @@ describe("scaffoldCommands", () => {
 		expect(results).toHaveLength(COMMANDS.length);
 		expect(results.every((r) => r.status === "would-create")).toBe(true);
 		expect(results.map((r) => r.name)).toEqual([
-			"aide",
 			"aide:research",
 			"aide:spec",
 			"aide:synthesize",
@@ -75,12 +74,6 @@ describe("scaffoldCommands", () => {
 
 		const results = await scaffoldCommands(commandDir);
 
-		// Orchestrator
-		const orchestrator = results.find((r) => r.name === "aide");
-		const canonicalOrchestrator = readFileSync(join(COMMANDS_ROOT, "aide.md"), "utf-8");
-		expect(orchestrator?.content).toBe(canonicalOrchestrator);
-
-		// Phase command
 		const research = results.find((r) => r.name === "aide:research");
 		const canonicalResearch = readFileSync(join(COMMANDS_ROOT, "aide", "research.md"), "utf-8");
 		expect(research?.content).toBe(canonicalResearch);
@@ -166,7 +159,6 @@ describe("scaffoldCommands", () => {
 		expect(byName.get("aide:align")).toBe("would-create");
 		expect(byName.get("aide:upgrade")).toBe("would-create");
 		expect(byName.get("aide:synthesize")).toBe("would-create");
-		expect(byName.get("aide")).toBe("would-create");
 	});
 
 	it("category is 'commands' for all steps", async () => {
@@ -223,7 +215,6 @@ describe("scaffoldCommands", () => {
 
 describe("scaffoldCommands — parameterized outcome shapes", () => {
 	it.each([
-		["aide", "aide.md"] as const,
 		["aide:research", "aide/research.md"] as const,
 		["aide:build", "aide/build.md"] as const,
 	])("missing %s → would-create with content", async (displayName, relPath) => {
