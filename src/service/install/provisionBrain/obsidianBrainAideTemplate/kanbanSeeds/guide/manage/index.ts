@@ -38,7 +38,7 @@ Check every task and sprint against the Cleanup Rules in [[kanban/kanban|Kanban]
 Show the user the active sprint and its board, then the backlog, then the cleanup findings, in a compact format:
 
 \`\`\`
-Sprint 2026-12-s1 (1 Dec – 12 Dec): Ship the sprint layout
+Sprint first-release (1 Dec – 12 Dec): Customers can start using the product
 
 Todo
   redesign-header — p2: Redesign the header
@@ -51,12 +51,12 @@ In Review
 
 Done: 4 tasks
 
-Backlog — 2026-12-s1 (not yet on the board)
+Backlog — first-release (not yet on the board)
   fix-login-bug — p1 bug: Fix login bug on mobile
 
-Backlog — 2026-12-s2 (15 Dec – 26 Dec)
+Backlog — better-search (15 Dec – 26 Dec)
   add-search-filter — p2: Add a search filter
-  update-docs-index — p3: Update the docs index (in board/todo/)
+  update-search-index — p3: Update the search index (in board/todo/)
 
 Backlog — unassigned
   add-email-validation — p2: Add email validation
@@ -73,7 +73,7 @@ Accept natural answers such as:
 
 - "move fix-login-bug to Todo"
 - "move update-docs to Done"
-- "put redesign-header back in the backlog for 2026-12-s2"
+- "put redesign-header back in the backlog for better-search"
 
 Valid targets: \`Todo\`, \`In Progress\`, \`In Review\`, \`Done\` and \`Backlog\`.
 

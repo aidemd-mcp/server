@@ -21,7 +21,7 @@ tags:
 ---
 # Kanban
 
-How to work the project's kanban tasks: create, work, manage, move, complete, stash and review a task, plan, start and close a sprint, and create or edit an epic. Read this page first: Projects and Folders, Tasks, Sprints, Epics, Roadmap, Project, Listing Tasks, Cleanup Rules and Reaching the Tasks apply to every operation. Then read only the guide for the operation the user asked for, listed under Operations, and follow it step by step without skipping a gate.
+How to work the project's kanban tasks: create, work, manage, move, complete, stash and review a task, plan, rename, start and close a sprint, and create or edit an epic. Read this page first: Projects and Folders, Tasks, Sprints, Epics, Roadmap, Project, Listing Tasks, Cleanup Rules and Reaching the Tasks apply to every operation. Then read only the guide for the operation the user asked for, listed under Operations, and follow it step by step without skipping a gate.
 
 Operations take their inputs from the user's request (a title, a priority, a task slug, a column, a sprint name, or a flag such as \`--sprint\` or \`--done\`). A flag may also be stated in words.
 
@@ -34,7 +34,7 @@ Operations take their inputs from the user's request (a title, a priority, a tas
 - [[kanban/guide/complete|Complete]] — move the current session's task to In Review, or to Done with \`--done\`.
 - [[kanban/guide/stash|Stash]] — save the session's context into the current task.
 - [[kanban/guide/review|Review]] — review the current task's changes and, when asked, run the fix cycle.
-- [[kanban/guide/plan-sprint|Plan Sprint]] — create or change a planned sprint and choose its tasks from the backlog.
+- [[kanban/guide/plan-sprint|Plan Sprint]] — create or change a planned sprint and choose its tasks from the backlog, or rename any sprint.
 - [[kanban/guide/start-sprint|Start Sprint]] — make a planned sprint the active one and move its tasks onto the board.
 - [[kanban/guide/close-sprint|Close Sprint]] — end the active sprint: unfinished tasks go back to the backlog, for a sprint you name or unassigned, and Done tasks to the archive.
 - [[kanban/guide/epic|Epic]] — create or edit an epic, choose its tasks, or mark it done.
@@ -80,10 +80,37 @@ Operations take their inputs from the user's request (a title, a priority, a tas
 ## Sprints
 
 - A sprint is one note, \`kanban/<project>/sprints/<name>.md\`. Frontmatter: \`goal\`, \`start\` and \`end\` (both \`YYYY-MM-DD\`, set per sprint), and \`status\`: \`planned\`, \`active\` or \`closed\`. Body: \`# <name>\` and nothing else.
-- The name is one lower-case segment of letters, digits and hyphens, for example \`2026-12-s1\`. Planned sprints are ordered by \`start\`, then by name.
+- The name is one lower-case segment of letters, digits and hyphens that says what the sprint is for, for example \`first-release\`. It fits the group's goal, not one of its tasks. It is never a date or a running number: the note already records the dates. The user chooses the name; ask for it, and base any suggestion on the sprint's goal. Planned sprints are ordered by \`start\`, then by name.
+  - Good names, each with its goal and the related tasks it combines:
+    - Customers can start using the product: \`first-release\` (sign-up, billing, help pages, live deployment)
+    - Customers manage their account without support: \`self-service-accounts\` (password reset, change email, two-step login, delete account)
+    - Buying takes fewer steps: \`quicker-checkout\` (one-page checkout, guest checkout, saved cards, address lookup)
+    - A company can work from one account: \`team-accounts\` (invites, roles, shared billing, member list)
+    - People find what they search for: \`better-search\` (typo handling, filters, result order, helpful empty results)
+    - Every page works on a phone: \`mobile-ready\` (menu, forms, tables, touch targets)
+    - The team can recover from an outage: \`outage-recovery\` (backups, alerts, restore drill, status page)
+    - New users reach their first result unaided: \`new-user-onboarding\` (welcome tour, sample data, setup checklist, follow-up emails)
+  - Names to avoid:
+    - \`password-reset\` and \`one-page-checkout\`: each is one task, not a sprint.
+    - \`2026-12-s1\` and \`december\`: they repeat the dates.
+    - \`sprint-4\`: a number says nothing about the work.
+    - \`p1-tasks\`: it groups by priority, not a goal.
+    - \`misc-fixes\` and \`cleanup\`: no single result, so anything fits.
+    - \`login-and-billing\`: two goals joined by "and", so two sprints.
 - At most one sprint is \`active\`. Its tasks are the ones in the board columns.
 - To find the active sprint, list \`kanban/<project>/sprints/\` (none yet if the folder is missing) and read each note's \`status\`. When none is \`active\`, there is no active sprint.
 - A task belongs to a sprint through its own \`sprint\` field, never through anything in the sprint note. A sprint's tasks are worked by priority.
+- A sprint's name is its note's file name. A task naming a sprint that has no note is usually what a rename cut off halfway leaves behind: say so, and offer to finish it as Rename a sprint in [[kanban/guide/plan-sprint|Plan Sprint]] says.
+
+**Grouping tasks.** A sprint's goal decides which tasks belong to it:
+
+1. **A sprint combines related tasks.** Several tasks together reach its goal. If one task reaches it alone, that goal is just the task: put it in a sprint with related tasks, or split it if it is too big.
+2. **One goal per sprint.** The goal is one sentence naming one result. If it needs "and" to join unrelated results, split the sprint.
+3. **A task belongs only if the goal isn't met without it,** or if it changes the same part and is cheaper to do together. Priority alone isn't a reason.
+4. **Keep dependencies in order.** A blocker goes in the same sprint or an earlier one.
+5. **Epics group long-running work.** A large feature is an epic split across several sprints.
+6. **Leave the rest in Backlog.** Parked, undecided or externally blocked tasks wait, and no sprint is filled just to use the time.
+7. **The agent proposes groups** with one reason per task. The user chooses, and the agent names any task that doesn't fit.
 
 ## Epics
 
@@ -138,7 +165,7 @@ In this brain the tools are the \`brain\` MCP server's \`mcp__brain__*\` tools. 
 | read and update frontmatter | \`mcp__brain__get_frontmatter\`, \`mcp__brain__update_frontmatter\` | a task's priority, \`updated\`, \`sessions\`, \`sprint\`, \`epic\`; a sprint's or epic's \`status\` |
 | write a file (overwrite) | \`mcp__brain__write_note\` (mode \`overwrite\`) | creating or rewriting a task, sprint or epic note |
 | append to a file | \`mcp__brain__write_note\` (mode \`append\`) or \`mcp__brain__patch_note\` | adding a Stash, Review or Revisions entry to a task |
-| move a file | \`mcp__brain__move_note\` | moving a task to another folder |
+| move a file | \`mcp__brain__move_note\` | moving a task to another folder, renaming a sprint note |
 | search | \`mcp__brain__search_notes\` | domain context, the project note under \`projects/\` |
 
 After a change, confirm it landed: list every folder it touched and read again every note it changed.

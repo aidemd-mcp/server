@@ -6,6 +6,22 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+### Changed
+
+- Sprints are named after their goal, not a date: the kanban index and the Plan Sprint and Manage guides use names such as `first-release`, the index lists good names with their goals and the tasks they combine, and names to avoid, and an agent asks the user for the name and bases any suggestion on the goal. A sprint already named after a date stays as it is unless the user renames it.
+- The kanban index says which tasks belong in a sprint together: several related tasks reaching one goal, only the tasks that goal needs or that share its part, blockers no later than what they block, large work as an epic over several sprints, and the rest left in the backlog. Plan Sprint proposes the groups with one reason per task and names any task that doesn't fit and any group holding one task.
+- Plan Sprint says how to rename a sprint, the active one included: the note takes the new name first, then each of its tasks, and running it again finishes a rename that was cut off.
+- Moving a kanban board to sprints no longer puts every task on the old board into one sprint: `/aide:upgrade` asks which of them join it, and the rest go back to the backlog. The sprint's name follows its goal. The 0.23.0 board entry below says so.
+- The kanban skill also answers to renaming a sprint.
+- [migration] Brain configs gain the new sprint naming, grouping and rename text.
+  - Detect: `.aide/config/brain.aide` for which `aide_upgrade`'s summary lists `kanban-index`, `kanban-manage` or `kanban-plan-sprint` in `staleSections`. A customized section is never listed there, and neither is a current one, so neither matches.
+  - Migrate: `/aide:brain config`, which previews and applies each stale section through `brainChange` and `beforeHash`.
+  - Confirm: per file, one change at a time, as the brain category already asks.
+- [migration] The kanban index, Manage and Plan Sprint notes already seeded into the brain are offered the new text.
+  - Detect: `kanban/kanban.md`, `kanban/guide/manage.md` or `kanban/guide/plan-sprint.md` for which `aide_upgrade` with `category: "brain"`, `brainChange: <its marker>` and `seedText: <the note as read>` answers `seed-change`. A note answering `seed-current` or `seed-customized` never matches.
+  - Migrate: `/aide:brain config` shows each note's before and after and, on the user's yes, writes the new note through the brain's write tool.
+  - Confirm: per file.
+
 ## [0.23.0] - 2026-12-01
 
 ### Added
@@ -31,7 +47,7 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
   - Confirm: per file.
 - [migration] Kanban boards move to sprints, with their columns in a `board/` folder.
   - Detect: the folder structure of this project's board in the brain, read through the brain's tools: a `todo/`, `in-progress/`, `in-review/` or `done/` folder directly under `kanban/<project>/`, with anything in it. Those folders under `kanban/<project>/board/` are the new form. An empty old column folder, which a move leaves behind because the brain's tools cannot remove folders, never counts; `backlog/`, `archive/` and sprint notes never count either, so a migrated board, a new board and a board with no sprint never match.
-  - Migrate: the `aide-upgrader` agent carries it out through the brain's tools, never the kanban skill, with the values `/aide:upgrade` got from the user, in this order. (1) Only when the old `todo/`, `in-progress/` or `in-review/` holds a task: take the project's active sprint when it has one, which is also what a rerun finds; otherwise ask the user for its name (lower-case letters, digits and hyphens, and not one `sprints/` already holds), goal, start date and end date, and write `sprints/<name>.md` with the frontmatter fields `goal`, `start`, `end` (both dates `YYYY-MM-DD`) and `status: active`, and the body `# <name>` and nothing else. (2) Set that `sprint` on every task in those three folders that names none. (3) Move the tasks: `todo/` to `board/todo/`, `in-progress/` to `board/in-progress/`, `in-review/` to `board/in-review/`, and the tasks in the old `done/` column to `archive/`, where they need no sprint. `backlog/` stays as it is, unassigned. A board with tasks only in its old `done/` column needs no sprint. A slug already at its target, a task in those three folders naming another sprint, or two active sprints is asked about, never overwritten or guessed. A run cut off anywhere still matches Detect and a rerun finishes only what is left; emptied old folders may stay and match nothing.
+  - Migrate: the `aide-upgrader` agent carries it out through the brain's tools, never the kanban skill, with the values `/aide:upgrade` got from the user, in this order. (1) When the old `todo/`, `in-progress/` or `in-review/` holds a task, ask the user which of those tasks belong in the sprint, and move the ones left out to `backlog/`, with no `sprint`. (2) Only when those three folders still hold a task: take the project's active sprint when it has one, which is also what a rerun finds; otherwise ask the user for its goal, its name (named after the goal, never a date; lower-case letters, digits and hyphens, and not one `sprints/` already holds), start date and end date, and write `sprints/<name>.md` with the frontmatter fields `goal`, `start`, `end` (both dates `YYYY-MM-DD`) and `status: active`, and the body `# <name>` and nothing else. (3) Set that `sprint` on every task in those three folders that names none. (4) Move the tasks: `todo/` to `board/todo/`, `in-progress/` to `board/in-progress/`, `in-review/` to `board/in-review/`, and the tasks in the old `done/` column to `archive/`, where they need no sprint. What `backlog/` already held stays as it is, unassigned. A board with tasks only in its old `done/` column needs no sprint. A slug already at its target, a task in those three folders naming another sprint, or two active sprints is asked about, never overwritten or guessed. A run cut off anywhere still matches Detect and a rerun finishes only what is left; emptied old folders may stay and match nothing.
   - Confirm: per file: the upgrading project's own board, and no other project's.
 
 ### Fixed

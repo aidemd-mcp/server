@@ -1121,6 +1121,7 @@ const GUIDES: ReadonlyArray<{ field: KanbanField; title: string; outline: string
 			"## Step 4 — Propose the plan",
 			"## Step 5 — Write the plan",
 			"## Step 6 — Confirm",
+			"## Rename a sprint",
 		],
 	},
 	{

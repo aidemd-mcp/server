@@ -36,6 +36,10 @@ const outdatedSeedNotes: Partial<Record<SeedSectionMarker, readonly OutdatedSect
 			fingerprint: "94ad2592710cfa09d33e6b2f98171db36db932bedb159185f9fbbfdd1990cec3",
 			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
 		},
+		{
+			fingerprint: "b4b68f1ef14fb0fa423246f38c584b254a08664e60fd7436a9f7311c3ec11919",
+			seenIn: "v0.23.0 (ad37132, sprints named after dates)",
+		},
 	],
 	"kanban-create": [
 		{
@@ -77,6 +81,10 @@ const outdatedSeedNotes: Partial<Record<SeedSectionMarker, readonly OutdatedSect
 		{
 			fingerprint: "62203fb3486b47d00dff1c690f2fa56ed65bfef7e9aa1abf873249e9aa0c5dca",
 			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
+		},
+		{
+			fingerprint: "37a9806b2a10f580169bd2bb2845e394085050b7733b41535bd6ff9f2eda36a9",
+			seenIn: "v0.23.0 (ad37132, sprints named after dates)",
 		},
 	],
 	"kanban-move": [
@@ -129,6 +137,12 @@ const outdatedSeedNotes: Partial<Record<SeedSectionMarker, readonly OutdatedSect
 		{
 			fingerprint: "875d6f24a9101d7ac2f255a4e6dde04b6ab661db56f0f2720540010ce7a964a2",
 			seenIn: "unreleased 24826d4 (\"card\" wording)",
+		},
+	],
+	"kanban-plan-sprint": [
+		{
+			fingerprint: "817bbe9c1b2428c9cc5b149f5d6bd9d437cd2d3c6b3d9388147d46896ad7413e",
+			seenIn: "v0.23.0 (ad37132, sprints named after dates)",
 		},
 	],
 };
