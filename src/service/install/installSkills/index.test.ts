@@ -50,7 +50,7 @@ describe("installSkills", () => {
 
 		const results = await installSkills(skillDir);
 
-		expect(results).toHaveLength(8);
+		expect(results).toHaveLength(20);
 		expect(results.every((r) => r.status === "would-create")).toBe(true);
 		expect(results.map((r) => r.name)).toEqual([
 			"skills/study-playbook/SKILL.md",
@@ -61,6 +61,18 @@ describe("installSkills", () => {
 			"skills/kanban/SKILL.md",
 			"skills/aide-brain-author/SKILL.md",
 			"skills/aide-observer/SKILL.md",
+			"skills/aide-spec/SKILL.md",
+			"skills/aide-research/SKILL.md",
+			"skills/aide-synthesize/SKILL.md",
+			"skills/aide-plan/SKILL.md",
+			"skills/aide-build/SKILL.md",
+			"skills/aide-qa/SKILL.md",
+			"skills/aide-fix/SKILL.md",
+			"skills/aide-align/SKILL.md",
+			"skills/aide-refactor/SKILL.md",
+			"skills/aide-upgrade/SKILL.md",
+			"skills/aide-brain/SKILL.md",
+			"skills/aide-update-playbook/SKILL.md",
 		]);
 	});
 
@@ -189,7 +201,7 @@ describe("installSkills", () => {
 		const { default: installSkillsFresh } = await import("./index.js");
 		const results = await installSkillsFresh(skillDir);
 
-		expect(results).toHaveLength(8);
+		expect(results).toHaveLength(20);
 		const byName = new Map(results.map((r) => [r.name, r.status]));
 		expect(byName.get("skills/study-playbook/SKILL.md")).toBe("would-skip");
 		expect(byName.get("skills/brain/SKILL.md")).toBe("would-create");

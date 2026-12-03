@@ -38,7 +38,7 @@ const brainContract = [
 		marker: "config",
 		field: "config",
 		purpose:
-			"Backend-specific wiring and seeding flow /aide:brain config runs: fill unwired launcher slots, run sync, then seed the brain.",
+			"Backend-specific wiring and seeding flow the brain config runs: fill unwired launcher slots, run sync, then seed the brain.",
 		role: "live",
 	},
 	{
@@ -61,7 +61,7 @@ const brainContract = [
 		marker: "update-playbook",
 		field: "updatePlaybook",
 		purpose:
-			"Playbook maintenance guide /aide:update-playbook follows when conventions are added, changed, or removed.",
+			"Playbook maintenance guide the agent follows when conventions are added, changed, or removed.",
 		role: "seed",
 		seedPath: "coding-playbook/update-playbook.md",
 	},

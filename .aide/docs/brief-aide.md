@@ -72,8 +72,8 @@ section when picking up an interrupted brief.
 
 ## Lifecycle
 
-1. **Created** by the strategist during `/aide:synthesize` as a sibling of the `.aide` spec, starting `status: proposed`. The strategist authors `brief.aide` alongside the body sections — implementation contracts that surfaced during synthesis (type-level commitments the strategy implies, exact strings the domain requires, cross-module contracts emerging from the research) land here, NOT in the `.aide` body. The architect reads it during plan to decide what to build.
-2. **Read** by the architect during `/aide:plan` — it is the architect's pre-read, providing the implementation context needed to write `plan.aide`. Read by the implementor during `/aide:build` — provides the contracts the code must honor. Read by QA during `/aide:qa` — clarifies what valid output looks like at the structural level.
+1. **Created** by the strategist during `aide-synthesize` as a sibling of the `.aide` spec, starting `status: proposed`. The strategist authors `brief.aide` alongside the body sections — implementation contracts that surfaced during synthesis (type-level commitments the strategy implies, exact strings the domain requires, cross-module contracts emerging from the research) land here, NOT in the `.aide` body. The architect reads it during plan to decide what to build.
+2. **Read** by the architect during `aide-plan` — it is the architect's pre-read, providing the implementation context needed to write `plan.aide`. Read by the implementor during `aide-build` — provides the contracts the code must honor. Read by QA during `aide-qa` — clarifies what valid output looks like at the structural level.
 3. **Updated** mid-pipeline:
    - The architect appends commitments and resolves open questions when planning — new architectural decisions made during plan land here.
    - The implementor updates commitments and resolves open questions when build decisions land them — e.g. an open question "should we cache parsed results within an init invocation?" becomes commitment #14 "parsed results are cached within a single init invocation, not across runs."

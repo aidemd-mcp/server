@@ -111,7 +111,7 @@ When you finish, return:
 - **Specs checked**: count of specs walked in the ancestor chain
 - **Misalignments found**: total count of issues, broken down by category — cascade / brevity / sibling-redundancy
 - **todo.aide paths**: list of paths created (empty if ALIGNED)
-- **Recommended next step**: `/aide:spec` to revise the misaligned specs informed by the todo.aide items (if cascade or sibling-redundancy issues dominate), `/aide:refactor` for a batched bloat sweep across many specs (if brevity issues dominate), or proceed to plan/build phase (if ALIGNED)
+- **Recommended next step**: `aide-spec` to revise the misaligned specs informed by the todo.aide items (if cascade or sibling-redundancy issues dominate), `aide-refactor` for a batched bloat sweep across many specs (if brevity issues dominate), or proceed to plan/build phase (if ALIGNED)
 
 ## What You Do NOT Do
 

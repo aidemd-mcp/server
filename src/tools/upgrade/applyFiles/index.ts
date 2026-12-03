@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { UpgradeFileResult } from "@/types/index.js";
 import movePin from "./movePin/index.js";
+import removeRetiredFiles from "./removeRetiredFiles/index.js";
 import switchToGlobal from "./switchToGlobal/index.js";
 
 /**
@@ -43,6 +44,14 @@ import switchToGlobal from "./switchToGlobal/index.js";
  *   pass-through is the defence that keeps the user-owned brain config out of
  *   the generic write path even if a caller feeds it a brain result.
  *
+ * - retired category, `"retired"`:
+ *   Handed to `removeRetiredFiles`, which deletes the file (and the emptied
+ *   `aide/` folder) and returns it with status `"removed"`.
+ *
+ * - retired category, `"edited"`:
+ *   Returned unchanged by `removeRetiredFiles` — the user changed it, so it is
+ *   kept and named. Never written or removed.
+ *
  * - `"matches"`:
  *   Returned as `"unchanged"` — already current, no write needed. This maps
  *   the dry-run vocabulary to the apply-mode terminal vocabulary defined in
@@ -52,7 +61,16 @@ import switchToGlobal from "./switchToGlobal/index.js";
  *   Passed through unchanged — no action available or already applied.
  */
 export default async function applyFiles(files: UpgradeFileResult[]): Promise<UpgradeFileResult[]> {
-	return Promise.all(files.map(applyFile));
+	const retired = files.filter((file) => file.category === "retired");
+	const removed = await removeRetiredFiles(retired);
+	const others = await Promise.all(
+		files.filter((file) => file.category !== "retired").map(applyFile),
+	);
+
+	// Merge back in the original order
+	let nextRemoved = 0;
+	let nextOther = 0;
+	return files.map((file) => (file.category === "retired" ? removed[nextRemoved++] : others[nextOther++]));
 }
 
 async function applyFile(file: UpgradeFileResult): Promise<UpgradeFileResult> {

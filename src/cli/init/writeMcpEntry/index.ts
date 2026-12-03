@@ -32,7 +32,7 @@ async function hasAideEntry(mcpPath: string): Promise<boolean> {
  * This helper NEVER reads `.aide/config/brain.aide`, NEVER derives a brain entry,
  * NEVER writes a `brain` key, NEVER writes or deletes a legacy `obsidian` key.
  * cli/init does not migrate legacy keys. The only mutation surface for
- * `mcpServers.brain` is cli/sync (invoked from `/aide:brain config`). Pre-rework
+ * `mcpServers.brain` is cli/sync (invoked from the `aide-brain` config flow). Pre-rework
  * hosts carry a legacy `obsidian` key as user data forever, untouched by cli/init.
  *
  * Throws on malformed `.mcp.json` — the only abort trigger for cli/init.

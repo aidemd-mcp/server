@@ -67,7 +67,7 @@ When you finish, return:
 - **Brain entries created/updated**: list with paths and one-line descriptions
 - **Research sources used**: key sources with what was extracted from each
 - **Coverage assessment**: what the brain now covers and any remaining gaps
-- **Recommended next step**: `/aide:synthesize` to fill the spec body
+- **Recommended next step**: `aide-synthesize` to fill the spec body
 
 ## What You Do NOT Do
 

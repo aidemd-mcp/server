@@ -26,7 +26,7 @@ describe("installAideTree", () => {
 		expect(results).toHaveLength(1);
 		expect(results[0]?.status).toBe("would-create");
 		expect(results[0]?.name).toBe(".aide/bin/aide-tree.mjs");
-		expect(results[0]?.category).toBe("commands");
+		expect(results[0]?.category).toBe("methodology");
 	});
 
 	it("would-create step carries content matching the canonical source", async () => {
@@ -47,7 +47,7 @@ describe("installAideTree", () => {
 		expect(results).toHaveLength(1);
 		expect(results[0]?.status).toBe("exists");
 		expect(results[0]?.name).toBe(".aide/bin/aide-tree.mjs");
-		expect(results[0]?.category).toBe("commands");
+		expect(results[0]?.category).toBe("methodology");
 	});
 
 	it("exists step has no content field", async () => {
@@ -72,7 +72,7 @@ describe("installAideTree", () => {
 		expect(results).toHaveLength(1);
 		expect(results[0]?.status).toBe("would-overwrite");
 		expect(results[0]?.name).toBe(".aide/bin/aide-tree.mjs");
-		expect(results[0]?.category).toBe("commands");
+		expect(results[0]?.category).toBe("methodology");
 	});
 
 	it("would-overwrite step carries canonical content", async () => {
@@ -109,7 +109,7 @@ describe("installAideTree", () => {
 		expect(results).toHaveLength(1);
 		expect(results[0]?.status).toBe("would-skip");
 		expect(results[0]?.name).toBe(".aide/bin/aide-tree.mjs");
-		expect(results[0]?.category).toBe("commands");
+		expect(results[0]?.category).toBe("methodology");
 		expect(results[0]?.content).toBeUndefined();
 
 		vi.doUnmock("@/service/install/initContent/index.js");

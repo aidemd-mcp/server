@@ -366,15 +366,16 @@ describe("brain — no name dispatch", () => {
 // ---------------------------------------------------------------------------
 
 describe("brain — no-brain-aide: remediation prose", () => {
-	it("returns status no-brain-aide with prose routing to /aide:brain config and found: false", async () => {
+	it("returns status no-brain-aide with prose routing to the brain config flow and found: false", async () => {
 		mockBuildBrainState.mockResolvedValue({ status: "no-brain-aide", hints: [] });
 
 		const result = await brain("/root");
 
 		expect(result.status).toBe("no-brain-aide");
 		expect(result.found).toBe(false);
-		// Load-bearing phrase: the agent must surface the config command, not the retired CLI init.
-		expect(result.instructions).toContain("/aide:brain config");
+		// Load-bearing phrase: the agent must surface the brain config flow via /aide, not the retired CLI init.
+		expect(result.instructions).toContain("ask `/aide` to set up the brain config");
+		expect(result.instructions).not.toContain("/aide:");
 		expect(result.instructions).not.toContain("init");
 	});
 
@@ -412,7 +413,8 @@ describe("brain — brain-aide-invalid: remediation prose", () => {
 		expect(result.status).toBe("brain-aide-invalid");
 		expect(result.found).toBe(false);
 		expect(result.instructions).toBe(missingSectionsText(MISSING_MARKERS));
-		expect(result.instructions).not.toContain("/aide:brain config");
+		expect(result.instructions).not.toContain("set up the brain config");
+		expect(result.instructions).not.toContain("/aide:");
 		expect(Object.keys(result).sort()).toEqual(NOT_FOUND_KEYS);
 	});
 
@@ -450,7 +452,8 @@ describe("brain — brain-aide-invalid: remediation prose", () => {
 		expect(result.status).toBe("brain-aide-invalid");
 		expect(result.found).toBe(false);
 		expect(result.instructions).toBe(malformedText(MALFORMED_REASON));
-		expect(result.instructions).not.toContain("/aide:brain config");
+		expect(result.instructions).not.toContain("set up the brain config");
+		expect(result.instructions).not.toContain("/aide:");
 		expect(Object.keys(result).sort()).toEqual(NOT_FOUND_KEYS);
 	});
 
@@ -532,7 +535,7 @@ describe.each(["no-mcp-entry", "mcp-drift"] as const)("brain — %s: section rea
 
 describe("brain — defensive fallback: parseBrainAide non-ok", () => {
 	it.each(["orientation", "config"] as const)(
-		"returns no-brain-aide routing to /aide:brain config with found: false on kind=%s when parseBrainAide returns missing",
+		"returns no-brain-aide routing to the brain config flow with found: false on kind=%s when parseBrainAide returns missing",
 		async (kind) => {
 			// Simulate the upstream contract violation: buildBrainState says ok but
 			// parseBrainAide returns missing (e.g. file deleted between the two calls).
@@ -544,7 +547,8 @@ describe("brain — defensive fallback: parseBrainAide non-ok", () => {
 			expect(result.status).toBe("no-brain-aide");
 			expect(result.found).toBe(false);
 			expect(result.instructions.length).toBeGreaterThan(0);
-			expect(result.instructions).toContain("/aide:brain config");
+			expect(result.instructions).toContain("ask `/aide` to set up the brain config");
+			expect(result.instructions).not.toContain("/aide:");
 			expect(result.instructions).toContain(ABSENT_SENTENCE);
 		},
 	);

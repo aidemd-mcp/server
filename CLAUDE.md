@@ -24,9 +24,9 @@ wrong by definition.
 - `aide_scaffold` — create a new `.aide` file
 - `aide_validate` — check spec layout for drift or issues
 - `aide_init` — bootstrap AIDE into a new project (first-time setup)
-- `aide_upgrade` — update/sync/refresh AIDE docs, commands, agents, and skills to the latest canonical versions (use this when asked to "update AIDE", "update the docs", or "sync the methodology")
+- `aide_upgrade` — update/sync/refresh AIDE docs, agents, and skills to the latest canonical versions (use this when asked to "update AIDE", "update the docs", or "sync the methodology")
 
-**Invoking `/aide` and `/aide:*`:** typing `/aide` loads the `aide` skill (`.claude/skills/aide/SKILL.md`); when it is not already loaded, your **first action** must be to invoke it via the `Skill` tool: `Skill(skill="aide", args=...)`. It runs the `aide-observer` skill, then the `aide-orchestrator` skill, which holds the orchestrator prose and the **MANDATORY BOOT SEQUENCE**. For `/aide:*` commands, invoke the matching skill when there is one. Do NOT skip the skill, and do NOT respond to the user's request before the boot sequence completes — skipping boot means orchestrating a methodology you don't know.
+**Invoking `/aide`:** typing `/aide` loads the `aide` skill (`.claude/skills/aide/SKILL.md`); when it is not already loaded, your **first action** must be to invoke it via the `Skill` tool: `Skill(skill="aide", args=...)`. It runs the `aide-observer` skill, then the `aide-orchestrator` skill, which holds the orchestrator prose and the **MANDATORY BOOT SEQUENCE**. Every other AIDE skill is hidden and runs when a request matches it; the user only ever types `/aide`. Do NOT skip the skill, and do NOT respond to the user's request before the boot sequence completes — skipping boot means orchestrating a methodology you don't know.
 
 <!-- aide-methodology -->
 
@@ -73,7 +73,7 @@ Write the entry so it is safe to apply twice: a file already on the new form mus
 1. Update the globally installed server: `npm i -g @aidemd-mcp/aidemd@<version>` (the site runs `aide` from the global install).
 2. **First check that no session is open in the site's checkout.** List the user's sessions and look for any one whose folder is the site's checkout and that is not archived. An open session counts even when it is idle between turns (`isRunning: false`): the user may be about to continue it, and a headless commit underneath it changes its branch without its knowledge. If one is open, start nothing there: tell the user which session it is and ask whether to sync now, wait, or have that session run the sync itself. Only then run a headless Claude session from inside the site's checkout (`claude -p`) that calls `aide_info` (expecting the new version), applies every drifted package-owned category with `aide_upgrade` — never `mcp` or `brain` — then commits `chore(aide): sync methodology to <version>` and pushes to `main`. Limit its `--allowedTools` to `aide_info`, `aide_upgrade`, read tools and `git status/add/commit/push/diff/log`.
 3. The push deploys the site (GitHub Pages workflow). Confirm the deploy run succeeds.
-4. If the headless run reports `brainMigration`, tell the user — `/aide:brain config` needs their consent and is not run headless.
+4. If the headless run reports `brainMigration`, tell the user — the brain config update (ask `/aide` there) needs their consent and is not run headless.
 
 Never hand-edit the site's files from this repo's session and never copy files from this repo's local build — the files come from the published package through the site's own `aide` tools. The site's checkout location and the exact command live in the maintainer's private notes, not here.
 
@@ -90,9 +90,9 @@ Every page has the same shape, so the site can render it: frontmatter with `name
 
 ## Fixes Go in Canonical Docs, Not Memory
 
-This project ships agent definitions (`.claude/agents/`), command prompts (`.claude/commands/`), and methodology docs (`.aide/docs/`) that get installed into other projects. When you discover a behavioral fix, pattern, or constraint that should apply to all agents or all projects using AIDE:
+This project ships agent definitions (`.claude/agents/`), skills (`.claude/skills/`), and methodology docs (`.aide/docs/`) that get installed into other projects. When you discover a behavioral fix, pattern, or constraint that should apply to all agents or all projects using AIDE:
 
-- **Write it into the canonical source** — the agent definition, command prompt, or methodology doc that governs the behavior.
+- **Write it into the canonical source** — the agent definition, skill, or methodology doc that governs the behavior.
 - **Do NOT save it as a feedback memory.** Memory is private to this machine. Canonical docs ship with the package and apply everywhere.
 
 The test: "Will other projects benefit from this fix?" If yes → canonical doc. If it's purely about how *this user* wants to interact → memory.
@@ -103,7 +103,7 @@ Some of what AIDE ships also lives outside this repo: the brain's seeded notes (
 
 1. **Change the canonical source in this repo first:** the bundled brain template section (append its old fingerprint to the outdated-sections record and update the drift pin), the `.claude/` file, or the `.aide/docs/` doc.
 2. **Log it in `CHANGELOG.md`** under `## [Unreleased]`, with a `[migration]` entry when an existing file goes out of date, so the upgrader can bring every project and brain up to date.
-3. **Only then update the copies,** through the tools that own them: `/aide:upgrade` and `/aide:brain config` for host files and brain configs, and a byte-for-byte copy of the canonical file for the global skill and agent.
+3. **Only then update the copies,** through the tools that own them: an AIDE upgrade and the brain config flow (both asked of `/aide`) for host files and brain configs, and a byte-for-byte copy of the canonical file for the global skill and agent.
 
 If a copy has to change first, because the user needs the fix right away, make the same change here in the same piece of work and log it before the turn ends. A rule that lives only in the brain, a global skill or one host project is drift: the next install or upgrade erases it, and no other project gets it.
 
@@ -131,9 +131,9 @@ If `aide` MCP fails to register on this repo, check `.mcp.json` matches one of t
 
 ## Don't Run the Pipeline on the Agent Harness
 
-This repo's primary work is editing `.claude/agents/`, `.claude/commands/`, and `.claude/skills/` — those ARE the canonical agent definitions, command prompts, and skill prompts that ship to host projects via `aide_init`. They are the runtime of the AIDE pipeline; running the pipeline *against* them is a circular dependency.
+This repo's primary work is editing `.claude/agents/` and `.claude/skills/` — those ARE the canonical agent definitions and skill prompts that ship to host projects via `aide_init`. They are the runtime of the AIDE pipeline; running the pipeline *against* them is a circular dependency.
 
-**Do NOT spawn `/aide` (spec → research → synthesize → plan → build → QA → fix) on `.claude/` files.** No per-agent or per-command `.aide` specs (e.g., `.claude/commands/aide/aide.aide`). When agent, command, or skill behavior needs to change, edit the canonical file directly.
+**Do NOT spawn `/aide` (spec → research → synthesize → plan → build → QA → fix) on `.claude/` files.** No per-agent or per-skill `.aide` specs (e.g., `.claude/skills/aide/aide.aide`). When agent or skill behavior needs to change, edit the canonical file directly.
 
 "Directly" means the main agent makes the edit, not a subagent — the `/aide` skill's "Edit prose" rule.
 

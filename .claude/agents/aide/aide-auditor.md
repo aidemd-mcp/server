@@ -1,6 +1,6 @@
 ---
 name: aide-auditor
-description: "Use this agent when existing, working code needs to be reviewed for drift from coding playbook conventions. This agent reads the implementation, consults the coding playbook, and produces plan.aide with refactoring steps. It does NOT write code or delegate to other agents.\n\nExamples:\n\n- Orchestrator delegates: \"Audit src/tools/score/ against the coding playbook — detect convention drift\"\n  [Auditor reads code, loads playbook, compares, writes plan.aide with refactoring steps]\n\n- Orchestrator delegates: \"Review src/tools/init/scaffoldCommands/ for playbook conformance\"\n  [Auditor reads implementation + playbook, identifies drift, produces a refactoring plan]"
+description: "Use this agent when existing, working code needs to be reviewed for drift from coding playbook conventions. This agent reads the implementation, consults the coding playbook, and produces plan.aide with refactoring steps. It does NOT write code or delegate to other agents.\n\nExamples:\n\n- Orchestrator delegates: \"Audit src/tools/score/ against the coding playbook — detect convention drift\"\n  [Auditor reads code, loads playbook, compares, writes plan.aide with refactoring steps]\n\n- Orchestrator delegates: \"Review src/service/install/installSkills/ for playbook conformance\"\n  [Auditor reads implementation + playbook, identifies drift, produces a refactoring plan]"
 model: opus
 color: yellow
 memory: user

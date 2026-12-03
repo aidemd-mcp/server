@@ -8,14 +8,22 @@ describe("boardHints", () => {
 	});
 
 	it.each(["no-brain-config", "brain-config-unreadable", "no-kanban-field", "unsupported-source"] as const)(
-		"%s names /aide:brain config or --kanban",
+		"%s routes to the brain config flow or --kanban",
 		(reason) => {
-			expect(boardHints[reason]).toMatch(/\/aide:brain config|--kanban/);
+			expect(boardHints[reason]).toMatch(/brain config|--kanban/);
+			expect(boardHints[reason]).not.toContain("/aide:");
 		},
 	);
 
-	it("points the malformed-field hint at /aide:brain config", () => {
-		expect(boardHints["kanban-field-malformed"]).toContain("/aide:brain config");
+	it("points the malformed-field hint at asking /aide to set up the brain config", () => {
+		expect(boardHints["kanban-field-malformed"]).toContain("Asking /aide to set up the brain config");
+		expect(boardHints["kanban-field-malformed"]).not.toContain("/aide:");
+	});
+
+	it("names no removed /aide:* command in any hint", () => {
+		for (const hint of Object.values(boardHints)) {
+			expect(hint).not.toContain("/aide:");
+		}
 	});
 
 	it("points the missing-folder hint at --kanban", () => {

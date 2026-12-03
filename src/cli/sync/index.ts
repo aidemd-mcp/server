@@ -13,7 +13,7 @@ function isAllStrings(args: (string | null)[]): args is string[] {
  *
  * Refuses null-bearing args at the boundary — when any element of
  * `mcpServerConfig.args` is null after interpolation, exits non-zero and names the
- * offending index(es) in stderr, routing the user to `/aide:brain config`.
+ * offending index(es) in stderr, routing the user to the `aide-brain` config flow.
  * `.mcp.json` is not touched on this path.
  *
  * Exit-code contract:
@@ -72,7 +72,7 @@ export async function runSync(
 
 	if (result.kind === "missing-sections") {
 		writeErr(
-			`\`.aide/config/brain.aide\` is missing required sections: ${result.sections.join(", ")}. Run \`/aide:brain config\` to add them, then re-run sync.`,
+			`\`.aide/config/brain.aide\` is missing required sections: ${result.sections.join(", ")}. Ask \`/aide\` to set up the brain config to add them, then re-run sync.`,
 		);
 		return 1;
 	}
@@ -96,7 +96,7 @@ export async function runSync(
 	if (nullIndexes.length > 0) {
 		const slots = nullIndexes.map((i) => `args[${i}] is null`).join(", ");
 		writeErr(
-			`\`.aide/config/brain.aide\` has unwired slots: ${slots}. Run \`/aide:brain config\` to fill the unwired slot(s).`,
+			`\`.aide/config/brain.aide\` has unwired slots: ${slots}. Ask \`/aide\` to set up the brain config to fill the unwired slot(s).`,
 		);
 		return 1;
 	}

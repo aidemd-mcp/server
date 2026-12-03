@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
  * worklist for the prose sweep.
  *
  * Scanned: every `.md` and `.aide` file under `.claude/agents/`,
- * `.claude/commands/`, `.claude/skills/` and `.aide/docs/`, plus `README.md`.
+ * `.claude/skills/` and `.aide/docs/`, plus `README.md`.
  * Prose is scanned verbatim, line by line, with no comment stripping.
  *
  * Excluded by design:
@@ -34,7 +34,6 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const SCANNED_DIRS = [
 	[".claude", "agents"],
-	[".claude", "commands"],
 	[".claude", "skills"],
 	[".aide", "docs"],
 ].map((segments) => join(REPO_ROOT, ...segments));
@@ -151,11 +150,11 @@ describe("retired AIDE-file vocabulary guard", () => {
 		expect(offenders).toEqual([]);
 	}, 30000);
 
-	it("the prose walk covers agents, commands, skills, the methodology docs and README, and skips exclusions", async () => {
+	it("the prose walk covers agents, skills, the methodology docs and README, and skips exclusions", async () => {
 		const files = await collectScannedFiles();
 		const rels = files.map((f) => relative(REPO_ROOT, f).split(sep).join("/"));
 		expect(rels).toContain("README.md");
-		expect(rels).toContain(".claude/commands/aide/brain.md");
+		expect(rels).toContain(".claude/skills/aide-brain/SKILL.md");
 		expect(rels).toContain(".claude/skills/aide/SKILL.md");
 		expect(rels).toContain(".aide/docs/brain-aide.md");
 		expect(rels.some((r) => r.startsWith(".claude/agents/"))).toBe(true);

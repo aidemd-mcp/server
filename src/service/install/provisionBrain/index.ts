@@ -191,7 +191,7 @@ async function buildBrainMcpStep(
  * sync (downstream) refuses to write null-bearing args. The brain's entry-point artifacts
  * (playbook, study-playbook, update-playbook, research) and the brain root directory are NOT
  * this module's responsibility — they are seeded by the integration's `aide-config` body
- * section prose at first `/aide:brain config` via the brain's MCP write tool, after the
+ * section prose at first the `aide-brain` config flow via the brain's MCP write tool, after the
  * user fills the null slot(s) and runs sync.
  *
  * @param projectRoot - Host project root (where `.aide/config/brain.aide` lives).

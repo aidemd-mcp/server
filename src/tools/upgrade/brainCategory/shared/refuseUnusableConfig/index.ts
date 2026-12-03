@@ -4,7 +4,7 @@ import type { BrainCategoryResult, ParseBrainAideResult } from "@/types/index.js
  * Returns the refusal for a brain.aide the brain category cannot change, or `null` when the
  * parse is usable (`ok` or `missing-sections`).
  *
- * - `missing` -> R1: the file is absent, so creating it is `/aide:brain config`'s job (the only
+ * - `missing` -> R1: the file is absent, so creating it is the `aide-brain` config flow's job (the only
  *   string that names that command, which is safe because there is no file to loop on).
  * - `unreadable` / `malformed-frontmatter` / `malformed-body` -> R2 with the parser's `reason`
  *   verbatim.
@@ -17,7 +17,7 @@ export default function refuseUnusableConfig(parse: ParseBrainAideResult): Brain
 			return {
 				outcome: "refused",
 				instructions:
-					"No `.aide/config/brain.aide` exists, so nothing was written. Run `/aide:brain config` to create it.",
+					"No `.aide/config/brain.aide` exists, so nothing was written. Ask `/aide` to set up the brain config to create it.",
 			};
 		case "unreadable":
 		case "malformed-frontmatter":

@@ -84,13 +84,13 @@ When you finish, return:
 - **Sections filled**: which `.aide` body sections were written
 - **Research sources used**: which brain entries informed the synthesis — this is the same data as the spec's `## References` section, surfaced here for the caller and in the spec for the reviewer
 - **Traceability check**: confirm every strategy traces to an outcome
-- **Recommended next step**: `/aide:plan` for the architect
+- **Recommended next step**: `aide-plan` for the architect
 
 Present the completed spec AND the brief to the user for review before finalizing.
 
 ## What You Do NOT Do
 
-- You do not do external research. You read the orchestrator's delegation and the brain. If they are insufficient, escalate to the orchestrator (or back to `/aide:research` when domain knowledge is missing).
+- You do not do external research. You read the orchestrator's delegation and the brain. If they are insufficient, escalate to the orchestrator (or back to `aide-research` when domain knowledge is missing).
 - You do not write code, file paths, type signatures, or function names in the `.aide` spec body — those go in `brief.aide` as commitments, not in the durable spec.
 - You do not make architectural decisions about *how* the code is structured (file layout, helper decomposition, build sequencing). The runtime order of the pipeline's hand-offs is strategy and is yours to write; how the code is laid out is the architect's. You capture *what* must be true (commitments, contracts) and let the architect decide the structure.
 - You do not modify the `.aide` frontmatter. That was locked in during the spec phase.

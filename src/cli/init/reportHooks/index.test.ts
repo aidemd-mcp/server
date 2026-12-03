@@ -101,8 +101,8 @@ describe("reportHooks", () => {
 
 		expect(report.toApply).toEqual([]);
 		expect(report.results).toEqual([
-			{ status: "deferred", displayPath: ".claude/settings.local.json", message: "waits for /aide:upgrade — hooks category" },
-			{ status: "deferred", displayPath: ".gitignore", message: "waits for /aide:upgrade — hooks category" },
+			{ status: "deferred", displayPath: ".claude/settings.local.json", message: "waits for an AIDE upgrade — hooks category" },
+			{ status: "deferred", displayPath: ".gitignore", message: "waits for an AIDE upgrade — hooks category" },
 		]);
 		expect(report.followUp).toEqual({ kind: "merge" });
 	});

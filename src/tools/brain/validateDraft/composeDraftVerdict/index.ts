@@ -3,7 +3,7 @@ import type { BrainDraftFinding } from "@/types/index.js";
 /**
  * Words the remediation for one draft finding. Composes only from the draft's
  * project-relative path and the finding, so the verdict is the same whatever the
- * host config says and never points at `aide_upgrade` or `/aide:brain config`,
+ * host config says and never points at `aide_upgrade` or the `aide-brain` config flow,
  * which act on the host file rather than the draft.
  */
 export default function composeDraftVerdict({

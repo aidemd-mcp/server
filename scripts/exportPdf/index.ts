@@ -23,14 +23,12 @@ const PROJECT_ROOT = resolve(process.cwd());
 const SOURCE_DIRS = {
 	methodologyDocs: join(PROJECT_ROOT, ".aide", "docs"),
 	agentDefinitions: join(PROJECT_ROOT, ".claude", "agents", "aide"),
-	commandDefinitions: join(PROJECT_ROOT, ".claude", "commands", "aide"),
 	skillDefinitions: join(PROJECT_ROOT, ".claude", "skills"),
 } as const;
 
 const SECTION_LABELS = {
 	methodologyDocs: "Methodology Docs",
 	agentDefinitions: "Agent Definitions",
-	commandDefinitions: "Command Definitions",
 	skillDefinitions: "Skill Definitions",
 } as const;
 
@@ -173,7 +171,7 @@ function readSkillsSection(dir: string): Document[] {
 
 /**
  * Builds the complete in-memory representation of all AIDE source content.
- * The four sections correspond exactly to the four source directories defined
+ * The three sections correspond exactly to the three source directories defined
  * in the spec. Each section's documents follow index.md order where available,
  * falling back to alphabetical order.
  * Steps 3–5 consume this structure to produce HTML and then PDF output.
@@ -187,10 +185,6 @@ function discoverContent(): Section[] {
 		{
 			label: SECTION_LABELS.agentDefinitions,
 			documents: readFlatSection(SOURCE_DIRS.agentDefinitions),
-		},
-		{
-			label: SECTION_LABELS.commandDefinitions,
-			documents: readFlatSection(SOURCE_DIRS.commandDefinitions),
 		},
 		{
 			label: SECTION_LABELS.skillDefinitions,

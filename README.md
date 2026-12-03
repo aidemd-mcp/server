@@ -45,10 +45,9 @@ This command:
 
 - Installs the AIDE MCP server globally (`npm i -g @aidemd-mcp/aidemd`); if the install fails, it says so and writes nothing
 - Merges the AIDE MCP server entry into `.mcp.json`, launched by its global command `aidemd-mcp`
-- Writes the bundled brain config template to `.aide/config/brain.aide` (the brain location stays unset until `/aide:brain config` fills it and writes the brain MCP entry)
-- Writes every pipeline slash command to `.claude/commands/aide/`
-- Installs 11 canonical agents to `.claude/agents/aide/` (the pipeline agents plus `aide-upgrader`, which `/aide:upgrade` runs to migrate the project's own files) and the `kanban-maintainer` board agent to `.claude/agents/kanban/`
-- Installs skills (`study-playbook`, `brain`, `aide`, `aide-observer`, `aide-handoff`, `kanban`, `aide-brain-author`) to `.claude/skills/`
+- Writes the bundled brain config template to `.aide/config/brain.aide` (the brain location stays unset until `aide-brain config` fills it and writes the brain MCP entry)
+- Installs 11 canonical agents to `.claude/agents/aide/` (the pipeline agents plus `aide-upgrader`, which `aide-upgrade` runs to migrate the project's own files) and the `kanban-maintainer` board agent to `.claude/agents/kanban/`
+- Installs the skills to `.claude/skills/`: `aide`, the only one you type, plus hidden skills for each pipeline phase, the observer, handoff, the brain, upgrades and the kanban board, which the agent runs for you
 - Installs the methodology docs hub to `.aide/docs/`
 - Writes the `aide-tree` launcher to `.aide/bin/aide-tree.mjs`
 - Adds an AIDE badge to `README.md` (appends if not present)
@@ -57,7 +56,7 @@ All operations are additive — files that already exist are never overwritten. 
 
 `init` asks for no brain location, path or token, and rejects backend flags such as `--vault-path`. `--brain <integration>` picks the bundled template (today only `obsidian`, the default).
 
-After running, open Claude Code and run `/aide`. On the first run it routes to `/aide:brain config`, which fills the brain location in `.aide/config/brain.aide`, writes the brain MCP entry through sync, and seeds the brain. Anything else `init` could not finish is named in its closing follow-up list.
+After running, open Claude Code and run `/aide`. On the first run it routes to `aide-brain config`, which fills the brain location in `.aide/config/brain.aide`, writes the brain MCP entry through sync, and seeds the brain. Anything else `init` could not finish is named in its closing follow-up list.
 
 ### Syncing brain.aide to .mcp.json
 
@@ -205,7 +204,7 @@ After `npm i -g @aidemd-mcp/aidemd`:
 
 ## Getting Started
 
-After adding the server to your MCP client, ask your agent to run `aide_init` to bootstrap the AIDE methodology into your project. This installs the methodology docs, scaffolds pipeline commands, and wires everything up.
+After adding the server to your MCP client, ask your agent to run `aide_init` to bootstrap the AIDE methodology into your project. This installs the methodology docs, agents and skills, and wires everything up. Then type `/aide` and tell the agent what you want.
 
 Then try: "Scaffold an intent spec for my authentication module" — the agent will use `aide_discover` to map your project and `aide_scaffold` to create the spec in the right place with the right naming conventions.
 

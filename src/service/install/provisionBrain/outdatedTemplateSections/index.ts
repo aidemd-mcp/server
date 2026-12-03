@@ -79,6 +79,10 @@ const outdatedTemplateSections: Partial<Record<BrainSectionMarker, readonly Outd
 			fingerprint: "7d9c48d24340785159c1ffc7ff84115ac1cb576c8792d7433a0c0b4c03926d74",
 			seenIn: "v0.21.1 and earlier (7ca7d03, before the sprint layout)",
 		},
+		{
+			fingerprint: "7e4c31a238b5073e874b8b5c8950488519ab6e8f68964740d119818727330ad1",
+			seenIn: "v0.24.0 and earlier (names the retired /aide:brain config command)",
+		},
 	],
 	"update-playbook": [
 		{

@@ -1,21 +1,23 @@
 ---
 scope: src/tools/upgrade
 alignment: unreviewed
+approval: approved
 description: "Agent-driven interactive upgrade that detects per-category drift between a host project's installed methodology artifacts and canonical AIDE, applying only what the user confirms."
 intent: >
   aide_upgrade closes the gap that aide_init's never-overwrite stance
   leaves open. When canonical doctrine evolves, host projects drift
   silently because init refuses to clobber existing files. Upgrade is the
   controlled, interactive complement: it surfaces drift the agent walks the
-  user through per category, and applies only what the user confirms. The
+  user through per category, and applies only what the user confirms.
+  Files AIDE once shipped and has retired count as drift too. The
   flow is consent-first by design — the user sees what would change before
   anything is written. A category is the unit of confirmation, except in
   the user-owned brain config, where each outdated section is its own
   decision.
 outcomes:
   desired:
-    - Drift detection runs read-only and groups results by methodology category, and each category is applied only on its own user confirmation, as a unit so no mixed-version artifacts result. The brain config's outdated sections and legacy launcher are the exception, each applied only on its own shown change and confirmation.
-    - The reference pages, one per tool and one per hook event with a table of contents for each set, are a package-owned category of their own, detected and confirmed separately from the methodology docs. Each missing or drifted page is reported by name, and the user's yes applies the whole reference as one unit.
+    - Drift detection runs read-only and groups results by methodology category, the tool and hook reference pages a category apart from the methodology docs with each missing or drifted page named, and each category is applied only on its own user confirmation, as a unit so no mixed-version artifacts result. The brain config's outdated sections and legacy launcher are the exception, each applied only on its own shown change and confirmation.
+    - Files AIDE once installed and no longer ships are reported by name as retired, so an old command never keeps working beside what replaced it. On the user's yes the tool removes each one only when its content matches a version AIDE shipped, keeping an edited one and naming it to the user, and never removes anything it did not ship.
     - The tool is the executor for files it owns, so the agent never sees canonical content for those categories and cannot hallucinate it; the agent's role is consent-gathering and surfacing results. Files outside the methodology surface, user code and user-authored intent specs included, are never read, compared, or written.
     - The brain category reports missing required sections, sections whose text is a known outdated template version, and a legacy launcher as distinct kinds of drift, leaving custom launchers and customized sections unflagged, and given one seeded kanban note's current text it only previews, telling a current note, an unedited older version shown as a before/after change, and a note the user customized apart, never writing the brain. On the user's yes it inserts every missing section byte-identical from the latest bundled template when the brain integration is the template's, otherwise naming the sections the user must adapt, and it applies one confirmed migration at a time, refusing if that section's bytes changed at all since its diff was shown.
     - The MCP step judges the aide entry against the global form, so an entry launched through the package runner is drift. On the user's yes, and only once the package is installed globally, the tool rewrites it to the bare global command, keeping every other byte of the MCP config unchanged.
@@ -23,7 +25,7 @@ outcomes:
   undesired:
     - An apply path that fires without per-category user confirmation or treats the whole upgrade as one all-or-nothing decision, or a drift-detection pass that changes anything on the host's disk. One yes that updates both the methodology docs and the reference pages, or a reference page changed without the user's yes, is equally a regression.
     - The tool returning canonical file content to the agent for the agent to write itself, or returning more brain template text than the one section or seeded note a migration decision needs. Either bypasses the tool-as-executor contract and floods the agent with bytes it has no judgment to apply.
-    - The tool reading, comparing, or writing files outside the methodology surface — user code, user intent specs, or any artifact aide_init did not install.
+    - Removing a retired file without the user's yes, removing one the user edited or anything else in its folder, or leaving retired files unreported so old commands keep working beside what replaced them. Reading, comparing, writing or removing any file outside the methodology surface — user code, user intent specs, or any artifact aide_init did not install — is equally a regression.
     - A brain write that rewrites, reorders or reformats any existing section, the launcher wiring or a customization beyond the one confirmed change, applies a migration over a section whose bytes changed after its diff was shown, leaves mixed line endings in the file, or inserts template text into a config for any other integration. Folding stale sections or a legacy launcher into the missing-section report, flagging a custom launcher or customized section as legacy, offering to replace a seeded kanban note the user edited, or writing any seeded note into the brain from the tool, is equally a regression.
     - An upgrade that switches an entry to the global form before its package is installed globally, or reports a correctly wired global entry as drift. Returning the rewritten entry for the agent to write by hand, or writing a path specific to one machine, is equally a regression.
     - A hooks change without the user's yes, AIDE's hooks left registered in both settings files or twice in one, or any change, reordering or reformatting of a hook or setting AIDE did not add, in either file. Leaving AIDE's hooks in the shared settings, or flagging a local hook that already matches this machine's install as drift, is equally a regression.
@@ -31,7 +33,7 @@ outcomes:
 
 ## Context
 
-Init never overwrites, so canonical doctrine drifts away from what a host installed. Upgrade closes the gap across four kinds of host artifact, each handled differently. Package-owned files, the methodology and, as a category of its own, the tool and hook reference, have one correct copy, the running server's, so the only question is whether to take it. The aide server entry is judged against the global launch, so a launch through the package runner is drift; a pinned project first moves its pin to a version the caller names, since an old server cannot know newer releases. AIDE's hook entries belong in the project's per-machine local Claude Code settings, never the shared committed file, and must work on this machine; upgrade adds, rewrites or moves only AIDE's own entries. The brain config belongs to the user and drifts three ways: required sections missing, shipped sections on an old template version, and a launcher in a legacy shape.
+Init never overwrites, so canonical doctrine drifts away from what a host installed. Upgrade closes the gap across four kinds of host artifact, each handled differently, and clears out files an earlier release installed that AIDE no longer ships, the one thing it deletes. Package-owned files, the methodology and, as a category of its own, the tool and hook reference, have one correct copy, the running server's, so the only question is whether to take it. The aide server entry is judged against the global launch, so a launch through the package runner is drift; a pinned project first moves its pin to a version the caller names, since an old server cannot know newer releases. AIDE's hook entries belong in the project's per-machine local Claude Code settings, never the shared committed file, and must work on this machine; upgrade adds, rewrites or moves only AIDE's own entries. The brain config belongs to the user and drifts three ways: required sections missing, shipped sections on an old template version, and a launcher in a legacy shape.
 
 Three parties each do part of the work. The tool holds its version's canonical bytes and can write host files. The agent talks to the user but cannot be trusted to reproduce canonical text. Only the user can approve a change. Under the source tree's rule only install, sync and a consent-gated upgrade write host files, so every repair comes through here.
 
@@ -53,9 +55,11 @@ The brain repair order and why responses stay small are set in the brain provisi
 
 **Inside the brain config, each outdated section is its own decision, guarded by its exact bytes.** Stale sections and a legacy launcher sit outside the category yes; each is shown as its own before-and-after change and applied alone. The apply carries a byte-exact fingerprint of the before text the user saw; any change since is refused with an instruction to re-fetch the diff, because a whitespace-tolerant match would overwrite an edit made after review. Only text matching a known outdated template version is offered, so customized sections never are.
 
+**A retired file is removed on its own category's yes, and only if its bytes match a version AIDE released.** The package carries a fingerprint of every released version of each retired file, since a project that skipped releases may hold any of them. On a yes the matching files go; an edited one stays and is named, because its edits are the user's work, and nothing else in the folder is touched. Boot does not report retired files: the missing replacements already bring the user to upgrade.
+
 ## Good examples
 
-Detection reports four differing methodology docs and two drifted reference pages, each page by name. The user approves the docs and declines the reference. The tool writes the four docs and returns their names; the agent reports them without ever having seen their content, and both reference pages stay as they were.
+Detection reports four differing methodology docs and two drifted reference pages, each page by name. The user approves the docs and declines the reference. The tool writes the four docs and returns their names; the agent reports them without ever having seen their content, and both reference pages stay as they were. The same pass names twelve retired command files from three releases back, one rewritten by the user; on its own yes the eleven matching an AIDE release go, the rewritten one stays and is named, and the user's own command beside them is never listed.
 
 A brain config is missing two sections and has one stale section. The user approves the brain category. One call inserts both sections in the file's existing line endings and returns two markers. The stale section is offered separately as a small diff, the user says no, and it stays as it is. A second run of the brain category returns an empty manifest.
 
@@ -63,12 +67,11 @@ A project carries AIDE's hooks in its shared settings, run through the package r
 
 ## Bad examples
 
-A yes to the brain category that rewrites the config from the template "to bring it fully current," or whose manifest echoes each inserted block "so the agent can confirm it." Every section appears and the tests pass, but the user's wiring and edits are replaced without approval, or every repair response grows by the full template size.
+A yes to the brain category that rewrites the config from the template "to bring it fully current," or whose manifest echoes each inserted block "so the agent can confirm it." Every section appears and the tests pass, but the user's wiring and edits are replaced without approval, or every repair response grows by the full template size. Its retirement twin clears the whole commands folder "since AIDE no longer uses it," wiping the user's own commands, or recognizes only the last release's text, so a project that skipped releases keeps old commands working beside the skills that replaced them.
 
 A hooks repair that writes the local entries but leaves AIDE's in the shared file "so teammates keep working." On this machine every hook fires twice; on every other clone the hooks call a server location that exists only here. Its sibling failure reformats the team's formatter hook while removing AIDE's entries.
 
 A pin move that writes a floating latest tag "so it never falls behind again," or a switch that writes the bare global command before the global install has succeeded. Today's session works and the tests pass, but the next one either resolves whatever was published that morning, with files that no longer match the running version, or finds no aide server to launch.
-
 ## References
 
 - `src/service/install/provisionBrain/.aide` (body) -- the end-to-end repair order, the zero-template-bytes rule for responses, and the observed 74 KB-of-77 KB failure this slice inherits rather than restates.
@@ -80,3 +83,4 @@ A pin move that writes a floating latest tag "so it never falls behind again," o
 - Global-launch design, settled with the user and relayed by the orchestrator (2026-10-27) -- global as the canonical aide launch, a runner entry as drift, install confirmed before the rewrite, the pin move as the one-time transit, the brain launcher moving through the brain config flow.
 - Tool and hook reference category, released in 0.19.0 and relayed by the orchestrator -- the reference as a package-owned category apart from the methodology docs, per-page drift, applied as one unit.
 - Hooks placement decisions, settled with the user and relayed by the orchestrator (2026-11-26) -- hooks in the local file only so each developer's run installs their own, the shared file's AIDE entries moved on a yes, the installed server run directly to avoid the shim's ~0.5 s per call under Git Bash on Windows, and the 10-second session-end budget verified to survive archive.
+- Retired-file removal, decided by the user and relayed by the orchestrator (2026-12-01) -- removal on a yes only of files matching a version AIDE shipped, edited files kept and named, nothing else in the folder touched, and the boot report judging only what the running package ships.

@@ -237,7 +237,7 @@ describe("applyChange", () => {
 		expect(result).toEqual({
 			outcome: "refused",
 			instructions:
-				"No `.aide/config/brain.aide` exists, so nothing was written. Run `/aide:brain config` to create it.",
+				"No `.aide/config/brain.aide` exists, so nothing was written. Ask `/aide` to set up the brain config to create it.",
 		});
 		await expect(stat(brainAidePath)).rejects.toThrow();
 	});

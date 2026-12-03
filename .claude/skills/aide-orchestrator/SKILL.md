@@ -48,7 +48,7 @@ The brain is the pipeline's durable memory. If it isn't wired, the pipeline can'
   Then invoke the config flow:
 
   ```
-  Skill(skill="aide:brain", args="config")
+  Skill(skill="aide-brain", args="config")
   ```
 
   After the skill returns, halt — the skill itself scaffolds `brain.aide`, handles the sync, and asks the user to restart.
@@ -65,7 +65,7 @@ The brain is the pipeline's durable memory. If it isn't wired, the pipeline can'
   Then invoke the config flow:
 
   ```
-  Skill(skill="aide:brain", args="config")
+  Skill(skill="aide-brain", args="config")
   ```
 
   After the skill returns, halt — the config flow repairs or helps fix the file, validates it, and tells the user what to do next.
@@ -77,7 +77,7 @@ The brain is the pipeline's durable memory. If it isn't wired, the pipeline can'
   Then invoke the config flow:
 
   ```
-  Skill(skill="aide:brain", args="config")
+  Skill(skill="aide-brain", args="config")
   ```
 
   After the skill returns, halt — the skill itself handles the sync and asks the user to restart.
@@ -89,7 +89,7 @@ The brain is the pipeline's durable memory. If it isn't wired, the pipeline can'
   Then invoke the config flow:
 
   ```
-  Skill(skill="aide:brain", args="config")
+  Skill(skill="aide-brain", args="config")
   ```
 
   After the skill returns, halt — the skill itself handles the sync and asks the user to restart.
@@ -107,13 +107,13 @@ The brain is the pipeline's durable memory. If it isn't wired, the pipeline can'
 
    Ask with `AskUserQuestion`, putting the notice in the question text itself: `{the notice} Upgrade the server now?`, options upgrade (recommended) or continue on v{installed}. If the session cannot ask (no `AskUserQuestion`, or the user already said to upgrade), write the notice to the user as text before the first tool call of the upgrade. Either way, every message that reports the outcome starts with the notice's first line. On upgrade, by `behind.launch`:
    - **`global`** — run `npm i -g @aidemd-mcp/aidemd@{latest}` via Bash. If it fails, tell the user the server was not upgraded and go on.
-   - **`local`** (the project's `.mcp.json` launches the server through npx, pinned or not) — move the pin once, so the newer server can switch the entry to the global command on the next `/aide:upgrade`. Install first, then switch:
+   - **`local`** (the project's `.mcp.json` launches the server through npx, pinned or not) — move the pin once, so the newer server can switch the entry to the global command on the next `aide-upgrade`. Install first, then switch:
      1. Run `npx -y @aidemd-mcp/aidemd@{latest} sync --help` via Bash. It downloads v{latest} into the npx cache, prints its help and exits, changing nothing. It exits with code 2 by design, so judge it by its output: the help text starting `Usage:` means v{latest} is installed and runs. Anything else (an npm error, no `Usage:`) means the fetch failed: tell the user v{latest} could not be fetched, leave `.mcp.json` as it is, and go on — never switch the project to a version that is not installed.
      2. Call `aide_upgrade({ category: "mcp", targetVersion: "{latest}" })`. The tool moves the pin itself, changing only the version in the aide entry; never edit `.mcp.json` yourself. Read the `mcp` result: `status: "updated"` with `pinMove` → tell the user the pin moved `v{pinMove.from or "unpinned"} → v{pinMove.to}` ({versionsBehind} version(s)), with the highlights. Any other result (one carrying `instructions`, or a `prescription` for an old-style entry) → relay it, tell the user the pin was not moved, and go on without a restart.
 
    After a successful upgrade either way, tell the user to start a new session and re-run `/aide` (the new server loads only in a new session; the project's files are checked against it there), and halt. On continue, go on.
-2. **`outdated` is non-empty** — `N` AIDE artifact(s) are older than the version this project runs (a `hooks` entry means the project is missing the Claude Code hooks, or has an older form of them). Ask with `AskUserQuestion`: run `/aide:upgrade` now (recommended) or continue without upgrading. On upgrade, invoke `Skill(skill="aide:upgrade")` and let it run to completion. If it changed anything — any file written, any pin moved — tell the user to start a new session and re-run `/aide`, and halt: this session already read the old docs, skills and agents, and working from a mix of old and new is how drift starts. If nothing changed, go on. On continue, go on.
-3. **`brainMigration` is non-null** — the brain config has outdated sections (`staleSections`) and/or a legacy launcher (`legacyLauncher` gives the reasons). Ask with `AskUserQuestion`: review them now with `/aide:brain config` (recommended) or continue. On review, invoke `Skill(skill="aide:brain", args="config")`; nothing in the user's brain config changes without their yes to that one change. Then go on.
+2. **`outdated` is non-empty** — `N` AIDE artifact(s) are older than the version this project runs (a `hooks` entry means the project is missing the Claude Code hooks, or has an older form of them). Ask with `AskUserQuestion`: run `aide-upgrade` now (recommended) or continue without upgrading. On upgrade, invoke `Skill(skill="aide-upgrade")` and let it run to completion. If it changed anything — any file written, any pin moved — tell the user to start a new session and re-run `/aide`, and halt: this session already read the old docs, skills and agents, and working from a mix of old and new is how drift starts. If nothing changed, go on. On continue, go on.
+3. **`brainMigration` is non-null** — the brain config has outdated sections (`staleSections`) and/or a legacy launcher (`legacyLauncher` gives the reasons). Ask with `AskUserQuestion`: review them now with `aide-brain config` (recommended) or continue. On review, invoke `Skill(skill="aide-brain", args="config")`; nothing in the user's brain config changes without their yes to that one change. Then go on.
 
 If the user chooses to continue without an update, respect it and do not ask again this session.
 
@@ -170,7 +170,7 @@ This is non-negotiable. No exceptions. No "this is simple enough to handle direc
 4. **Relay** — present agent results to the user and collect approvals
 5. **Advance** — move to the next pipeline stage after approval
 6. **Track** — keep the feature's task current on the board through the `kanban` skill (see "Board tracking" below)
-7. **Edit prose** — agent instructions (agent definitions, command prompts, skill files), documentation (READMEs, methodology docs, guides) and wording-only changes to user-facing text: make the edit yourself. Never delegate it to a subagent and never run it through the pipeline — no plan, no build, no QA: the change depends on the conversation that motivated it, and a fresh subagent loses that context. Only code that changes behavior goes through the pipeline; `.aide` specs still go through their writer agents.
+7. **Edit prose** — agent instructions (agent definitions, skill files), documentation (READMEs, methodology docs, guides) and wording-only changes to user-facing text: make the edit yourself. Never delegate it to a subagent and never run it through the pipeline — no plan, no build, no QA: the change depends on the conversation that motivated it, and a fresh subagent loses that context. Only code that changes behavior goes through the pipeline; `.aide` specs still go through their writer agents.
 
 **You MUST NOT:**
 - Write or edit `.aide`, `plan.aide`, `todo.aide`, `brief.aide`, `session.aide`, or any code files yourself
@@ -196,7 +196,7 @@ This is non-negotiable. No exceptions. No "this is simple enough to handle direc
 - Align: `aide-aligner`
 - `.aide/session.aide` CREATE and UPDATE: `aide-spec-writer` (same structured-file writer that owns `.aide` frontmatter — see "Session state management" below)
 - Completion cleanup (record each file's closing status, then remove per-module ephemerals through the `aide_cleanup` tool; `session.aide` is never deleted): `aide-maintainer` (post-QA, after retro promotion)
-- Migrating the project's own files to the current format: `aide-upgrader` — run by `/aide:upgrade` at its end, never mid-pipeline
+- Migrating the project's own files to the current format: `aide-upgrader` — run by `aide-upgrade` at its end, never mid-pipeline
 - Bug investigation / non-pipeline work: `aide-explorer` (read-only) or `general-purpose` (if it needs to write files)
 
 **Stages 2 and 3 are skipped by default.** Most modules are navigation stubs whose intent and outcomes alone are sufficient for planning. Research runs only when the domain is genuinely unknown territory; synthesize runs when the feature is a pipeline — several modules handing off to each other in a specific order — so the order and hand-offs persist alongside the spec. The spec-writer signals both needs in its return; the user confirms; the orchestrator routes accordingly. When both are skipped, the orchestrator passes the user's implementation instructions directly to the architect — the architect plans against frontmatter + user context + coding playbook.
@@ -267,7 +267,10 @@ Explicit requests override file state. Examples:
 - "synthesize" or "fill the body" → **Stage 3 (Synthesize)** — explicit opt-in even when defaults would skip it
 - "run QA" → **Stage 6 (QA)**, even if `plan.aide` has unchecked items
 - "build it" → **Stage 5 (Build)**, even if no plan exists yet (ask for one first)
-- "handoff", "save session state", "record where we are", "/aide:handoff" → **Session Handoff** — invoke the `aide-handoff` skill, which delegates an UPDATE of `.aide/session.aide` to `aide-spec-writer`. The Session state management section below covers what content to gather and supply in the delegation prompt.
+- "upgrade AIDE", "update AIDE", "sync the methodology" → **Upgrade** — invoke the `aide-upgrade` skill, even when `aide_info` reported nothing outdated (it also removes files AIDE no longer ships)
+- "set up the brain", "fix the brain config", "point the brain somewhere else" → **Brain config** — invoke the `aide-brain` skill with `config`
+- "update the playbook", "add this to the playbook" → **Playbook** — invoke the `aide-update-playbook` skill
+- "handoff", "save session state", "record where we are", "aide-handoff" → **Session Handoff** — invoke the `aide-handoff` skill, which delegates an UPDATE of `.aide/session.aide` to `aide-spec-writer`. The Session state management section below covers what content to gather and supply in the delegation prompt.
 
 **The Resume Protocol only fires when the user's request is ambiguous** — when they invoke `/aide` without specifying a phase, or describe what they want to do without naming a specific pipeline stage. In those cases, use file state to infer where to pick up.
 
@@ -295,7 +298,7 @@ When the user's request does not map to a specific phase, the discover output te
 
 `.aide/session.aide` is the project-wide pipeline-position log — the long-lived session record, linked to the kanban board when there are tasks. It always exists: `aide_init` has the agent create the empty placeholder with `aide_scaffold type=session`, and boot does the same if it is missing. You write to it as you work, from the first piece of work on, whether or not that work has a task. It is never deleted; when a feature closes, the next handoff rewrites it for the work that comes next. **You decide WHEN it needs to be written; the `aide-handoff` skill owns HOW.** You never write the file yourself, and you do NOT duplicate the handoff operation logic in this skill — invoke `aide-handoff` and let it carry the operation.
 
-The user-facing entry point is `/aide:handoff`; the implementation lives in the `aide-handoff` skill which gathers content from your conversation context, and delegates the actual write to `aide-spec-writer` in `session.aide` mode. Nothing deletes `session.aide`.
+The user asks for it in their own words ("save the session", "record where we are"); the implementation lives in the `aide-handoff` skill which gathers content from your conversation context, and delegates the actual write to `aide-spec-writer` in `session.aide` mode. Nothing deletes `session.aide`.
 
 ### When to invoke `aide-handoff`
 
@@ -309,7 +312,7 @@ The user-facing entry point is `/aide:handoff`; the implementation lives in the 
 - A release or publish happens, or a commit lands that the state summary should name → UPDATE
 - Work done outside the pipeline changes the state or the next step — a direct prose edit, a fix, a config or environment change (e.g. a global upgrade), a follow-up in another repo → UPDATE
 
-Batch only within one burst of work: never end a turn, hand back to the user, or finish a session with `session.aide` behind. Invoke it also whenever the user says `/aide:handoff`, "save the session", "record where we are", or similar.
+Batch only within one burst of work: never end a turn, hand back to the user, or finish a session with `session.aide` behind. Invoke it also whenever the user says "save the session", "record where we are", or similar.
 
 ### What you owe the skill
 
@@ -355,7 +358,7 @@ A spec's place in the tree is its scope, and its parent is the spec it narrows. 
 
 Changing the approved tree later — a module moves, splits or gets a new parent — goes back through structure mode and a fresh approval. `aide_move` returns every moved spec to `proposed`, so each is approved again in its new place. A plan's `## Project Structure` must fit inside the approved tree; a plan that needs the tree changed comes back to you, not to the implementor.
 
-### Stage 1: Interview → `aide:spec`
+### Stage 1: Interview → `aide-spec`
 
 **Your job (orchestrator):** YOU own the user interview. The spec-writer does NOT talk to the user — it formats the context you pass it into canonical `.aide` frontmatter. Interview the user thoroughly enough to give the spec-writer everything it needs:
 
@@ -391,7 +394,7 @@ The two signals are independent. **Research needed** asks whether the domain is 
 
 **Never skip synthesize silently on a pipeline.** If the feature looks like a pipeline and the spec-writer returned "Strategy needed: no", ask the user before routing to Plan. Decisions settled in `session.aide` or `brief.aide` are never a reason to skip — neither is durable intent.
 
-### Stage 2: Research → `aide:research` (conditional)
+### Stage 2: Research → `aide-research` (conditional)
 
 **Run only if Stage 1 returned "Research needed: yes".** Otherwise skip.
 
@@ -403,7 +406,7 @@ The two signals are independent. **Research needed** asks whether the domain is 
 
 Do NOT research anything yourself. The domain expert agent has specialized tools and context for this.
 
-### Stage 3: Synthesize → `aide:synthesize` (conditional)
+### Stage 3: Synthesize → `aide-synthesize` (conditional)
 
 **Run only if Stage 1 returned "Strategy needed: yes".** Otherwise skip.
 
@@ -418,7 +421,7 @@ Do NOT research anything yourself. The domain expert agent has specialized tools
 
 After the agent returns, show the spec's new body and the main commitments of `brief.aide` in chat, with their paths. Filling the body revised the spec, so it is `proposed` again: record its approval on the user's yes before advancing.
 
-### Stage 4: Plan → `aide:plan`
+### Stage 4: Plan → `aide-plan`
 
 **Your job (orchestrator):** Confirm any prior stages are complete, then delegate to the architect with the right context for whichever shape the spec is in.
 
@@ -435,7 +438,7 @@ The architect reads the spec, pulls the playbook, scans the codebase, writes `pl
 
 **PAUSE for user approval.** After the agent returns, show `plan.aide` (and `brief.aide` if it exists) in chat, on disk and `proposed` already, with the paths. Do not proceed to build until the user explicitly approves. On the yes, record it: move the plan, and its brief, to `approved` with `aide_frontmatter({ path, field: "status", value: "approved" })` — a file write you make yourself, like a spec's approval and board bookkeeping. The tool refuses while the module's own spec is not approved. Note in `session.aide` who approved. If the user requests changes, re-delegate to the architect — do NOT edit any file yourself; a revision of an approved plan drops it back to `proposed`, so it needs approval again.
 
-### Stage 5: Build → `aide:build`
+### Stage 5: Build → `aide-build`
 
 **Your job (orchestrator):** Read the plan's status with `aide_frontmatter` (read mode) — and its `brief.aide`'s, if there is one. Build only on `approved`, and only under an approved spec. A plan still `proposed` goes back to Stage 4's approval pause, and a spec set back to `proposed` goes back to Stage 1's; never start a build on either. Then read `plan.aide` and execute it step-by-step — one fresh implementor agent per numbered step. Each implementor checks the same gate itself before touching code.
 
@@ -454,7 +457,7 @@ The architect reads the spec, pulls the playbook, scans the codebase, writes `pl
 
 Do NOT write any code yourself. Do NOT run builds or tests yourself. The implementor handles all of this.
 
-### Stage 6: QA → `aide:qa`
+### Stage 6: QA → `aide-qa`
 
 **Your job (orchestrator):** Confirm the build is complete, then delegate.
 
@@ -465,7 +468,7 @@ Do NOT write any code yourself. Do NOT run builds or tests yourself. The impleme
 
 If the agent reports no issues, skip to completion.
 
-### Stage 7: Fix loop → `aide:fix`
+### Stage 7: Fix loop → `aide-fix`
 
 **The fix loop is autonomous.** QA's todo list is agents checking agents' work — a second pass over the build, not a review point. Do not show the user the findings, do not ask the user to approve the list, and do not narrate the loop. You triage the list yourself, move it to `approved` with `aide_frontmatter`, and run the loop to the end.
 
@@ -499,7 +502,7 @@ When all issues are resolved:
    - The **brain path of the promoted retro** (e.g. `process/retro/2026-05-08-<module>.md`) — the maintainer reads it back to verify the promotion landed — or the explicit statement that QA wrote no `todo.aide`
    - **Only if the user confirmed it:** that the module's `plan.aide` is intentionally empty
 
-   The maintainer verifies the retro, then calls the `aide_cleanup` MCP tool, which refuses — removing nothing — on any unchecked `plan.aide` or `todo.aide` item (naming each one), on a `brief.aide` with no `plan.aide` beside it, or on a path outside the project. A fully checked `todo.aide` in a folder with no `plan.aide` is removed on its own. It returns CLEANED / REFUSED / PARTIAL with the tool's report. If REFUSED, route to the appropriate fix step (e.g. `/aide:fix` for unchecked `todo.aide` items) and re-delegate after.
+   The maintainer verifies the retro, then calls the `aide_cleanup` MCP tool, which refuses — removing nothing — on any unchecked `plan.aide` or `todo.aide` item (naming each one), on a `brief.aide` with no `plan.aide` beside it, or on a path outside the project. A fully checked `todo.aide` in a folder with no `plan.aide` is removed on its own. It returns CLEANED / REFUSED / PARTIAL with the tool's report. If REFUSED, route to the appropriate fix step (e.g. `aide-fix` for unchecked `todo.aide` items) and re-delegate after.
 
 3. **Update `session.aide`.** It is never deleted. Invoke `aide-handoff` to record the closed task and rewrite `## Where this cycle stopped` for the next task.
 
@@ -509,7 +512,7 @@ When all issues are resolved:
 
 Do NOT delete any of these files yourself — always delegate to the maintainer, which removes them only through `aide_cleanup`. Never remove pipeline ephemerals with a shell delete.
 
-### Refactor → `aide:refactor`
+### Refactor → `aide-refactor`
 
 **This is NOT part of the feature pipeline.** Refactor is a separate flow with two modes selected by the `--specs` flag.
 
@@ -546,7 +549,7 @@ Do NOT delete any of these files yourself — always delegate to the maintainer,
 
 #### Mode 2 — Spec-bloat sweep (`--specs`)
 
-This mode is the canonical batched, cascade-aware fix flow when the aligner reports `spec-bloat` items. It exists to avoid the per-spec round-trip pain of running `/aide:spec` or `/aide:synthesize` against every bloated spec one at a time — instead, every rewrite happens in one coordinated sweep with batched diff review.
+This mode is the canonical batched, cascade-aware fix flow when the aligner reports `spec-bloat` items. It exists to avoid the per-spec round-trip pain of running `aide-spec` or `aide-synthesize` against every bloated spec one at a time — instead, every rewrite happens in one coordinated sweep with batched diff review.
 
 1. **Run the aligner.** Delegate to `aide-aligner` scoped to the provided path with explicit focus on the brevity and sibling-redundancy passes (the aligner runs all three passes by default — cascade, brevity, sibling-redundancy). The aligner writes `todo.aide` at every spec where bloat is found, tagged `Misalignment: spec-bloat`. This step is mandatory even if a recent alignment ran — bloat may have shifted since.
 
@@ -570,7 +573,7 @@ This mode is the canonical batched, cascade-aware fix flow when the aligner repo
 
 8. **Report.** Total `.aide` files audited, total bloat items found, items resolved per spec, items rejected as intentional, items remaining (if any), and the final aligner verdict.
 
-### Align → `aide:align`
+### Align → `aide-align`
 
 **This is NOT part of the feature pipeline.** Align is a standalone operation that can run at any time — before, during, or after the feature pipeline. It checks whether specs across the intent tree are internally consistent, comparing child outcomes against ancestor outcomes to detect intent drift.
 
@@ -585,10 +588,10 @@ This mode is the canonical batched, cascade-aware fix flow when the aligner repo
    - That this is a spec-vs-spec alignment check, not a code-vs-spec QA check
 
 3. **Relay results.** The aligner returns a verdict (ALIGNED/MISALIGNED), counts of specs checked and misalignments found broken down by category (cascade / brevity / sibling-redundancy), and `todo.aide` paths for any misaligned nodes. Present this to the user. The recommended next step depends on the dominant category:
-   - **Cascade or sibling-redundancy issues dominate** → suggest `/aide:spec` on the flagged specs to resolve them one at a time
-   - **Brevity (`spec-bloat`) issues dominate** → suggest `/aide:refactor --specs <path>` for a batched cascade-aware sweep instead of per-spec rewrites
+   - **Cascade or sibling-redundancy issues dominate** → suggest `aide-spec` on the flagged specs to resolve them one at a time
+   - **Brevity (`spec-bloat`) issues dominate** → suggest `aide-refactor --specs <path>` for a batched cascade-aware sweep instead of per-spec rewrites
 
-**Suggesting alignment (proactive guidance):** The orchestrator should suggest `/aide:align` in two situations — it is a suggestion, not automatic invocation:
+**Suggesting alignment (proactive guidance):** The orchestrator should suggest an alignment check in two situations — it is a suggestion, not automatic invocation:
 - When `aide_discover` output shows `[misaligned]` on any spec in the tree
 - When a spec edit (Stage 1) modifies `outcomes.desired` or `outcomes.undesired` — a changed outcome may now conflict with a child or ancestor spec
 
@@ -609,5 +612,5 @@ This mode is the canonical batched, cascade-aware fix flow when the aligner repo
 - **Retro is promoted.** When the fix loop closes, extract the `## Retro` section and persist it to `process/retro/` in the brain. This is how the pipeline learns.
 - **No shortcuts.** Even if the task seems trivial, the pipeline exists to maintain intent alignment. A "simple" task handled outside the pipeline is how drift starts. Always delegate.
 - **Never start an `/aide` session.** The user opens every `/aide` session themselves. Do not start, fork or hand off to a session whose brief runs `/aide` or the AIDE orchestrator, even when the user says "let's start a new session". That means they will open one; make sure `session.aide` is current and everything is committed, then stop. Starting other sessions (a research task, a fix in another repo) is fine. An agent-started `/aide` session also collides with the observer's one open session per project.
-- **Suggest alignment, don't force it.** When discover output shows `[misaligned]` on any spec, or when a spec edit touches outcomes, suggest `/aide:align` to the user. Do not invoke it automatically — misalignment is informational, not a pipeline gate. The user decides whether to act.
+- **Suggest alignment, don't force it.** When discover output shows `[misaligned]` on any spec, or when a spec edit touches outcomes, suggest an alignment check to the user. Do not invoke it automatically — misalignment is informational, not a pipeline gate. The user decides whether to act.
 - **`.aide/session.aide` is written by `aide-spec-writer`, never by you, and never deleted.** You hold the content (current stage, task links, settled decisions, where the cycle stopped) because the conversation belongs to you. But the canonical-format write belongs to the spec-writer (same agent that owns `.aide` frontmatter). Boot creates it with `aide_scaffold type=session` when it is missing; delegate an UPDATE whenever anything changes what the file says, from the first piece of work on — keep it up to date as you work. If you find yourself about to call Write/Edit on `.aide/session.aide`, STOP — construct a delegation prompt instead.

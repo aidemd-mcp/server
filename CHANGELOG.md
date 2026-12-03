@@ -2,9 +2,28 @@
 
 All notable changes to `@aidemd-mcp/aidemd` (published as `@aidemd-mcp/server` up to 0.20.6) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-Bullets that change an AIDE file format start with `[migration]` and carry `Detect`, `Migrate` and `Confirm` lines. The `aide-upgrader` agent reads those bullets at the end of every `/aide:upgrade` to bring a project's own files up to date.
+Bullets that change an AIDE file format start with `[migration]` and carry `Detect`, `Migrate` and `Confirm` lines. The `aide-upgrader` agent reads those bullets at the end of every AIDE upgrade to bring a project's own files up to date.
 
 ## [Unreleased]
+
+### Changed
+
+- AIDE ships no slash commands. The `/aide:*` commands are now hidden skills: `aide-spec`, `aide-research`, `aide-synthesize`, `aide-plan`, `aide-build`, `aide-qa`, `aide-fix`, `aide-align`, `aide-refactor`, `aide-brain`, `aide-upgrade` and `aide-update-playbook`; `/aide:handoff` is gone, since the `aide-handoff` skill already did its job. You type `/aide` and talk to the agent; it runs the right skill for each request.
+- The `kanban` skill is hidden too. Ask for board work in plain words ("move that task to Done") and the agent runs it.
+- [migration] The old `/aide:*` command files are retired; each phase is now a hidden `aide-*` skill that `/aide` runs.
+  - Detect: a file named `align.md`, `brain.md`, `build.md`, `fix.md`, `handoff.md`, `plan.md`, `qa.md`, `refactor.md`, `research.md`, `spec.md`, `synthesize.md`, `update-playbook.md` or `upgrade.md` in the `aide` folder of the framework's command folder (for Claude Code, `.claude/commands/aide/`).
+  - Migrate: the `aide-*` skills arrive through `aide_upgrade`'s `skills` category; the old files go through its `retired` category, which removes each one whose content matches a version AIDE released, then the `aide` folder if nothing else is left in it, and keeps and names any file the user edited. The confirmation lists the files to remove and names each edited file that stays. Never a hand delete, and nothing else in the command folder is touched.
+  - Confirm: once, as a batch.
+- The brain config's `config` section no longer names a slash command. `aide_upgrade` offers the new text as an outdated section, through the brain config flow.
+- `aide_init` and `aide_upgrade` install the aide-tree launcher with the `methodology` category.
+
+### Added
+
+- `aide_upgrade` has a `retired` category: it removes files AIDE once installed and no longer ships, but only those unchanged since an AIDE release, and keeps and names any you edited. Every published package carries the fingerprints of each released version of those files.
+
+### Removed
+
+- The `commands` category of `aide_init` and `aide_upgrade`, and every `/aide:*` command file.
 
 ## [0.24.0] - 2026-12-01
 

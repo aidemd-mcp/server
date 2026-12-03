@@ -5,7 +5,6 @@ import {
 	listReferencePages,
 	getCanonicalPath,
 } from "@/service/install/initContent/index.js";
-import { COMMANDS } from "@/service/install/scaffoldCommands/index.js";
 
 /**
  * A single deliverable artifact with its namespaced slug and repo-relative
@@ -23,12 +22,10 @@ export interface ArtifactEntry {
  *
  * Categories covered:
  * - `docs/*`        — methodology docs (from listMethodologyDocs)
- * - `commands/*`    — slash commands (from COMMANDS)
  * - `agents/*`      — pipeline agent files (from listAgents)
  * - `skills/*`      — skill templates (from listSkills)
  * - `reference/*`   — tool and hook reference pages (from listReferencePages)
  * - `bin/*`         — binary helpers
- * - `extensions/*`  — IDE extensions
  */
 export default function enumerateArtifacts(): ArtifactEntry[] {
 	const entries: ArtifactEntry[] = [];
@@ -37,15 +34,6 @@ export default function enumerateArtifacts(): ArtifactEntry[] {
 		entries.push({
 			slug: `docs/${doc.hostFilename.replace(/\.md$/, "")}`,
 			repoPath: getCanonicalPath(doc.canonical),
-		});
-	}
-
-	for (const cmd of COMMANDS) {
-		// cmd.canonical already carries the category prefix (e.g. "commands/aide/spec")
-		// so it is the slug directly — no additional prefix needed.
-		entries.push({
-			slug: cmd.canonical,
-			repoPath: getCanonicalPath(cmd.canonical),
 		});
 	}
 
@@ -76,11 +64,6 @@ export default function enumerateArtifacts(): ArtifactEntry[] {
 	entries.push({
 		slug: "bin/aide-tree",
 		repoPath: ".aide/bin/aide-tree.mjs",
-	});
-
-	entries.push({
-		slug: "extensions/vscode/aide-markdown",
-		repoPath: "extensions/vscode/aide-markdown-0.0.1.vsix",
 	});
 
 	return entries;

@@ -41,9 +41,9 @@ wrong by definition.
 - \`aide_scaffold\` — create a new \`.aide\` file
 - \`aide_validate\` — check spec layout for drift or issues
 - \`aide_init\` — bootstrap AIDE into a new project (first-time setup)
-- \`aide_upgrade\` — update/sync/refresh AIDE docs, commands, agents, and skills to the latest canonical versions (use this when asked to "update AIDE", "update the docs", or "sync the methodology")
+- \`aide_upgrade\` — update/sync/refresh AIDE docs, agents, and skills to the latest canonical versions (use this when asked to "update AIDE", "update the docs", or "sync the methodology")
 
-**Invoking \`/aide\` and \`/aide:*\`:** typing \`/aide\` loads the \`aide\` skill (\`.claude/skills/aide/SKILL.md\`); when it is not already loaded, your **first action** must be to invoke it via the \`Skill\` tool: \`Skill(skill="aide", args=...)\`. It runs the \`aide-observer\` skill, then the \`aide-orchestrator\` skill, which holds the orchestrator prose and the **MANDATORY BOOT SEQUENCE**. For \`/aide:*\` commands, invoke the matching skill when there is one. Do NOT skip the skill, and do NOT respond to the user's request before the boot sequence completes — skipping boot means orchestrating a methodology you don't know.
+**Invoking \`/aide\`:** typing \`/aide\` loads the \`aide\` skill (\`.claude/skills/aide/SKILL.md\`); when it is not already loaded, your **first action** must be to invoke it via the \`Skill\` tool: \`Skill(skill="aide", args=...)\`. It runs the \`aide-observer\` skill, then the \`aide-orchestrator\` skill, which holds the orchestrator prose and the **MANDATORY BOOT SEQUENCE**. Every other AIDE skill is hidden and runs when a request matches it; the user only ever types \`/aide\`. Do NOT skip the skill, and do NOT respond to the user's request before the boot sequence completes — skipping boot means orchestrating a methodology you don't know.
 `;
 
 /** Read a file, returning empty string if it doesn't exist. */

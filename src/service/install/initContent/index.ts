@@ -18,9 +18,9 @@ const METHODOLOGY_MARKER = "<!-- aide-methodology -->";
  * never find the canonical files. src/ and dist/ are siblings under the repo
  * root at the same depth, so the same four-hop walk reaches the root whether
  * this file runs from src/tools/init/initContent/ or dist/tools/init/initContent/.
- * Canonical content lives under three subtrees of the repo root — `.aide/docs/`
+ * Canonical content lives under several subtrees of the repo root — `.aide/docs/`
  * for methodology, `.aide/reference/` for the tool and hook reference pages,
- * and `.claude/commands/aide/` for slash command templates —
+ * and `.claude/agents/` and `.claude/skills/` for agent and skill files —
  * so DOC_PATHS values carry the subtree prefix and we resolve from the root.
  * The changelog is the one exception: it is read from the repo root itself
  * (`CHANGELOG.md`), which the same four-hop walk reaches from `src/` and from
@@ -42,23 +42,11 @@ const DOC_PATHS = {
 	"progressive-disclosure": ".aide/docs/progressive-disclosure.md",
 	"agent-readable-code": ".aide/docs/agent-readable-code.md",
 	"automated-qa": ".aide/docs/automated-qa.md",
-	"commands/aide/research": ".claude/commands/aide/research.md",
-	"commands/aide/spec": ".claude/commands/aide/spec.md",
-	"commands/aide/plan": ".claude/commands/aide/plan.md",
-	"commands/aide/build": ".claude/commands/aide/build.md",
-	"commands/aide/qa": ".claude/commands/aide/qa.md",
-	"commands/aide/fix": ".claude/commands/aide/fix.md",
 	"plan-aide": ".aide/docs/plan-aide.md",
 	"todo-aide": ".aide/docs/todo-aide.md",
 	"brief-aide": ".aide/docs/brief-aide.md",
 	"session-aide": ".aide/docs/session-aide.md",
 	"brain-aide": ".aide/docs/brain-aide.md",
-	"commands/aide/synthesize": ".claude/commands/aide/synthesize.md",
-	"commands/aide/upgrade": ".claude/commands/aide/upgrade.md",
-	"commands/aide/update-playbook": ".claude/commands/aide/update-playbook.md",
-	"commands/aide/refactor": ".claude/commands/aide/refactor.md",
-	"commands/aide/brain": ".claude/commands/aide/brain.md",
-	"commands/aide/handoff": ".claude/commands/aide/handoff.md",
 	"agents/aide/aide-spec-writer": ".claude/agents/aide/aide-spec-writer.md",
 	"agents/aide/aide-domain-expert": ".claude/agents/aide/aide-domain-expert.md",
 	"agents/aide/aide-strategist": ".claude/agents/aide/aide-strategist.md",
@@ -71,7 +59,6 @@ const DOC_PATHS = {
 	"agents/aide/aide-maintainer": ".claude/agents/aide/aide-maintainer.md",
 	"agents/aide/aide-upgrader": ".claude/agents/aide/aide-upgrader.md",
 	"agents/kanban/kanban-maintainer": ".claude/agents/kanban/kanban-maintainer.md",
-	"commands/aide/align": ".claude/commands/aide/align.md",
 	"cascading-alignment": ".aide/docs/cascading-alignment.md",
 	"changelog": "CHANGELOG.md",
 	"skills/study-playbook": ".claude/skills/study-playbook/SKILL.md",
@@ -82,6 +69,18 @@ const DOC_PATHS = {
 	"skills/kanban": ".claude/skills/kanban/SKILL.md",
 	"skills/aide-brain-author": ".claude/skills/aide-brain-author/SKILL.md",
 	"skills/aide-observer": ".claude/skills/aide-observer/SKILL.md",
+	"skills/aide-spec": ".claude/skills/aide-spec/SKILL.md",
+	"skills/aide-research": ".claude/skills/aide-research/SKILL.md",
+	"skills/aide-synthesize": ".claude/skills/aide-synthesize/SKILL.md",
+	"skills/aide-plan": ".claude/skills/aide-plan/SKILL.md",
+	"skills/aide-build": ".claude/skills/aide-build/SKILL.md",
+	"skills/aide-qa": ".claude/skills/aide-qa/SKILL.md",
+	"skills/aide-fix": ".claude/skills/aide-fix/SKILL.md",
+	"skills/aide-align": ".claude/skills/aide-align/SKILL.md",
+	"skills/aide-refactor": ".claude/skills/aide-refactor/SKILL.md",
+	"skills/aide-upgrade": ".claude/skills/aide-upgrade/SKILL.md",
+	"skills/aide-brain": ".claude/skills/aide-brain/SKILL.md",
+	"skills/aide-update-playbook": ".claude/skills/aide-update-playbook/SKILL.md",
 	"bin/aide-tree": ".aide/bin/aide-tree.mjs",
 	"reference/tools/index": ".aide/reference/tools/index.md",
 	"reference/tools/aide_info": ".aide/reference/tools/aide_info.md",
@@ -207,6 +206,18 @@ const SKILL_DOCS: readonly SkillDocEntry[] = [
 	{ canonical: "skills/kanban", hostPath: "kanban/SKILL.md" },
 	{ canonical: "skills/aide-brain-author", hostPath: "aide-brain-author/SKILL.md" },
 	{ canonical: "skills/aide-observer", hostPath: "aide-observer/SKILL.md" },
+	{ canonical: "skills/aide-spec", hostPath: "aide-spec/SKILL.md" },
+	{ canonical: "skills/aide-research", hostPath: "aide-research/SKILL.md" },
+	{ canonical: "skills/aide-synthesize", hostPath: "aide-synthesize/SKILL.md" },
+	{ canonical: "skills/aide-plan", hostPath: "aide-plan/SKILL.md" },
+	{ canonical: "skills/aide-build", hostPath: "aide-build/SKILL.md" },
+	{ canonical: "skills/aide-qa", hostPath: "aide-qa/SKILL.md" },
+	{ canonical: "skills/aide-fix", hostPath: "aide-fix/SKILL.md" },
+	{ canonical: "skills/aide-align", hostPath: "aide-align/SKILL.md" },
+	{ canonical: "skills/aide-refactor", hostPath: "aide-refactor/SKILL.md" },
+	{ canonical: "skills/aide-upgrade", hostPath: "aide-upgrade/SKILL.md" },
+	{ canonical: "skills/aide-brain", hostPath: "aide-brain/SKILL.md" },
+	{ canonical: "skills/aide-update-playbook", hostPath: "aide-update-playbook/SKILL.md" },
 ];
 
 /**

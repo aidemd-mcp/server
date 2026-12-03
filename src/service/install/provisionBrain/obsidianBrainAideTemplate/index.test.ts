@@ -560,14 +560,15 @@ describe("config section ships the Obsidian wiring flow", () => {
 		expect(result.config).toContain("last entry of `mcpServerConfig.args`");
 	});
 
-	it("config mentions /aide:brain config (the argument shape for Obsidian wiring)", async () => {
+	it("config gives the argument shape for Obsidian wiring and names no slash command", async () => {
 		const content = await getTemplate();
 		const result = parseBrainAideFromString(content);
 
 		expect(result.kind).toBe("ok");
 		if (result.kind !== "ok") return;
 
-		expect(result.config).toContain("/aide:brain config");
+		expect(result.config).toContain("`config [<absolute-path>]`");
+		expect(result.config).not.toContain("/aide:");
 	});
 
 	it("config contains a restart-style instruction", async () => {

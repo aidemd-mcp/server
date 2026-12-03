@@ -15,12 +15,6 @@ import type {
 
 vi.mock("@/service/install/detectFramework/index.js");
 vi.mock("@/service/install/initContent/index.js");
-vi.mock("@/service/install/scaffoldCommands/index.js", () => ({
-	COMMANDS: [
-		{ canonical: "commands/aide/spec", hostPath: "aide/spec.md", displayName: "aide:spec" },
-		{ canonical: "commands/aide/research", hostPath: "aide/research.md", displayName: "aide:research" },
-	],
-}));
 vi.mock("./compareFile/index.js");
 vi.mock("./spliceStub/index.js");
 vi.mock("./buildVersionsMeta/index.js");
@@ -28,6 +22,7 @@ vi.mock("./checkMcpConfig/index.js");
 vi.mock("./checkIdeConfig/index.js");
 vi.mock("./checkHooksConfig/index.js");
 vi.mock("./checkReference/index.js");
+vi.mock("./checkRetiredFiles/index.js");
 vi.mock("@/service/install/scaffoldReadme/index.js");
 // Only the default export (file IO) is mocked; parseBrainAideFromString stays real because
 // readBrainMigrationNotice parses the bundled template with it.
@@ -45,6 +40,7 @@ import checkMcpConfig from "./checkMcpConfig/index.js";
 import { checkZedConfig, checkVscodeExtension } from "./checkIdeConfig/index.js";
 import checkHooksConfig from "./checkHooksConfig/index.js";
 import checkReference from "./checkReference/index.js";
+import checkRetiredFiles from "./checkRetiredFiles/index.js";
 import scaffoldReadme from "@/service/install/scaffoldReadme/index.js";
 import parseBrainAide from "@/service/parseBrainAide/index.js";
 import upgrade, { UpgradeInput } from "./index.js";
@@ -149,6 +145,7 @@ function wireDefaultMocks(config: FrameworkConfig = CLAUDE_CONFIG) {
 			category: "hooks",
 		},
 	]);
+	vi.mocked(checkRetiredFiles).mockResolvedValue([]);
 	vi.mocked(checkReference).mockResolvedValue([
 		{
 			name: ".aide/reference/tools/index.md",
@@ -186,13 +183,11 @@ describe("upgrade", () => {
 	it("reports differs in methodology-docs category when docs have drifted", async () => {
 		wireDefaultMocks();
 
-		// First doc differs, second matches, versions match, commands match
+		// First doc differs, second matches, versions match
 		vi.mocked(compareFile)
 			.mockResolvedValueOnce("differs")   // aide-spec.md
 			.mockResolvedValueOnce("matches")   // aide-template.md
-			.mockResolvedValueOnce("matches")   // versions.json
-			.mockResolvedValueOnce("matches")   // aide command
-			.mockResolvedValueOnce("matches");  // aide:research
+			.mockResolvedValueOnce("matches");  // versions.json
 
 		const result = await upgrade(tempDir);
 
@@ -206,8 +201,8 @@ describe("upgrade", () => {
 		expect(differingFile?.canonicalContent).toBe("canonical content");
 
 		// Other categories should still report all matching
-		const cmdsCat = findCategory(result, "commands");
-		expect(cmdsCat!.summary.differs).toBe(0);
+		const agentsCat = findCategory(result, "agents");
+		expect(agentsCat!.summary.differs).toBe(0);
 	});
 
 	// ── Test 3: MCP config malformed → mcp category reports malformed ────────
@@ -254,9 +249,7 @@ describe("upgrade", () => {
 		vi.mocked(compareFile)
 			.mockResolvedValueOnce("missing")   // aide-spec.md
 			.mockResolvedValueOnce("matches")   // aide-template.md
-			.mockResolvedValueOnce("matches")   // versions.json
-			.mockResolvedValueOnce("matches")   // aide command
-			.mockResolvedValueOnce("matches");  // aide:research
+			.mockResolvedValueOnce("matches");  // versions.json
 
 		const result = await upgrade(tempDir);
 
@@ -277,9 +270,11 @@ describe("upgrade", () => {
 		expect(categories).toContain("methodology-docs");
 		expect(categories).toContain("version-metadata");
 		expect(categories).toContain("reference");
-		expect(categories).toContain("commands");
 		expect(categories).toContain("agents");
 		expect(categories).toContain("skills");
+		expect(categories).toContain("retired");
+		expect(categories).not.toContain("commands");
+		expect(categories[categories.indexOf("skills") + 1]).toBe("retired");
 		expect(categories).toContain("mcp");
 		expect(categories).toContain("ide");
 
@@ -296,9 +291,9 @@ describe("upgrade", () => {
 		expect(versionCat!.files).toHaveLength(1);
 		expect(versionCat!.files[0].name).toContain("versions.json");
 
-		// commands should have 2 entries (from COMMANDS mock)
-		const cmdsCat = findCategory(result, "commands");
-		expect(cmdsCat!.files).toHaveLength(2);
+		// retired is empty when checkRetiredFiles finds nothing on disk
+		const retiredCat = findCategory(result, "retired");
+		expect(retiredCat!.files).toHaveLength(0);
 
 		// ide should have 1 entry (zed only — vscode extension not yet built)
 		const ideCat = findCategory(result, "ide");
@@ -346,9 +341,7 @@ describe("upgrade", () => {
 		vi.mocked(compareFile)
 			.mockResolvedValueOnce("differs")   // aide-spec.md
 			.mockResolvedValueOnce("missing")   // aide-template.md
-			.mockResolvedValueOnce("matches")   // versions.json
-			.mockResolvedValueOnce("matches")   // aide command
-			.mockResolvedValueOnce("matches");  // aide:research
+			.mockResolvedValueOnce("matches");  // versions.json
 
 		const result = await upgrade(tempDir);
 
@@ -521,8 +514,6 @@ describe("upgrade — response shaping (server-handler logic)", () => {
 		vi.mocked(compareFile)
 			.mockResolvedValueOnce("differs")
 			.mockResolvedValueOnce("differs")
-			.mockResolvedValueOnce("differs")
-			.mockResolvedValueOnce("differs")
 			.mockResolvedValueOnce("differs");
 
 		const result = await upgrade(tempDir);
@@ -551,10 +542,10 @@ describe("upgrade — response shaping (server-handler logic)", () => {
 	it("category filter: returns only the specified category", async () => {
 		wireDefaultMocks();
 		const result = await upgrade(tempDir);
-		const filtered = filterCategory(result, "commands");
+		const filtered = filterCategory(result, "retired");
 
 		expect(filtered.categories.length).toBe(1);
-		expect(filtered.categories[0].category).toBe("commands");
+		expect(filtered.categories[0].category).toBe("retired");
 	});
 
 	it("category filter: retains canonicalContent on differing files", async () => {
@@ -562,12 +553,10 @@ describe("upgrade — response shaping (server-handler logic)", () => {
 		vi.mocked(compareFile)
 			.mockResolvedValueOnce("differs")   // aide-spec.md
 			.mockResolvedValueOnce("differs")   // aide-template.md
-			.mockResolvedValueOnce("matches")   // versions.json
-			.mockResolvedValueOnce("differs")   // aide command
-			.mockResolvedValueOnce("differs");  // aide:research
+			.mockResolvedValueOnce("matches");  // versions.json
 
 		const result = await upgrade(tempDir);
-		const filtered = filterCategory(result, "commands");
+		const filtered = filterCategory(result, "methodology-docs");
 
 		const differing = filtered.categories[0].files.filter((f) => f.status === "differs");
 		expect(differing.length).toBeGreaterThan(0);
@@ -614,9 +603,7 @@ describe("upgrade — apply mode (handler simulation)", () => {
 		vi.mocked(compareFile)
 			.mockResolvedValueOnce("differs")   // aide-spec.md
 			.mockResolvedValueOnce("missing")   // aide-template.md
-			.mockResolvedValueOnce("matches")   // versions.json
-			.mockResolvedValueOnce("matches")   // aide command
-			.mockResolvedValueOnce("matches");  // aide:research
+			.mockResolvedValueOnce("matches");  // versions.json
 
 		// applyFiles maps differs→updated, missing→created
 		vi.mocked(applyFiles).mockImplementation(async (files) =>
@@ -643,8 +630,6 @@ describe("upgrade — apply mode (handler simulation)", () => {
 		vi.mocked(compareFile)
 			.mockResolvedValueOnce("differs")
 			.mockResolvedValueOnce("differs")
-			.mockResolvedValueOnce("matches")
-			.mockResolvedValueOnce("matches")
 			.mockResolvedValueOnce("matches");
 
 		vi.mocked(applyFiles).mockImplementation(async (files) =>
@@ -684,10 +669,10 @@ describe("upgrade — apply mode (handler simulation)", () => {
 		vi.mocked(applyFiles).mockImplementation(async (files) => files);
 
 		const result = await upgrade(tempDir);
-		const applied = await simulateApplyMode(result, "commands");
+		const applied = await simulateApplyMode(result, "agents");
 
 		expect(applied).toHaveLength(1);
-		expect(applied[0].category).toBe("commands");
+		expect(applied[0].category).toBe("agents");
 	});
 });
 
@@ -788,7 +773,7 @@ describe("UpgradeInput — targetVersion", () => {
 	);
 
 	it.each([
-		{ category: "commands", targetVersion: "0.13.1" },
+		{ category: "agents", targetVersion: "0.13.1" },
 		{ category: "brain", targetVersion: "0.13.1" },
 	])("rejects targetVersion with another category: %j", (input) => {
 		expect(UpgradeInput.safeParse(input).success).toBe(false);
@@ -861,6 +846,51 @@ describe("upgrade — reference category", () => {
 		]);
 		const docsCat = findCategory(result, "methodology-docs")!;
 		expect(docsCat.files.some((f) => f.filePath.startsWith(referenceRoot))).toBe(false);
+	});
+});
+
+describe("upgrade — retired category", () => {
+	it("is called with the project root and framework config and sits right after skills", async () => {
+		wireDefaultMocks();
+
+		const result = await upgrade(tempDir);
+
+		expect(vi.mocked(checkRetiredFiles)).toHaveBeenCalledWith({ projectRoot: tempDir, config: CLAUDE_CONFIG });
+		const order = result.categories.map((c) => c.category);
+		expect(order[order.indexOf("skills") + 1]).toBe("retired");
+		expect(order).not.toContain("commands");
+	});
+
+	it("carries retired and edited results without canonicalContent", async () => {
+		wireDefaultMocks();
+		vi.mocked(checkRetiredFiles).mockResolvedValue([
+			{
+				name: ".claude/commands/aide/align.md",
+				filePath: join(tempDir, ".claude", "commands", "aide", "align.md"),
+				status: "retired",
+				category: "retired",
+			},
+			{
+				name: ".claude/commands/aide/spec.md",
+				filePath: join(tempDir, ".claude", "commands", "aide", "spec.md"),
+				status: "edited",
+				category: "retired",
+			},
+		]);
+
+		const result = await upgrade(tempDir);
+
+		const retiredCat = findCategory(result, "retired")!;
+		expect(retiredCat.summary.total).toBe(2);
+		expect(retiredCat.files.map((f) => f.status)).toEqual(["retired", "edited"]);
+		for (const file of retiredCat.files) {
+			expect(file).not.toHaveProperty("canonicalContent");
+		}
+	});
+
+	it("accepts retired and rejects commands as an input category", () => {
+		expect(UpgradeInput.safeParse({ category: "retired" }).success).toBe(true);
+		expect(UpgradeInput.safeParse({ category: "commands" }).success).toBe(false);
 	});
 });
 

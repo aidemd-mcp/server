@@ -10,7 +10,7 @@ description: >
   skill is the orchestration layer: it gathers content from the
   invoking agent's conversation context and delegates the actual
   write to the `aide-spec-writer` agent in `session.aide` mode.
-  Invoke this skill when the user types `/aide:handoff`, asks to "save
+  Invoke this skill when the user asks to "save
   the session" or "record where we are", and whenever anything changes
   what `session.aide` says — a stage starts or completes, a decision
   is settled, an invariant is added, a task moves, a release ships, or
@@ -21,7 +21,7 @@ description: >
 user-invocable: false
 ---
 
-# /aide:handoff — Session Handoff
+# aide-handoff — Session Handoff
 
 Record current pipeline state to `.aide/session.aide`. This skill owns the orchestration; the `aide-spec-writer` agent owns the actual file write (it transcribes orchestrator-supplied state into the canonical format). Nothing deletes `session.aide`; it is long-lived and rewritten as features close. See [session.aide spec](../../../.aide/docs/session-aide.md) for the file format.
 

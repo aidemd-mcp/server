@@ -11,7 +11,6 @@ import type {
 } from "@/types/index.js";
 import detectFramework from "@/service/install/detectFramework/index.js";
 import { readCanonicalDoc, listMethodologyDocs, listAgents, listSkills } from "@/service/install/initContent/index.js";
-import { COMMANDS } from "@/service/install/scaffoldCommands/index.js";
 import scaffoldReadme from "@/service/install/scaffoldReadme/index.js";
 import resolveProjectRoot from "./resolveProjectRoot/index.js";
 import compareFile from "./compareFile/index.js";
@@ -21,6 +20,7 @@ import checkBrainConfig from "./checkBrainConfig/index.js";
 import checkMcpConfig from "./checkMcpConfig/index.js";
 import checkHooksConfig from "./checkHooksConfig/index.js";
 import checkReference from "./checkReference/index.js";
+import checkRetiredFiles from "./checkRetiredFiles/index.js";
 import { checkZedConfig } from "./checkIdeConfig/index.js";
 
 const brainChangeTargets: BrainChangeTarget[] = [...brainContract.map(({ marker }) => marker), "launcher"];
@@ -39,9 +39,9 @@ export const UpgradeInput = z.object({
 		.optional()
 		.describe("Custom project root path (defaults to server working directory)"),
 	category: z
-		.enum(["pointer-stub", "methodology-docs", "version-metadata", "reference", "commands", "agents", "skills", "mcp", "ide", "readme", "brain", "hooks"])
+		.enum(["pointer-stub", "methodology-docs", "version-metadata", "reference", "agents", "skills", "retired", "mcp", "ide", "readme", "brain", "hooks"])
 		.optional()
-		.describe("When provided, applies that category. For package-owned categories the call writes all differs/missing files to disk and returns a manifest (no canonicalContent). For `brain` it inserts missing sections (no `brainChange`), previews one change (`brainChange` alone), or applies it (`brainChange` + `beforeHash`); it never rewrites an existing section outside an applied change. When omitted, return all categories as metadata-only summaries (no canonicalContent fields)."),
+		.describe("When provided, applies that category. For package-owned categories the call writes all differs/missing files to disk and returns a manifest (no canonicalContent). For `brain` it inserts missing sections (no `brainChange`), previews one change (`brainChange` alone), or applies it (`brainChange` + `beforeHash`); it never rewrites an existing section outside an applied change. For `retired` the call removes only files whose bytes match a released version and keeps edited ones. When omitted, return all categories as metadata-only summaries (no canonicalContent fields)."),
 	brainChange: z
 		.enum(BRAIN_CHANGE_TARGETS)
 		.optional()
@@ -142,7 +142,6 @@ export default async function upgrade(
 	const config = await detectFramework(projectRoot, framework);
 
 	const docHubAbsolute = join(projectRoot, config.docHubDir);
-	const commandDirAbsolute = join(projectRoot, config.commandDir);
 	const agentDirAbsolute = join(projectRoot, config.agentDir);
 	const skillDirAbsolute = join(projectRoot, config.skillDir);
 
@@ -186,22 +185,7 @@ export default async function upgrade(
 	// ── c2. Tool and hook reference ──────────────────────────────────────────
 	const referenceResults = await checkReference({ projectRoot, docHubDir: config.docHubDir });
 
-	// ── d. Commands ──────────────────────────────────────────────────────────
-	const commandResults: UpgradeFileResult[] = [];
-	for (const cmd of COMMANDS) {
-		const hostPath = join(commandDirAbsolute, cmd.hostPath);
-		const canonical = readCanonicalDoc(cmd.canonical);
-		const status = await compareFile(hostPath, canonical);
-		commandResults.push({
-			name: cmd.displayName,
-			filePath: hostPath,
-			status,
-			category: "commands",
-			...(status !== "matches" ? { canonicalContent: canonical } : {}),
-		});
-	}
-
-	// ── e. Agents ────────────────────────────────────────────────────────────
+	// ── d. Agents ────────────────────────────────────────────────────────────
 	const agentResults: UpgradeFileResult[] = [];
 	for (const entry of listAgents()) {
 		const hostPath = join(agentDirAbsolute, entry.hostFilename);
@@ -216,7 +200,7 @@ export default async function upgrade(
 		});
 	}
 
-	// ── f. Skills ────────────────────────────────────────────────────────────
+	// ── e. Skills ────────────────────────────────────────────────────────────
 	const skillResults: UpgradeFileResult[] = [];
 	for (const entry of listSkills()) {
 		const hostPath = join(skillDirAbsolute, entry.hostPath);
@@ -230,6 +214,9 @@ export default async function upgrade(
 			...(status !== "matches" ? { canonicalContent: canonical } : {}),
 		});
 	}
+
+	// ── f. Retired files ─────────────────────────────────────────────────────
+	const retiredResults = await checkRetiredFiles({ projectRoot, config });
 
 	// ── g. MCP config ────────────────────────────────────────────────────────
 	const mcpResult = await checkMcpConfig(join(projectRoot, config.mcpConfigPath), targetVersion);
@@ -268,9 +255,9 @@ export default async function upgrade(
 		buildCategoryResult("methodology-docs", docResults),
 		buildCategoryResult("version-metadata", versionResults),
 		buildCategoryResult("reference", referenceResults),
-		buildCategoryResult("commands", commandResults),
 		buildCategoryResult("agents", agentResults),
 		buildCategoryResult("skills", skillResults),
+		buildCategoryResult("retired", retiredResults),
 		buildCategoryResult("mcp", [mcpResult]),
 		buildCategoryResult("ide", [zedResult]),
 		buildCategoryResult("readme", [readmeFileResult]),

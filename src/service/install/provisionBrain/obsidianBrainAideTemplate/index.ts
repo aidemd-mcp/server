@@ -31,7 +31,7 @@ export const MCPVAULT_COMMAND = "mcpvault";
  * The path slot in `mcpServerConfig.args` is always YAML null
  * in the emitted output — the structural unwired-slot signal carried by the typed
  * `(string | null)[]` schema. The agent fills the null slot with the user's real
- * path via `/aide:brain config`, then runs sync; sync writes the wired entry to
+ * path via the brain config flow, then runs sync; sync writes the wired entry to
  * `.mcp.json` and refuses to write null-bearing args. The integration's
  * `<!-- aide-config-start -->` body section carries the full wiring flow prose,
  * including the post-sync seeding step, which reads the published section
@@ -45,7 +45,7 @@ export const MCPVAULT_COMMAND = "mcpvault";
  *   into the brain. `orientation` is the agent-facing briefing `aide_brain` returns
  *   (tools to reach the brain, entry points to start from, and a pointer to the
  *   per-project task folders and the kanban index that links its guides). `config` is the Obsidian wiring and seeding flow
- *   `/aide:brain config` runs. Both are user-editable post-scaffold.
+ *   the brain config flow runs. Both are user-editable post-scaffold.
  *
  * - **Seed sections** are install-time bytes written into the user's brain at
  *   their contract `seedPath`, once, when absent. All are user-editable
@@ -73,7 +73,7 @@ export const MCPVAULT_COMMAND = "mcpvault";
  *   `args` parses to `[null]`. No platform branching and no launch mode. The path slot in
  *   `mcpServerConfig.args` is a bare-dash YAML null line: no quoted empty string, no
  *   literal-string sentinel, no `${...}` interpolation at the unwired slot. The user fills
- *   the slot via `/aide:brain config`.
+ *   the slot via the brain config flow.
  * - Heading levels: the playbook-index and study-playbook sections use `## ` for
  *   top-level sub-sections under their `# ` title, since these sections are seeded
  *   into standalone files where `## ` is the natural sub-heading level. The
@@ -123,7 +123,7 @@ export default function obsidianBrainAideTemplate(): string {
 		`\n` +
 		`The frontmatter also carries the board location the observer reads to show this project's kanban board: \`kanban.source\` is \`folder\` and \`kanban.path\` is the absolute path of the vault's \`kanban\` folder. YAML null at \`kanban.path\` means it has not been filled in yet. The brain works without it; only the observer's board needs it.\n` +
 		`\n` +
-		`Argument shape (Obsidian only): \`/aide:brain config [<absolute-path>]\`.\n` +
+		`Argument shape (Obsidian only): \`config [<absolute-path>]\` — the brain config flow takes an optional absolute vault path.\n` +
 		`\n` +
 		`This flow has two paths that NEVER overlap in the same session: WIRING and\n` +
 		`SEEDING. Wiring edits \`brain.aide\` and runs sync, then STOPS — the brain MCP\n` +
@@ -172,11 +172,11 @@ export default function obsidianBrainAideTemplate(): string {
 		`   it. Emit this message verbatim and end the flow:\n` +
 		`\n` +
 		`   > Sync wrote the brain entry. Restart Claude Code so the brain MCP server\n` +
-		`   > picks up the new entry, then re-run \`/aide:brain config\` to seed the\n` +
+		`   > picks up the new entry, then ask \`/aide\` to run the brain config again to seed the\n` +
 		`   > entry-point artifacts into your brain.\n` +
 		`\n` +
-		`   **Do not output the sync command for the user to run** — \`/aide:brain config\`\n` +
-		`   completes wiring inside the slash-command session, never by handing the user\n` +
+		`   **Do not output the sync command for the user to run** — the brain config flow\n` +
+		`   completes wiring inside the session, never by handing the user\n` +
 		`   a homework command.\n` +
 		`\n` +
 		`### SEEDING flow — Step 5\n` +
@@ -189,7 +189,7 @@ export default function obsidianBrainAideTemplate(): string {
 		`   this message verbatim and STOP:\n` +
 		`\n` +
 		`   > The brain MCP server is not loaded in this session. Restart Claude Code,\n` +
-		`   > then re-run \`/aide:brain config\` to seed the entry-point artifacts.\n` +
+		`   > then ask \`/aide\` to run the brain config again to seed the entry-point artifacts.\n` +
 		`\n` +
 		`   **Never fall back to native filesystem tools** (Read, Write, Bash \`ls\`,\n` +
 		`   Glob, etc.) to inspect or write the brain. The brain is a backend-agnostic\n` +

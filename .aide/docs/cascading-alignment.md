@@ -38,7 +38,7 @@ The aligner uses `aide_discover` on the target path to receive the full ancestor
 4. When no drift is found at a node: move that spec's `alignment` to `aligned` with `aide_frontmatter`
 5. Continue down the chain until the target spec is reached
 
-The aligner is invoked via `/aide:align` and reports a verdict (ALIGNED or MISALIGNED), the count of specs checked, the count of misalignments found, and the paths of any `todo.aide` files created.
+The aligner is invoked via `aide-align` and reports a verdict (ALIGNED or MISALIGNED), the count of specs checked, the count of misalignments found, and the paths of any `todo.aide` files created.
 
 ## The `alignment` Field Lifecycle
 
@@ -58,7 +58,7 @@ The `alignment` field in a spec's frontmatter reflects whether alignment has bee
 
 **Misaligned is set by the aligner or by QA incidentally.** QA reviews code against spec outcomes. While doing so, it may notice that the spec itself contradicts a parent spec — this is incidental to its primary job. QA can move the spec to `misaligned` when it observes this contradiction, but it cannot set `aligned`. QA never performs a full tree walk, so it cannot confirm that no drift exists — it can only flag drift it happens to notice.
 
-**Alignment does not cascade.** When the aligner verifies a parent and sets `aligned`, that claim applies to the parent at the time of the check. If a new child spec is added later, the parent's alignment is not retroactively invalidated — the parent's outcomes didn't change. The new child starts `unreviewed`. The next `/aide:align` run checks the new child against its ancestors and sets its alignment accordingly.
+**Alignment does not cascade.** When the aligner verifies a parent and sets `aligned`, that claim applies to the parent at the time of the check. If a new child spec is added later, the parent's alignment is not retroactively invalidated — the parent's outcomes didn't change. The new child starts `unreviewed`. The next `aide-align` run checks the new child against its ancestors and sets its alignment accordingly.
 
 ## `todo.aide` for Alignment Issues
 
@@ -94,16 +94,16 @@ QA and the aligner share the `alignment` field and the `todo.aide` file, but the
 
 **QA never sets `aligned`.** QA reviews code against one spec at a time. It does not walk the full ancestor chain with the intention of confirming spec consistency. Setting `aligned` requires exactly that walk — a claim that every ancestor's outcomes were compared and no drift was found. QA cannot make that claim as a byproduct of code review.
 
-**The aligner is the single source of `aligned` confirmations.** After a QA run sets `misaligned` and a spec-writer resolves the contradiction, the next `/aide:align` run performs the full tree walk and can confirm alignment. Until the aligner runs, the node remains `misaligned` even if the spec-writer believes the fix is complete.
+**The aligner is the single source of `aligned` confirmations.** After a QA run sets `misaligned` and a spec-writer resolves the contradiction, the next `aide-align` run performs the full tree walk and can confirm alignment. Until the aligner runs, the node remains `misaligned` even if the spec-writer believes the fix is complete.
 
 ## How Misalignment Is Resolved
 
 The resolution flow is:
 
-1. The aligner runs `/aide:align`, walks the tree, finds drift
+1. The aligner runs `aide-align`, walks the tree, finds drift
 2. The aligner moves the leaf to `misaligned` through `aide_frontmatter` and produces `todo.aide` with specific conflict items
 3. A spec-writer (or the human) reads the `todo.aide`, understands which outcomes conflict, and revises the child spec to align with the ancestor — or documents the divergence as intentional in the spec's `## Context`. The revision moves the spec to `unreviewed`
-4. `/aide:align` runs again on the same path, walks the tree, confirms no drift remains
+4. `aide-align` runs again on the same path, walks the tree, confirms no drift remains
 5. The aligner moves the node to `aligned` through `aide_frontmatter`
 
 The aligner never drives step 3. Realignment requires intent judgment — deciding whether to change the child's outcomes, change the ancestor's outcomes (a more consequential change), or accept the divergence as deliberate. That judgment belongs to the spec author, informed by the `todo.aide` the aligner produced.

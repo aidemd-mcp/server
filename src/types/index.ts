@@ -349,7 +349,6 @@ export type InitCategory =
 	| "framework"
 	| "methodology"
 	| "reference"
-	| "commands"
 	| "agents"
 	| "skills"
 	| "mcp"
@@ -660,16 +659,19 @@ export interface InitResult {
  * shared `.claude/settings.json`, and adds `.claude/settings.local.json` to
  * `.gitignore` when git does not ignore it. `reference` upgrades the tool and
  * hook reference pages under `.aide/reference/`, a category of its own, apart
- * from the methodology docs.
+ * from the methodology docs. `retired` lists files an earlier AIDE release
+ * installed and the package no longer ships (today the `/aide:*` command
+ * files), each judged against every released version of it; applying it
+ * removes only the files that match one.
  */
 export type UpgradeCategory =
 	| "pointer-stub"
 	| "methodology-docs"
 	| "version-metadata"
 	| "reference"
-	| "commands"
 	| "agents"
 	| "skills"
+	| "retired"
 	| "mcp"
 	| "ide"
 	| "readme"
@@ -686,9 +688,37 @@ export type UpgradeCategory =
  * canonical and no write was needed. `"malformed"` marks a config file that
  * cannot be parsed: the MCP config, the IDE config, the brain config, or a
  * hooks settings file (`.claude/settings.local.json` or `.claude/settings.json`,
- * which then stops the whole hooks category).
+ * which then stops the whole hooks category). `"retired"`, `"edited"` and
+ * `"removed"` belong to the `retired` category: `"retired"` is a retired file
+ * on disk whose bytes, line endings normalized, match a released version
+ * (removable); `"edited"` is a retired file on disk that matches no released
+ * version (kept and named, never removed), returned by both detection and
+ * apply; `"removed"` is an apply outcome, the tool deleted the file.
  */
-export type UpgradeFileStatus = "matches" | "differs" | "missing" | "malformed" | "updated" | "created" | "unchanged";
+export type UpgradeFileStatus =
+	| "matches"
+	| "differs"
+	| "missing"
+	| "malformed"
+	| "updated"
+	| "created"
+	| "unchanged"
+	| "retired"
+	| "edited"
+	| "removed";
+
+/** One file AIDE once installed and has retired, identified by the path it had in the releases that shipped it and the framework folder it was installed under. */
+export interface RetiredFileEntry {
+	/** Repo-relative path the file had in the releases that shipped it (e.g. `.claude/commands/aide/align.md`). */
+	repoPath: string;
+	/** Which framework folder the file was installed under. */
+	hostDir: Extract<keyof FrameworkConfig, "commandDir" | "agentDir" | "skillDir">;
+	/** Path under that folder, always with at least one folder segment (e.g. `aide/align.md`). */
+	hostPath: string;
+}
+
+/** Fingerprints of every released version of each retired file, keyed by `RetiredFileEntry.repoPath`; each value is the sorted, de-duplicated lowercase hex SHA-256 of the file after CRLF to LF normalization. Built at build time from the release tags, shipped as `dist/retired.json`, never computed on the client. */
+export type RetiredRecord = Record<string, string[]>;
 
 /**
  * Result of comparing a single file against its canonical version.
@@ -876,7 +906,7 @@ export type BrainAideFault =
  * - `no-brain-aide` - the file is absent (ENOENT), and only that. A present file
  *   that cannot be read is `brain-aide-invalid`, never this status. There is
  *   nothing to read a label from. Carries only `hints` - no `name`.
- *   Remediation: `/aide:brain config`.
+ *   Remediation: the `aide-brain` config flow.
  *
  * - `brain-aide-invalid` - the file is present but falls short of the contract:
  *   missing sections, malformed frontmatter, malformed body, or unreadable. Carries the

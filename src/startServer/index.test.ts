@@ -473,7 +473,7 @@ describe("aide_upgrade brain category routing", () => {
 	it("sends a non-brain category through upgrade and not brainCategory", async () => {
 		mockUpgrade.mockResolvedValue({ categories: [] });
 
-		await callTool("aide_upgrade", { category: "commands" });
+		await callTool("aide_upgrade", { category: "agents" });
 
 		expect(mockUpgrade).toHaveBeenCalled();
 		expect(mockBrainCategory).not.toHaveBeenCalled();
@@ -509,13 +509,13 @@ describe("aide_upgrade targetVersion", () => {
 	it("passes undefined when no targetVersion is given", async () => {
 		mockUpgrade.mockResolvedValue({ categories: [] });
 
-		await callTool("aide_upgrade", { category: "commands" });
+		await callTool("aide_upgrade", { category: "agents" });
 
 		expect(mockUpgrade).toHaveBeenCalledWith(root, undefined, undefined, undefined);
 	});
 
 	it.each([
-		["a non-mcp category", { category: "commands", targetVersion: "0.13.1" }],
+		["a non-mcp category", { category: "agents", targetVersion: "0.13.1" }],
 		["the brain category", { category: "brain", targetVersion: "0.13.1" }],
 		["a non-exact version", { targetVersion: "latest" }],
 	])("rejects targetVersion with %s", async (_label, args) => {
@@ -554,6 +554,12 @@ describe("aide_upgrade registration", () => {
 		const { inputSchema } = await findTool("aide_upgrade");
 
 		expect(inputSchema.properties.category.enum).toContain("hooks");
+	});
+
+	it("offers the retired category", async () => {
+		const { inputSchema } = await findTool("aide_upgrade");
+
+		expect(inputSchema.properties.category.enum).toContain("retired");
 	});
 
 	it("offers the reference category", async () => {

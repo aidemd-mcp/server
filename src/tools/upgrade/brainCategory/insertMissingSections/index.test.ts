@@ -124,7 +124,8 @@ describe("insertMissingSections", () => {
 		expect(result.adapt).toEqual(kanbanTail);
 		expect(result.instructions).toContain("aide-brain-author");
 		expect(result.instructions).toContain("`brainChange`");
-		expect(result.instructions).not.toContain("/aide:brain config");
+		expect(result.instructions).not.toContain("set up the brain config");
+		expect(result.instructions).not.toContain("/aide:");
 		expect(await readFile(brainAidePath, "utf-8")).toBe(fixture);
 	});
 

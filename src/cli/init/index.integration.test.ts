@@ -124,7 +124,8 @@ describe("7c-i — cold install happy path, default integration (no options arg)
 		// The joined output should contain the brain-wiring deferred entry strings.
 		const joined = lines.join("\n");
 		expect(joined).toContain("Brain wiring — open Claude Code and run /aide;");
-		expect(joined).toContain("/aide:brain config");
+		expect(joined).toContain("its brain config flow");
+		expect(joined).not.toContain("/aide:");
 
 		// Forbidden substrings must NOT appear in stdout.
 		expect(joined).not.toContain("<BRAIN_PATH>");
@@ -294,7 +295,8 @@ describe("7c-iv — idempotent re-run: second runInit changes nothing", () => {
 		// Warning still contains the brain-wiring deferred entry on the second run.
 		const joined = lines.join("\n");
 		expect(joined).toContain("Brain wiring —");
-		expect(joined).toContain("/aide:brain config");
+		expect(joined).toContain("its brain config flow");
+		expect(joined).not.toContain("/aide:");
 	});
 });
 
@@ -340,7 +342,7 @@ describe("7c-vi — forbidden flags cause process.exit(1) before any file is wri
 	] as const;
 
 	// Each flag is tested in isolation: set process.argv, reset modules, import.
-	it.each(forbiddenFlags)("flag %s: exits 1, stderr names the flag and /aide:brain config, no files written", async (flag) => {
+	it.each(forbiddenFlags)("flag %s: exits 1, stderr names the flag and routes to /aide, no files written", async (flag) => {
 		// Capture stderr output.
 		const stderrChunks: string[] = [];
 		const originalStderrWrite = process.stderr.write.bind(process.stderr);
@@ -375,8 +377,9 @@ describe("7c-vi — forbidden flags cause process.exit(1) before any file is wri
 			// stderr must name the offending flag verbatim.
 			expect(stderrJoined).toContain(flag);
 
-			// stderr must route the user to /aide:brain config.
-			expect(stderrJoined).toContain("/aide:brain config");
+			// stderr must route the user to /aide, whose first run wires the brain.
+			expect(stderrJoined).toContain("Run /aide inside Claude Code; its first run wires the brain.");
+			expect(stderrJoined).not.toContain("/aide:");
 
 			// No files should have been written to tempDir (runInitCli uses process.cwd()
 			// and exits before runInit is called, so nothing lands on disk under tempDir).
@@ -538,7 +541,7 @@ describe("7c-x — an existing aide entry survives init untouched", () => {
 // 7c-xi. Claude Code hooks — the category is written only as a unit of plain creates
 // ---------------------------------------------------------------------------
 
-const HOOKS_MERGE_LINE_START = "Claude Code hooks — open Claude Code and run /aide:upgrade, then confirm the hooks category:";
+const HOOKS_MERGE_LINE_START = "Claude Code hooks — open Claude Code, run /aide and ask it to upgrade AIDE, then confirm the hooks category:";
 const HOOKS_GLOBAL_LINE_START = "Claude Code hooks — the aide server is not installed globally";
 
 describe("7c-xi — Claude Code hooks", () => {

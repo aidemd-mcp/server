@@ -258,11 +258,11 @@ describe("brain contract single-source guard", () => {
 		expect(offenders).toEqual([]);
 	});
 
-	it("the prose walk covers agents, commands, skills, the .claude spec, and the methodology docs, and skips ephemerals", async () => {
+	it("the prose walk covers agents, skills, the .claude spec, and the methodology docs, and skips ephemerals", async () => {
 		const files = (await Promise.all(PROSE_ROOTS.map(collectProseFiles))).flat();
 		const rels = files.map((f) => relative(REPO_ROOT, f).split(sep).join("/"));
 		expect(rels).toContain(".claude/.aide");
-		expect(rels).toContain(".claude/commands/aide/brain.md");
+		expect(rels).toContain(".claude/skills/aide-brain/SKILL.md");
 		expect(rels).toContain(".claude/skills/aide/SKILL.md");
 		expect(rels.some((r) => r.startsWith(".claude/agents/"))).toBe(true);
 		expect(rels).toContain(".aide/docs/brain-aide.md");

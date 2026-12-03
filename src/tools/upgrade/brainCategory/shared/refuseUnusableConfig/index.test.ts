@@ -10,7 +10,7 @@ import readBrainConfig from "../readBrainConfig/index.js";
 import refuseUnusableConfig from "./index.js";
 
 const R1 =
-	"No `.aide/config/brain.aide` exists, so nothing was written. Run `/aide:brain config` to create it.";
+	"No `.aide/config/brain.aide` exists, so nothing was written. Ask `/aide` to set up the brain config to create it.";
 
 function r2(reason: string): string {
 	return `\`.aide/config/brain.aide\` cannot be changed by the tool: ${reason}. Nothing was written. Fix it by hand with the user at the place that reason names, then re-check brain state with \`aide_info\`.`;
@@ -85,7 +85,7 @@ describe("refuseUnusableConfig", () => {
 		expect(refuseUnusableConfig(parse)).toBeNull();
 	});
 
-	it("names /aide:brain config only in R1", async () => {
+	it("routes to the brain config flow only in R1", async () => {
 		const text = (result: BrainCategoryResult | null): string => {
 			if (!result || result.outcome !== "refused") throw new Error("expected a refusal");
 			return result.instructions;
@@ -97,8 +97,11 @@ describe("refuseUnusableConfig", () => {
 		await rm(join(root, ".aide", "config", "brain.aide"), { recursive: true });
 		const malformed = await refusalFor("no frontmatter here");
 
-		expect(text(missing)).toContain("/aide:brain config");
-		expect(text(unreadable)).not.toContain("/aide:brain config");
-		expect(text(malformed)).not.toContain("/aide:brain config");
+		expect(text(missing)).toContain("set up the brain config");
+		expect(text(unreadable)).not.toContain("set up the brain config");
+		expect(text(malformed)).not.toContain("set up the brain config");
+		for (const result of [missing, unreadable, malformed]) {
+			expect(text(result)).not.toContain("/aide:");
+		}
 	});
 });

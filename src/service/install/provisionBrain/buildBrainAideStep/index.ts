@@ -34,7 +34,7 @@ async function exists(path: string): Promise<boolean> {
  *   summary. The template emits YAML null at every unwired slot in `mcpServerConfig.args`.
  * - Present file: `exists`, no `content`, and a summary of the parse of the file as it stands.
  *
- * The step `name` is load-bearing: the `/aide:brain config` prose locates the step by it.
+ * The step `name` is load-bearing: the the `aide-brain` config flow prose locates the step by it.
  *
  * @param projectRoot - Host project root (where `.aide/config/brain.aide` lives).
  */

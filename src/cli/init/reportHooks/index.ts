@@ -72,7 +72,7 @@ export default function reportHooks({ steps, cwd }: { steps: InitStep[]; cwd: st
 					: {
 							status: "deferred",
 							displayPath: toDisplayPath({ step, cwd }),
-							message: "waits for /aide:upgrade — hooks category",
+							message: "waits for an AIDE upgrade — hooks category",
 						},
 			),
 			followUp: { kind: "merge" },

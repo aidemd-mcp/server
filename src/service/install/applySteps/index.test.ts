@@ -212,7 +212,7 @@ describe("applySteps", () => {
 		const step: InitStep = {
 			name: "Deep file",
 			status: "would-create",
-			category: "commands",
+			category: "agents",
 			filePath,
 			content: "deep content\n",
 		};
@@ -266,14 +266,14 @@ describe("applySteps", () => {
 	});
 
 	it("mixed steps: only would-create file steps are written, others pass through", async () => {
-		const commandFile = join(tempDir, ".claude", "commands", "aide", "research.md");
+		const commandFile = join(tempDir, ".claude", "agents", "aide", "research.md");
 		const mcpFile = join(tempDir, ".mcp.json");
 
 		const steps: InitStep[] = [
 			{
 				name: "aide:research",
 				status: "would-create",
-				category: "commands",
+				category: "agents",
 				filePath: commandFile,
 				content: "# research command\n",
 			},
@@ -311,7 +311,7 @@ describe("applySteps", () => {
 		const steps: InitStep[] = ["a.md", "b.md", "c.md"].map((name) => ({
 			name,
 			status: "would-create" as const,
-			category: "commands" as const,
+			category: "agents" as const,
 			filePath: join(tempDir, name),
 			content: `# ${name}\n`,
 		}));
@@ -539,14 +539,14 @@ describe("applySteps", () => {
 			{
 				name: "New file",
 				status: "would-create",
-				category: "commands",
+				category: "agents",
 				filePath: createFile,
 				content: "# new\n",
 			},
 			{
 				name: "Existing file",
 				status: "would-overwrite",
-				category: "commands",
+				category: "agents",
 				filePath: overwriteFile,
 				content: "# updated\n",
 			},

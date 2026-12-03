@@ -1,19 +1,19 @@
 ---
 scope: .claude
-alignment: aligned
-description: AIDE harness — agents, commands, skills, and methodology docs that drive the intent pipeline
+alignment: unreviewed
+approval: approved
+description: AIDE harness — agents, skills, and methodology docs that drive the intent pipeline, with /aide as the one entry point a user types
 intent: >
-  The AIDE harness gains cascading alignment — the ability for agents to verify
-  that every spec in a tree honors the intent of its ancestors, and for drift
-  to be detected, flagged, and repaired without blocking the pipeline. A new
-  aide-aligner agent walks the spec tree top-down comparing each spec's
-  outcomes against its ancestors' outcomes, producing realignment items where
-  drift is found. The /aide:align command invokes this agent. Existing agent
-  definitions are simplified by removing verbose tree-walking instructions —
-  the enhanced discover tool's ancestor chain output teaches the protocol
-  directly, so agents learn by calling the tool, not by reading paragraphs
-  of instruction. A new methodology doc captures the cascading alignment
-  protocol as canonical doctrine.
+  The AIDE harness gains cascading alignment: agents verify that every spec
+  honors its ancestors' intent, and drift is detected, flagged and repaired
+  without blocking the pipeline. A new aide-aligner agent walks the spec tree
+  top-down, comparing each spec's outcomes against its ancestors' and
+  producing realignment items where drift is found. Users type only /aide;
+  every other skill stays hidden, and /aide routes alignment requests to the
+  aligner. Agent definitions drop verbose tree-walking instructions —
+  discover's ancestor chain teaches the protocol, so agents learn by calling
+  the tool. A new methodology doc captures the cascading alignment protocol
+  as canonical doctrine.
 outcomes:
   desired:
     - An aide-aligner agent exists, distinct from the QA agent, whose sole
@@ -29,8 +29,11 @@ outcomes:
     - "The QA agent can set status: misaligned incidentally while reviewing
       code-vs-spec, but cannot set aligned — only the aligner confirms
       alignment."
-    - A /aide:align command exists that invokes the aligner agent, callable
-      by the user or suggestable by the orchestrator when drift is suspected.
+    - The harness ships agents, skills and methodology docs and no commands;
+      /aide is the only thing a user types, and every other skill stays hidden
+      yet still runs when a request matches it. Alignment is reached through
+      /aide — the orchestrator routes an alignment request, the user's or its
+      own when drift is suspected, to the aligner.
     - Agent definitions across the harness no longer contain verbose
       tree-walking instructions. Agents call discover, the tool's output
       teaches the protocol, and agents report misalignment flags they
@@ -79,6 +82,9 @@ outcomes:
     - An aligner that modifies spec intent or outcomes directly. The
       aligner detects and flags; it does not rewrite. Realignment items
       go into todo.aide for a human or spec-writer to resolve.
+    - A hidden skill that can no longer run when a request matches it, or a
+      harness file that still tells the user to type a phase command. Hiding
+      removes the typed entry point, not the capability.
     - A cascading-alignment doc that describes aspirational behavior the
       tooling does not actually support. The doc must describe what the
       discover tool, validate tool, and aligner agent actually do, not
@@ -88,14 +94,14 @@ outcomes:
       precondition failure is a single-input fix the orchestrator can
       capture with one `AskUserQuestion` call and apply via an
       already-available tool. Round-tripping the user through a second
-      command for a one-field recovery is gratuitous friction — the
+      step for a one-field recovery is gratuitous friction — the
       orchestrator owns the interview and should close the loop inline."
     - "Inline-recovery logic that silently overwrites a non-empty but
       broken `vaultPath`, or that fabricates a brain MCP entry when
       `brain.status` is `no-mcp-entry`. The inline-recovery contract
       covers only the empty-`vaultPath` case where user intent is
       unambiguous; other failure modes route to re-running init with the
-      launcher the project's `aide` entry uses (cold-start) or `/aide:upgrade` (drift) until they are deliberately
+      launcher the project's `aide` entry uses (cold-start) or an AIDE upgrade requested through `/aide` (drift) until they are deliberately
       brought into scope."
     - "Inline recovery that issues a single `aide_init` call and
       declares success. Calling `aide_init({ category: \"brain\",
@@ -194,13 +200,14 @@ the pipeline. A team may intentionally diverge a child from its
 parent; a blocking gate would make that impossible.
 (Traces to: desired #3, desired #4, undesired #2)
 
-**The /aide:align command is user-invoked, not automatic.** Alignment
-checking is expensive — it walks the full tree and compares outcomes at
-every level. Running it automatically on every spec change would slow
-the pipeline and produce noise during active development when specs are
-still being drafted. Instead, the orchestrator can suggest running
-/aide:align when discover output shows misalignment flags or when a
-spec edit touches outcomes, but the user decides when to invoke it.
+**Alignment is requested through /aide, not run automatically.**
+Alignment checking is expensive — it walks the full tree and compares
+outcomes at every level, and running it on every spec change would add
+noise while specs are still being drafted. So the user asks /aide for
+it, and the orchestrator routes the request to the aligner. When
+discover shows misalignment flags or a spec edit touches outcomes, the
+orchestrator suggests the check itself; the user decides whether it
+runs. No separate entry point exists to remember.
 (Traces to: desired #5)
 
 **Agents learn discover by calling it, not by reading instructions
@@ -229,9 +236,10 @@ capability the tooling does not support, the doc is wrong.
 
 ## Good examples
 
-The user runs /aide:align targeting a module three levels deep. The
-aligner calls discover, receives the ancestor chain: root spec,
-mid-level spec, leaf spec. It compares the leaf's outcomes against the
+The user asks /aide to check alignment of a module three levels deep.
+The orchestrator routes the request to the aligner, which calls
+discover and receives the ancestor chain: root spec, mid-level spec,
+leaf spec. It compares the leaf's outcomes against the
 mid-level's outcomes — no conflicts. It compares the leaf's outcomes
 against the root's outcomes — one desired outcome in the leaf
 contradicts an undesired outcome in the root. The aligner produces a
@@ -247,7 +255,7 @@ intent. QA sets status: misaligned on the leaf and notes the
 contradiction in its todo.aide under a "spec-gap" misalignment tag.
 QA does not attempt to resolve the contradiction or set anything to
 aligned — it finishes its code-vs-spec review and returns its verdict.
-The user later runs /aide:align to get a full alignment assessment.
+The user later asks /aide for a full alignment assessment.
 
 An agent calls discover on a module. The output includes the ancestor
 chain with a one-line description of each ancestor's intent. The agent
@@ -259,9 +267,9 @@ tool's output was self-teaching.
 After the aligner confirms alignment across a subtree, a contributor
 adds a new child spec. Its status is implicitly pending — no status
 field in the frontmatter. The parent's status remains aligned because
-alignment was confirmed before the child existed. The next /aide:align
-run picks up the new child, compares it against ancestors, and either
-confirms it as aligned or flags it as misaligned. The parent's status
+alignment was confirmed before the child existed. The next alignment
+check the user asks /aide for picks up the new child, compares it
+against ancestors, and either confirms it as aligned or flags it as misaligned. The parent's status
 is not retroactively changed by the child's addition.
 
 ## Bad examples

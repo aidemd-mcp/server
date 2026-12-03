@@ -15,7 +15,7 @@ const sampleMeta: VersionMeta = {
 
 const sampleMap: VersionsMap = {
 	"docs/aide-spec": sampleMeta,
-	"commands/aide/spec": {
+	"skills/aide-spec": {
 		publishedAt: "2026-03-10T08:00:00+00:00",
 		sourceCommit: "b2c3d4e",
 	},
@@ -67,7 +67,7 @@ describe("readVersionsManifest", () => {
 	it("returns entry without previousCommit when it is absent", () => {
 		mockReadFileSync.mockReturnValue(
 			JSON.stringify({
-				"commands/aide/spec": {
+				"skills/aide-spec": {
 					publishedAt: "2026-03-10T08:00:00+00:00",
 					sourceCommit: "b2c3d4e",
 				},
@@ -75,7 +75,7 @@ describe("readVersionsManifest", () => {
 		);
 
 		const result = readVersionsManifest();
-		const entry = result["commands/aide/spec"];
+		const entry = result["skills/aide-spec"];
 
 		expect(entry).toBeDefined();
 		expect(entry.publishedAt).toBe("2026-03-10T08:00:00+00:00");
@@ -90,6 +90,6 @@ describe("readVersionsManifest", () => {
 
 		expect(Object.keys(result)).toHaveLength(2);
 		expect(result["docs/aide-spec"]).toEqual(sampleMeta);
-		expect(result["commands/aide/spec"]).toEqual(sampleMap["commands/aide/spec"]);
+		expect(result["skills/aide-spec"]).toEqual(sampleMap["skills/aide-spec"]);
 	});
 });

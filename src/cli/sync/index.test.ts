@@ -309,10 +309,11 @@ Your brain is an Obsidian vault. Use mcp__brain__read_note to open files.
 
 		expect(code).toBe(1);
 		// A body with no marker pairs at all is the missing-sections refusal: every
-		// contract section is named, and the user is routed to /aide:brain config.
+		// contract section is named, and the user is routed to the brain config flow.
 		const stderr = errLines.join("\n");
 		for (const { marker } of brainContract) expect(stderr).toContain(marker);
-		expect(stderr).toContain("/aide:brain config");
+		expect(stderr).toContain("brain config");
+		expect(stderr).not.toContain("/aide:");
 		expect(stderr).not.toContain("## Orientation");
 
 		const after = await readFile(join(tempDir, ".mcp.json"), "utf-8");
@@ -325,7 +326,7 @@ Your brain is an Obsidian vault. Use mcp__brain__read_note to open files.
 // ---------------------------------------------------------------------------
 
 describe("3g2 — missing required sections", () => {
-	it("exits 1, stderr names every missing section and /aide:brain config, .mcp.json is neither read nor written", async () => {
+	it("exits 1, stderr names every missing section and the brain config flow, .mcp.json is neither read nor written", async () => {
 		await writeBrainAide(tempDir, makeBrainAide({ omit: ["kanban-index", "kanban-create"] }));
 
 		const { errLines, write, writeErr } = makeCapture();
@@ -335,7 +336,8 @@ describe("3g2 — missing required sections", () => {
 		expect(errLines).toHaveLength(1);
 		expect(errLines[0]).toContain("kanban-create");
 		expect(errLines[0]).toContain("kanban-index");
-		expect(errLines[0]).toContain("/aide:brain config");
+		expect(errLines[0]).toContain("brain config");
+		expect(errLines[0]).not.toContain("/aide:");
 
 		// Absent before, absent after: the refusal never creates .mcp.json.
 		await expect(readFile(join(tempDir, ".mcp.json"), "utf-8")).rejects.toThrow();
@@ -472,7 +474,9 @@ describe("3l — null-bearing args refusal", () => {
 
 		expect(code).toBe(1);
 		expect(errLines.join("\n")).toContain("args[3] is null");
-		expect(errLines.join("\n")).toContain("/aide:brain config");
+		const stderr = errLines.join("\n");
+		expect(stderr).toContain("brain config");
+		expect(stderr).not.toContain("/aide:");
 
 		// .mcp.json was NOT created (no pre-write; file must not exist post-call).
 		await expect(readFile(join(tempDir, ".mcp.json"), "utf-8")).rejects.toThrow();

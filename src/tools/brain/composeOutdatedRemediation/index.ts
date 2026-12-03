@@ -7,7 +7,7 @@ import type { BrainAideFault } from "@/types/index.js";
  * to the `aide_upgrade` brain-category insertion, then an `aide_info` re-check;
  * a `malformed` fault carries the parser's reason verbatim and points to a hand
  * fix with the user, then an `aide_info` re-check. Neither names
- * `/aide:brain config`. No other input is consulted — no section selector,
+ * the `aide-brain` config flow. No other input is consulted — no section selector,
  * no brand, no file reads — so the output is identical for every `kind`.
  */
 export default function composeOutdatedRemediation(fault: BrainAideFault): string {

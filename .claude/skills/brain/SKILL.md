@@ -6,10 +6,10 @@ description: >
   codebase (domain research, coding playbook, project history, journal,
   environment, identity, references). When the current task needs knowledge
   that isn't in the working directory, or the user references shared knowledge
-  / research / conventions, invoke the `/aide:brain` slash command and let it
+  / research / conventions, invoke the `aide-brain` skill and let it
   discover and navigate the brain. This skill does NOT navigate the brain
   itself. Do NOT trigger for coding conventions or patterns (use `study-playbook`
-  instead), for first-time brain wiring (that's `/aide:brain config`, which
+  instead), for first-time brain wiring (that's `aide-brain config`, which
   `/aide` routes to directly) or for writing a brain config for another
   backend (that's the `aide-brain-author` skill).
 user-invocable: false
@@ -17,7 +17,7 @@ user-invocable: false
 
 # brain — Signpost to the Brain
 
-Pointer skill. The brain interface lives in the `/aide:brain` slash command —
+Pointer skill. The brain interface lives in the `aide-brain` skill —
 this skill exists so any agent that needs brain access discovers it.
 
 ---
@@ -36,10 +36,10 @@ Typical contents: domain research, the coding playbook, project history and
 context, journal logs, environment config, identity, references. AIDE's research
 phase writes to it; the strategist and architect phases read from it; explorer
 agents draw on it for context the code doesn't carry. The brain is a logical
-surface — the underlying backend is an implementation detail the `/aide:brain`
+surface — the underlying backend is an implementation detail the `aide-brain`
 command abstracts.
 
-## When to invoke `/aide:brain`
+## When to invoke `aide-brain`
 
 Trigger when the current task needs knowledge that isn't in the working
 directory:
@@ -53,7 +53,7 @@ directory:
 - **Saving findings.** You produced research, a decision, or a pattern the team
   will need again — synthesis the brain should own, not the repo.
 
-## What `/aide:brain` does
+## What `aide-brain` does
 
 It discovers the brain's root navigation surface first — the brain owns its own
 structure and navigation rules — then follows those rules to find and return
@@ -63,7 +63,7 @@ content (or write what it's been asked to save).
 
 - **Coding conventions, patterns, architecture decisions** — use `study-playbook`.
   It's scoped to the playbook subset of the brain.
-- **First-time brain wiring** — that's `/aide:brain config`, and `/aide` routes
+- **First-time brain wiring** — that's `aide-brain config`, and `/aide` routes
   to it directly when the brain isn't wired yet.
 - **Web lookups, repo file searches, MCP memory** — the brain is the external
   knowledge store wired to this project. Use the appropriate tool for those

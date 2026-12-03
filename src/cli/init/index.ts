@@ -8,7 +8,6 @@ import reportHooks from "./reportHooks/index.js";
 import type { InstallResult } from "./types/index.js";
 import writeMethodology from "@/service/install/writeMethodology/index.js";
 import installMethodologyDocs from "@/service/install/installMethodologyDocs/index.js";
-import scaffoldCommands from "@/service/install/scaffoldCommands/index.js";
 import installAgents from "@/service/install/installAgents/index.js";
 import installSkills from "@/service/install/installSkills/index.js";
 import installAideTree from "@/service/install/installAideTree/index.js";
@@ -38,7 +37,7 @@ const BRAIN_INTEGRATIONS = ["obsidian"] as const;
 /**
  * Flags whose presence at install time is forbidden. Every flag in this set
  * accepts a backend-specific datum (path, token, URI, vault root) and is
- * replaced by `/aide:brain config` inside an agent session.
+ * replaced by the `aide-brain` config flow inside an agent session.
  */
 const FORBIDDEN_BRAIN_FLAGS = [
 	"--brain-path",
@@ -53,11 +52,11 @@ const FORBIDDEN_BRAIN_FLAGS = [
 function describeHooksFollowUp(followUp: HooksFollowUp): string {
 	switch (followUp.kind) {
 		case "merge":
-			return "Claude Code hooks — open Claude Code and run /aide:upgrade, then confirm the hooks category: it installs AIDE's hooks for this machine in .claude/settings.local.json, removes AIDE's old entries from .claude/settings.json and adds .claude/settings.local.json to .gitignore where needed.";
+			return "Claude Code hooks — open Claude Code, run /aide and ask it to upgrade AIDE, then confirm the hooks category: it installs AIDE's hooks for this machine in .claude/settings.local.json, removes AIDE's old entries from .claude/settings.json and adds .claude/settings.local.json to .gitignore where needed.";
 		case "malformed":
-			return `Claude Code hooks — ${followUp.files.join(" and ")} is not valid JSON, so no hooks were written. Fix it, then open Claude Code and run /aide:upgrade and confirm the hooks category.`;
+			return `Claude Code hooks — ${followUp.files.join(" and ")} is not valid JSON, so no hooks were written. Fix it, then open Claude Code, run /aide, ask it to upgrade AIDE and confirm the hooks category.`;
 		case "global-install":
-			return `Claude Code hooks — the aide server is not installed globally, so no hooks were written. Run ${followUp.installCommand}, then open Claude Code and run /aide:upgrade and confirm the hooks category.`;
+			return `Claude Code hooks — the aide server is not installed globally, so no hooks were written. Run ${followUp.installCommand}, then open Claude Code, run /aide, ask it to upgrade AIDE and confirm the hooks category.`;
 	}
 }
 
@@ -69,12 +68,12 @@ function describeHooksFollowUp(followUp: HooksFollowUp): string {
  * Brain wiring is always deferred — cli/init scaffolds the bundled `brain.aide`
  * template with YAML null at the unwired slot but never fills it, never derives
  * the brain MCP entry, and never seeds the brain's entry-point artifacts. Those steps
- * belong exclusively to `/aide:brain config` on the first `/aide` run.
+ * belong exclusively to the `aide-brain` config flow on the first `/aide` run.
  *
- * The brain entry MUST name `/aide:brain config` as the wiring surface and MUST
+ * The brain entry MUST name the `aide-brain` config flow as the wiring surface and MUST
  * NOT name `/aide` as the wiring surface. Naming `/aide` for brain wiring violates
  * the spec's undesired outcome "directs the user to a removed slash command" —
- * `/aide` routes to `/aide:brain config`; it does not own brain-wiring inline
+ * `/aide` routes to the `aide-brain` config flow; it does not own brain-wiring inline
  * recovery.
  *
  * IDE configuration always defers — cli/init never guesses, defaults, or scans
@@ -86,7 +85,7 @@ function describeHooksFollowUp(followUp: HooksFollowUp): string {
  * line names what to run first.
  * `merge`: some step would overwrite a file (an existing local settings file,
  * AIDE's old entries in `.claude/settings.json`), which waits for the
- * consent-gated `/aide:upgrade`.
+ * consent-gated AIDE upgrade.
  * `malformed`: a settings file cannot be parsed, so the user fixes it first.
  * `global-install`: the aide server is not installed globally, so the hooks have
  * nothing to run.
@@ -95,7 +94,7 @@ function describeHooksFollowUp(followUp: HooksFollowUp): string {
  */
 function deferredCategories(followUp: HooksFollowUp | null): readonly string[] {
 	return [
-		"Brain wiring — open Claude Code and run /aide; on the first run, /aide:brain config will fill the unwired slot in .aide/config/brain.aide, derive the brain MCP entry through cli/sync, and seed the brain's entry-point artifacts into your brain.",
+		"Brain wiring — open Claude Code and run /aide; on the first run, its brain config flow will fill the unwired slot in .aide/config/brain.aide, derive the brain MCP entry through cli/sync, and seed the brain's entry-point artifacts into your brain.",
 		`IDE configuration — re-run: ${aidePackage.command} init --ide <choice>`,
 		...(followUp ? [describeHooksFollowUp(followUp)] : []),
 	];
@@ -126,7 +125,7 @@ function deferredCategories(followUp: HooksFollowUp | null): readonly string[] {
  *    (the local settings file, the shared-file strip, the `.gitignore` line);
  *    `reportHooks` applies it only when every step is a plain create or the
  *    `.gitignore` append (a would-overwrite that only adds a line), and
- *    otherwise holds the whole category back with one `/aide:upgrade`, fix-the-file
+ *    otherwise holds the whole category back with one upgrade, fix-the-file
  *    or global-install follow-up in the deferred list. `installReference` plans the tool and hook
  *    reference pages under `.aide/reference/`, a category of its own, applied
  *    on would-create like the others.
@@ -184,7 +183,7 @@ export async function runInit(
 	// Step 1 — Brain.aide scaffold: delegate to the install service. Obtain both
 	// steps provisionBrain returns, apply only the brain.aide-scaffold step (first
 	// in fixed order), and discard the MCP-entry-plan step. The MCP entry is owned
-	// by cli/sync invoked from /aide:brain config after the user has filled the null
+	// by cli/sync invoked from the aide-brain config flow after the user has filled the null
 	// slot(s) — applying it here would land a null-bearing brain entry that sync
 	// refuses at its boundary.
 	const brainSteps = await planBrainCategory(cwd, integration);
@@ -203,7 +202,7 @@ export async function runInit(
 		return {
 			status: "created" as const,
 			displayPath: ".aide/config/brain.aide",
-			message: `bundled brain template (--brain obsidian default; the last args entry is YAML null until /aide:brain config fills it)`,
+			message: `bundled brain template (--brain obsidian default; the last args entry is YAML null until the brain config flow fills it)`,
 		};
 	})();
 
@@ -223,7 +222,6 @@ export async function runInit(
 	const methodologyStep = await writeMethodology(join(cwd, config.configPath), config.docHubDir);
 	const docSteps = await installMethodologyDocs(join(cwd, config.docHubDir), config.docHubDir);
 	const referenceSteps = await installReference({ projectRoot: cwd, docHubDir: config.docHubDir });
-	const commandSteps = await scaffoldCommands(join(cwd, config.commandDir));
 	const agentSteps = await installAgents(join(cwd, config.agentDir));
 	const skillSteps = await installSkills(join(cwd, config.skillDir));
 	const aideTreeSteps = await installAideTree(cwd);
@@ -252,14 +250,13 @@ export async function runInit(
 
 	// Flatten the generic planning steps into ordered lists. Order mirrors the
 	// MCP tool's orchestrator: methodology pointer, docs, versions, reference,
-	// commands, agents, skills, aide-tree, hooks, readme. The hooks steps sit
+	// agents, skills, aide-tree, hooks, readme. The hooks steps sit
 	// between the two lists and never enter the partition below.
 	const stepsBeforeHooks: InitStep[] = [
 		methodologyStep,
 		...docSteps,
 		versionsStep,
 		...referenceSteps,
-		...commandSteps,
 		...agentSteps,
 		...skillSteps,
 		...aideTreeSteps,
@@ -417,7 +414,7 @@ function parseBrain(argv: readonly string[]): string {
 /**
  * Scan argv for any forbidden brain-shaped flag whose value is a backend-specific
  * datum. On detection, throw a clear error naming the offending flag and routing
- * the user to `/aide:brain config`.
+ * the user to the `aide-brain` config flow.
  *
  * The forbidden set covers every flag the old install accepted plus common variants.
  * Both the bare-flag form (`--brain-path`) and the equals form
@@ -431,7 +428,7 @@ function assertNoForbiddenFlags(argv: readonly string[]): void {
 		for (const flag of FORBIDDEN_BRAIN_FLAGS) {
 			if (arg === flag || arg.startsWith(`${flag}=`)) {
 				throw new Error(
-					`Backend-specific flag ${flag} is not accepted at install time. Run /aide:brain config inside Claude Code on the first /aide run to wire the brain.`,
+					`Backend-specific flag ${flag} is not accepted at install time. Run /aide inside Claude Code; its first run wires the brain.`,
 				);
 			}
 		}
@@ -460,8 +457,7 @@ export async function runInitCli(): Promise<void> {
 				"  before installing, writes nothing, and names the command that fixes it.\n" +
 				"  Then the complete methodology layer into the current project: the methodology\n" +
 				"  pointer stub, the methodology doc set under .aide/docs/, the tool and hook\n" +
-				"  reference under .aide/reference/, every pipeline\n" +
-				"  slash command under .claude/commands/aide/, every pipeline agent definition\n" +
+				"  reference under .aide/reference/, every pipeline agent definition\n" +
 				"  under .claude/agents/aide/, the kanban-maintainer board agent under\n" +
 				"  .claude/agents/kanban/, every skill template under .claude/skills/, the\n" +
 				`  aide MCP server entry (${aidePackage.command}) merged into .mcp.json, the aide-tree\n` +
@@ -473,7 +469,7 @@ export async function runInitCli(): Promise<void> {
 				"  .claude/settings.local.json and lists that file in the project's .gitignore\n" +
 				"  (adding one line to an existing .gitignore when no line covers it yet). When\n" +
 				"  the hooks need any other change to an existing file, nothing in the hooks\n" +
-				"  category is written and /aide:upgrade applies it with your consent.\n" +
+				"  category is written and an AIDE upgrade (ask /aide) applies it with your consent.\n" +
 				"  Never overwrites existing files.\n\n" +
 				"What it does NOT do:\n" +
 				"  Never writes a .mcp.json brain entry (sync owns that, after the null slot\n" +
@@ -494,12 +490,12 @@ export async function runInitCli(): Promise<void> {
 				"                          implemented.)\n\n" +
 				"Post-install follow-up:\n" +
 				"  Brain wiring       — open Claude Code and run /aide; on the first run,\n" +
-				"                       /aide:brain config will fill the unwired slot in\n" +
+				"                       its brain config flow will fill the unwired slot in\n" +
 				"                       .aide/config/brain.aide, derive the brain MCP entry\n" +
 				"                       through cli/sync, and seed the brain's entry-point\n" +
 				"                       artifacts into your brain.\n" +
 				`  Deferred IDE       — re-run: ${aidePackage.command} init --ide <choice>\n` +
-				"  Skipped artifacts  — run /aide:upgrade for guided reconciliation.\n",
+				"  Skipped artifacts  — run /aide and ask it to upgrade AIDE.\n",
 		);
 		process.exit(0);
 		return;

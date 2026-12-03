@@ -147,7 +147,7 @@ describe("init — structured JSON result", () => {
 	it("fresh project: every step has a category", async () => {
 		const result = await init(tempDir);
 
-		const validCategories = new Set(["framework", "methodology", "reference", "commands", "agents", "skills", "mcp", "brain", "ide", "readme", "hooks"]);
+		const validCategories = new Set(["framework", "methodology", "reference", "agents", "skills", "mcp", "brain", "ide", "readme", "hooks"]);
 		for (const step of result.steps) {
 			expect(validCategories.has(step.category)).toBe(true);
 		}
@@ -242,21 +242,29 @@ describe("init — structured JSON result", () => {
 	it("reference steps follow the methodology steps", async () => {
 		const result = await init(tempDir);
 
-		const categories = result.steps.map((s) => s.category);
+		// The aide-tree launcher is a methodology step planned after the skills, so it is left out here.
+		const ordered = result.steps.filter((s) => s.name !== ".aide/bin/aide-tree.mjs");
+		const categories = ordered.map((s) => s.category);
 		const firstReference = categories.indexOf("reference");
 		const lastMethodology = categories.lastIndexOf("methodology");
-		const firstCommands = categories.indexOf("commands");
+		const firstAgents = categories.indexOf("agents");
 		expect(firstReference).toBeGreaterThan(lastMethodology);
-		expect(firstReference).toBeLessThan(firstCommands);
+		expect(firstReference).toBeLessThan(firstAgents);
 	});
 
-	it("fresh project: commands category includes aide:research", async () => {
+	it("fresh project: no commands category and nothing planned under .claude/commands", async () => {
 		const result = await init(tempDir);
 
-		const commandSteps = stepsForCategory(result, "commands");
-		expect(commandSteps.length).toBeGreaterThan(0);
-		const research = commandSteps.find((s) => s.name === "aide:research");
-		expect(research).toBeDefined();
+		expect(result.steps.filter((s) => (s.category as string) === "commands")).toHaveLength(0);
+		const commandsRoot = join(tempDir, ".claude", "commands");
+		expect(result.steps.filter((s) => s.filePath.startsWith(commandsRoot))).toHaveLength(0);
+	});
+
+	it("fresh project: the aide-tree launcher step is a methodology step", async () => {
+		const result = await init(tempDir);
+
+		const launcher = findStep(result, ".aide/bin/aide-tree.mjs");
+		expect(launcher?.category).toBe("methodology");
 	});
 
 	it("fresh project: agents and skills categories are populated", async () => {
@@ -333,7 +341,6 @@ describe("init — structured JSON result", () => {
 		// so the pointer step reports 'exists' rather than 'would-overwrite'.
 		const canonicalStub = composeStub(".aide/docs");
 		await mkdir(join(tempDir, ".claude"));
-		await mkdir(join(tempDir, ".claude", "commands", "aide"), { recursive: true });
 		await writeFile(join(tempDir, "CLAUDE.md"), `${canonicalStub}\n`);
 		await writeFile(join(tempDir, ".mcp.json"), JSON.stringify({ mcpServers: { aide: expectedAideMcpEntry } }));
 
@@ -472,14 +479,6 @@ describe("init — response shaping (server-handler logic)", () => {
 		};
 	}
 
-	/** Simulate the server handler's category filtering. */
-	function filterCategory(result: InitResult, category: InitStep["category"]): InitResult {
-		return {
-			...result,
-			steps: result.steps.filter((s) => s.category === category),
-		};
-	}
-
 	it("summary mode: no steps carry content field", async () => {
 		const result = await init(tempDir);
 		const stripped = stripContent(result);
@@ -595,27 +594,6 @@ describe("init — response shaping (server-handler logic)", () => {
 		});
 	});
 
-	it("category filter: returns only steps of the specified category", async () => {
-		const result = await init(tempDir);
-		const filtered = filterCategory(result, "commands");
-
-		expect(filtered.steps.length).toBeGreaterThan(0);
-		for (const step of filtered.steps) {
-			expect(step.category).toBe("commands");
-		}
-	});
-
-	it("category filter: returned steps retain content", async () => {
-		const result = await init(tempDir);
-		const filtered = filterCategory(result, "commands");
-
-		const wouldCreate = filtered.steps.filter((s) => s.status === "would-create");
-		expect(wouldCreate.length).toBeGreaterThan(0);
-		for (const step of wouldCreate) {
-			expect(step.content).toBeTruthy();
-		}
-	});
-
 	it("summary JSON is significantly smaller than full result JSON", async () => {
 		const result = await init(tempDir);
 		const stripped = stripContent(result);
@@ -629,23 +607,6 @@ describe("init — response shaping (server-handler logic)", () => {
 });
 
 describe("init — apply mode (category call)", () => {
-	it("commands category: all command files exist on disk after apply, steps have status created and no content", async () => {
-		const result = await init(tempDir);
-		const commandSteps = result.steps.filter((s) => s.category === "commands");
-		expect(commandSteps.length).toBeGreaterThan(0);
-
-		const applied = await applySteps(commandSteps);
-
-		for (const step of applied) {
-			if (step.status === "created") {
-				expect(step).not.toHaveProperty("content");
-				expect(await pathExists(step.filePath)).toBe(true);
-			}
-		}
-		// At least one step should be created (fresh project has no commands)
-		expect(applied.some((s) => s.status === "created")).toBe(true);
-	});
-
 	it("reference category: every page is written byte-identical in its set", async () => {
 		const result = await init(tempDir);
 		const referenceSteps = result.steps.filter((s) => s.category === "reference");
@@ -764,29 +725,6 @@ describe("init — apply mode (category call)", () => {
 });
 
 describe("init — would-overwrite and silent-create invariants", () => {
-	it("drifted command file: that step is would-overwrite, all other canonical steps are exists or would-create", async () => {
-		// Apply a full init run first to populate all files, then corrupt one command file.
-		const firstRun = await init(tempDir);
-		await applySteps(firstRun.steps.filter((s) => s.category !== "mcp"));
-
-		// Corrupt research.md to simulate hand-editing
-		const commandDir = join(tempDir, ".claude", "commands");
-		await writeFile(join(commandDir, "aide", "research.md"), "# my custom research\n", "utf-8");
-
-		const result = await init(tempDir);
-		const commandSteps = stepsForCategory(result, "commands");
-
-		const drifted = commandSteps.find((s) => s.name === "aide:research");
-		expect(drifted?.status).toBe("would-overwrite");
-		expect(drifted?.content).toBeTruthy();
-
-		// Every other command step must be 'exists' (was just applied byte-identical)
-		const others = commandSteps.filter((s) => s.name !== "aide:research");
-		for (const step of others) {
-			expect(step.status, `expected ${step.name} to be exists`).toBe("exists");
-		}
-	});
-
 	it("fully-initialized project: every canonical-owned step is exists", async () => {
 		// Apply all steps (brain included) to get a fully initialized state.
 		const firstRun = await init(tempDir);
@@ -804,7 +742,7 @@ describe("init — would-overwrite and silent-create invariants", () => {
 		const result = await init(tempDir);
 
 		// None of the file-writing categories should have would-create or would-overwrite
-		const fileCategories = ["methodology", "commands", "agents", "skills", "brain"] as const;
+		const fileCategories = ["methodology", "agents", "skills", "brain"] as const;
 		for (const category of fileCategories) {
 			const steps = stepsForCategory(result, category);
 			for (const step of steps) {
@@ -819,37 +757,6 @@ describe("init — would-overwrite and silent-create invariants", () => {
 			.filter((s) => fileCategories.includes(s.category as (typeof fileCategories)[number]))
 			.filter((s) => s.status === "would-create" || s.status === "would-overwrite");
 		expect(badStatuses).toHaveLength(0);
-	});
-
-	it("apply mode on drifted category: overwritten status, content stripped, disk bytes match canonical", async () => {
-		// Full init + apply to set a clean baseline.
-		const firstRun = await init(tempDir);
-		await applySteps(firstRun.steps.filter((s) => s.category !== "mcp"));
-
-		// Corrupt one command file.
-		const commandDir = join(tempDir, ".claude", "commands");
-		const driftedPath = join(commandDir, "aide", "spec.md");
-		await writeFile(driftedPath, "# my custom spec\n", "utf-8");
-
-		// Plan again — commands category should have one would-overwrite.
-		const secondRun = await init(tempDir);
-		const commandSteps = secondRun.steps.filter((s) => s.category === "commands");
-
-		const drifted = commandSteps.find((s) => s.name === "aide:spec");
-		expect(drifted?.status).toBe("would-overwrite");
-		expect(drifted?.content).toBeTruthy();
-
-		// Apply the commands category.
-		const manifest = await applySteps(commandSteps);
-
-		const overwritten = manifest.find((s) => s.name === "aide:spec");
-		expect(overwritten?.status).toBe("overwritten");
-		expect(overwritten).not.toHaveProperty("content");
-
-		// Disk bytes must now match canonical (re-plan returns exists).
-		const thirdRun = await init(tempDir);
-		const afterApply = thirdRun.steps.find((s) => s.name === "aide:spec");
-		expect(afterApply?.status).toBe("exists");
 	});
 
 	it("drifted versions.json: step is would-overwrite with content populated", async () => {

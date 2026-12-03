@@ -35,9 +35,6 @@ vi.mock("@/service/install/writeMethodology/index.js", () => ({
 vi.mock("@/service/install/installMethodologyDocs/index.js", () => ({
 	default: vi.fn(),
 }));
-vi.mock("@/service/install/scaffoldCommands/index.js", () => ({
-	default: vi.fn(),
-}));
 vi.mock("@/service/install/installAgents/index.js", () => ({
 	default: vi.fn(),
 }));
@@ -85,7 +82,6 @@ import ensureGlobalAide from "./ensureGlobalAide/index.js";
 import detectFramework from "@/service/install/detectFramework/index.js";
 import writeMethodology from "@/service/install/writeMethodology/index.js";
 import installMethodologyDocs from "@/service/install/installMethodologyDocs/index.js";
-import scaffoldCommands from "@/service/install/scaffoldCommands/index.js";
 import installAgents from "@/service/install/installAgents/index.js";
 import installSkills from "@/service/install/installSkills/index.js";
 import installAideTree from "@/service/install/installAideTree/index.js";
@@ -106,7 +102,6 @@ const mockEnsureGlobalAide = vi.mocked(ensureGlobalAide);
 const mockDetectFramework = vi.mocked(detectFramework);
 const mockWriteMethodology = vi.mocked(writeMethodology);
 const mockInstallMethodologyDocs = vi.mocked(installMethodologyDocs);
-const mockScaffoldCommands = vi.mocked(scaffoldCommands);
 const mockInstallAgents = vi.mocked(installAgents);
 const mockInstallSkills = vi.mocked(installSkills);
 const mockInstallAideTree = vi.mocked(installAideTree);
@@ -117,11 +112,11 @@ const mockApplySteps = vi.mocked(applySteps);
 const mockReadVersionsManifest = vi.mocked(readVersionsManifest);
 const mockCompareBytes = vi.mocked(compareBytes);
 
-// Canonical two deferred categories — brain wiring always routes to /aide:brain config,
+// Canonical two deferred categories — brain wiring always routes to the brain config flow (via /aide),
 // IDE always defers to re-run with --ide. Single source of truth for all tests that
 // assert the deferredCategories argument to renderWarning.
 const DEFERRED_CATEGORIES = [
-	"Brain wiring — open Claude Code and run /aide; on the first run, /aide:brain config will fill the unwired slot in .aide/config/brain.aide, derive the brain MCP entry through cli/sync, and seed the brain's entry-point artifacts into your brain.",
+	"Brain wiring — open Claude Code and run /aide; on the first run, its brain config flow will fill the unwired slot in .aide/config/brain.aide, derive the brain MCP entry through cli/sync, and seed the brain's entry-point artifacts into your brain.",
 	"IDE configuration — re-run: aidemd-mcp init --ide <choice>",
 ];
 
@@ -212,7 +207,6 @@ beforeEach(() => {
 		makeStep({ filePath: `${CWD}/CLAUDE.md`, name: "Methodology pointer" }),
 	);
 	mockInstallMethodologyDocs.mockResolvedValue([]);
-	mockScaffoldCommands.mockResolvedValue([]);
 	mockInstallAgents.mockResolvedValue([]);
 	mockInstallSkills.mockResolvedValue([]);
 	mockInstallAideTree.mockResolvedValue([]);
@@ -234,7 +228,6 @@ beforeEach(() => {
 describe("cold-start happy path — every step is would-create", () => {
 	const methodologyStep = makeStep({ filePath: `${CWD}/CLAUDE.md`, name: "Methodology pointer" });
 	const docStep = makeStep({ filePath: `${CWD}/.aide/docs/index.md`, name: "index.md", category: "methodology" });
-	const commandStep = makeStep({ filePath: `${CWD}/.claude/commands/aide/research.md`, name: "aide:research", category: "commands" });
 	const agentStep = makeStep({ filePath: `${CWD}/.claude/agents/aide/aide-architect.md`, name: "aide-architect.md", category: "agents" });
 	const skillStep = makeStep({ filePath: `${CWD}/.claude/skills/study-playbook/SKILL.md`, name: "study-playbook/SKILL.md", category: "skills" });
 	const aideTreeStep = makeStep({ filePath: `${CWD}/.aide/bin/aide-tree.mjs`, name: "aide-tree.mjs", category: "methodology" });
@@ -248,7 +241,6 @@ describe("cold-start happy path — every step is would-create", () => {
 		]);
 		mockWriteMethodology.mockResolvedValue(methodologyStep);
 		mockInstallMethodologyDocs.mockResolvedValue([docStep]);
-		mockScaffoldCommands.mockResolvedValue([commandStep]);
 		mockInstallAgents.mockResolvedValue([agentStep]);
 		mockInstallSkills.mockResolvedValue([skillStep]);
 		mockInstallAideTree.mockResolvedValue([aideTreeStep]);
@@ -292,10 +284,10 @@ describe("cold-start happy path — every step is would-create", () => {
 		const paths = applied.map((s) => s.filePath);
 		const docIdx = paths.indexOf(docStep.filePath);
 		const referenceIdx = paths.indexOf(referenceStep.filePath);
-		const commandIdx = paths.indexOf(commandStep.filePath);
+		const agentIdx = paths.indexOf(agentStep.filePath);
 		expect(docIdx).toBeGreaterThanOrEqual(0);
 		expect(referenceIdx).toBeGreaterThan(docIdx);
-		expect(referenceIdx).toBeLessThan(commandIdx);
+		expect(referenceIdx).toBeLessThan(agentIdx);
 	});
 
 	it("plans the reference with the project root and doc hub", async () => {
@@ -347,9 +339,6 @@ describe("idempotent re-run — every step is exists", () => {
 		mockWriteMethodology.mockResolvedValue(existsStep(`${CWD}/CLAUDE.md`, "Methodology pointer"));
 		mockInstallMethodologyDocs.mockResolvedValue([
 			existsStep(`${CWD}/.aide/docs/index.md`, "index.md"),
-		]);
-		mockScaffoldCommands.mockResolvedValue([
-			existsStep(`${CWD}/.claude/commands/aide/research.md`, "aide:research", "commands"),
 		]);
 		mockInstallAgents.mockResolvedValue([
 			existsStep(`${CWD}/.claude/agents/aide/aide-architect.md`, "aide-architect.md", "agents"),
@@ -420,17 +409,16 @@ describe("mixed run — would-create, exists, and would-overwrite steps", () => 
 	const wouldCreate = makeStep({ filePath: `${CWD}/.aide/docs/index.md`, name: "index.md" });
 	const exists = { status: "exists" as const, category: "methodology" as const, filePath: `${CWD}/CLAUDE.md`, name: "Methodology pointer" };
 	const wouldOverwrite = makeStep({
-		filePath: `${CWD}/.claude/commands/aide/research.md`,
-		name: "aide:research",
-		category: "commands",
+		filePath: `${CWD}/.claude/agents/aide/research.md`,
+		name: "research.md",
+		category: "agents",
 		status: "would-overwrite",
 	});
 
 	beforeEach(() => {
 		mockWriteMethodology.mockResolvedValue(exists);
 		mockInstallMethodologyDocs.mockResolvedValue([wouldCreate]);
-		mockScaffoldCommands.mockResolvedValue([wouldOverwrite]);
-		mockInstallAgents.mockResolvedValue([]);
+		mockInstallAgents.mockResolvedValue([wouldOverwrite]);
 		mockInstallSkills.mockResolvedValue([]);
 		mockInstallAideTree.mockResolvedValue([]);
 		mockScaffoldReadme.mockResolvedValue({
@@ -494,13 +482,13 @@ describe("mixed run — would-create, exists, and would-overwrite steps", () => 
 describe("missing canonical content — would-skip step from a planner", () => {
 	const wouldSkipStep: InitStep = {
 		status: "would-skip",
-		category: "commands",
-		filePath: `${CWD}/.claude/commands/aide/broken.md`,
-		name: "aide:broken",
+		category: "agents",
+		filePath: `${CWD}/.claude/agents/aide/broken.md`,
+		name: "broken.md",
 	};
 
 	beforeEach(() => {
-		mockScaffoldCommands.mockResolvedValue([wouldSkipStep]);
+		mockInstallAgents.mockResolvedValue([wouldSkipStep]);
 	});
 
 	it("the would-skip step does NOT reach applySteps", async () => {
@@ -608,7 +596,6 @@ describe("abort path — writeMcpEntry throws", () => {
 		expect(mockDetectFramework).not.toHaveBeenCalled();
 		expect(mockWriteMethodology).not.toHaveBeenCalled();
 		expect(mockInstallMethodologyDocs).not.toHaveBeenCalled();
-		expect(mockScaffoldCommands).not.toHaveBeenCalled();
 		expect(mockInstallAgents).not.toHaveBeenCalled();
 		expect(mockInstallSkills).not.toHaveBeenCalled();
 		expect(mockInstallAideTree).not.toHaveBeenCalled();
@@ -647,10 +634,6 @@ describe("invocation ordering", () => {
 		});
 		mockInstallMethodologyDocs.mockImplementation(async () => {
 			order.push("installMethodologyDocs");
-			return [];
-		});
-		mockScaffoldCommands.mockImplementation(async () => {
-			order.push("scaffoldCommands");
 			return [];
 		});
 		mockInstallAgents.mockImplementation(async () => {
@@ -696,7 +679,6 @@ describe("invocation ordering", () => {
 			"detectFramework",
 			"writeMethodology",
 			"installMethodologyDocs",
-			"scaffoldCommands",
 			"installAgents",
 			"installSkills",
 			"installAideTree",
@@ -780,12 +762,12 @@ describe("display-path consistency", () => {
 
 	it("[skipped-drift] per-file log path matches what renderWarning receives in skipped", async () => {
 		const driftedStep = makeStep({
-			filePath: `${CWD}/.claude/commands/aide/research.md`,
-			name: "aide:research",
-			category: "commands",
+			filePath: `${CWD}/.claude/agents/aide/research.md`,
+			name: "research.md",
+			category: "agents",
 			status: "would-overwrite",
 		});
-		mockScaffoldCommands.mockResolvedValue([driftedStep]);
+		mockInstallAgents.mockResolvedValue([driftedStep]);
 
 		const lines: string[] = [];
 		await runInit(CWD, (l) => lines.push(l));
@@ -984,7 +966,6 @@ describe("6d-iii — idempotent re-run (brain.aide exists, all steps exist)", ()
 		mockWriteMcpEntry.mockResolvedValue({ status: "exists", message: "aide MCP server entry already configured" });
 		mockWriteMethodology.mockResolvedValue(existsStep(`${CWD}/CLAUDE.md`, "Methodology pointer"));
 		mockInstallMethodologyDocs.mockResolvedValue([existsStep(`${CWD}/.aide/docs/index.md`, "index.md")]);
-		mockScaffoldCommands.mockResolvedValue([existsStep(`${CWD}/.claude/commands/aide/research.md`, "aide:research", "commands")]);
 		mockInstallAgents.mockResolvedValue([existsStep(`${CWD}/.claude/agents/aide/aide-architect.md`, "aide-architect.md", "agents")]);
 		mockInstallSkills.mockResolvedValue([existsStep(`${CWD}/.claude/skills/study-playbook/SKILL.md`, "study-playbook/SKILL.md", "skills")]);
 		mockInstallAideTree.mockResolvedValue([existsStep(`${CWD}/.aide/bin/aide-tree.mjs`, "aide-tree.mjs")]);
@@ -1035,9 +1016,9 @@ describe("6d-iv — mixed run (would-create, exists, would-overwrite)", () => {
 		name: "Methodology pointer",
 	};
 	const wouldOverwrite = makeStep({
-		filePath: `${CWD}/.claude/commands/aide/research.md`,
-		name: "aide:research",
-		category: "commands",
+		filePath: `${CWD}/.claude/agents/aide/research.md`,
+		name: "research.md",
+		category: "agents",
 		status: "would-overwrite",
 	});
 
@@ -1048,8 +1029,7 @@ describe("6d-iv — mixed run (would-create, exists, would-overwrite)", () => {
 		]);
 		mockWriteMethodology.mockResolvedValue(existsMethodology);
 		mockInstallMethodologyDocs.mockResolvedValue([wouldCreate]);
-		mockScaffoldCommands.mockResolvedValue([wouldOverwrite]);
-		mockInstallAgents.mockResolvedValue([]);
+		mockInstallAgents.mockResolvedValue([wouldOverwrite]);
 		mockInstallSkills.mockResolvedValue([]);
 		mockInstallAideTree.mockResolvedValue([]);
 		mockScaffoldReadme.mockResolvedValue({
@@ -1112,7 +1092,6 @@ describe("6d-v — abort path: writeMcpEntry rejects", () => {
 		expect(mockDetectFramework).not.toHaveBeenCalled();
 		expect(mockWriteMethodology).not.toHaveBeenCalled();
 		expect(mockInstallMethodologyDocs).not.toHaveBeenCalled();
-		expect(mockScaffoldCommands).not.toHaveBeenCalled();
 		expect(mockInstallAgents).not.toHaveBeenCalled();
 		expect(mockInstallSkills).not.toHaveBeenCalled();
 		expect(mockInstallAideTree).not.toHaveBeenCalled();
@@ -1148,10 +1127,6 @@ describe("6d-vi — invocation ordering: installService → writeMcpEntry → de
 		});
 		mockInstallMethodologyDocs.mockImplementation(async () => {
 			order.push("installMethodologyDocs");
-			return [];
-		});
-		mockScaffoldCommands.mockImplementation(async () => {
-			order.push("scaffoldCommands");
 			return [];
 		});
 		mockInstallAgents.mockImplementation(async () => {
@@ -1194,7 +1169,6 @@ describe("6d-vi — invocation ordering: installService → writeMcpEntry → de
 			"detectFramework",
 			"writeMethodology",
 			"installMethodologyDocs",
-			"scaffoldCommands",
 			"installAgents",
 			"installSkills",
 			"installAideTree",
@@ -1336,17 +1310,18 @@ describe("6d-ix — regression guard: retired --brain-path-aware deferred-catego
 });
 
 // ---------------------------------------------------------------------------
-// 6d-x. Regression guard: brain deferred entry routes via /aide:brain config
+// 6d-x. Regression guard: brain deferred entry routes via the brain config flow
 // ---------------------------------------------------------------------------
-describe("6d-x — regression guard: brain deferred entry routes via /aide:brain config", () => {
-	it("the brain deferred entry contains '/aide:brain config'", async () => {
+describe("6d-x — regression guard: brain deferred entry routes via the brain config flow", () => {
+	it("the brain deferred entry names the brain config flow and no removed /aide:* command", async () => {
 		await runInit(CWD, () => {});
 
 		const call = mockRenderWarning.mock.calls[0][0];
 		const deferred: string[] = call.deferredCategories as string[];
 		const brainEntry = deferred.find((s) => s.startsWith("Brain wiring —"));
 		expect(brainEntry).toBeDefined();
-		expect(brainEntry).toContain("/aide:brain config");
+		expect(brainEntry).toContain("its brain config flow");
+		expect(brainEntry).not.toContain("/aide:");
 	});
 
 	it("the brain deferred entry does NOT name /aide as the wiring surface (no 'orchestrator will detect')", async () => {
@@ -1361,7 +1336,7 @@ describe("6d-x — regression guard: brain deferred entry routes via /aide:brain
 
 	it("the brain deferred entry names /aide as the user-typed command (allowed), not as the wiring surface", async () => {
 		// "open Claude Code and run /aide;" is allowed — names /aide as what the user types,
-		// then names /aide:brain config as the wiring surface.
+		// then names its brain config flow as the wiring surface.
 		await runInit(CWD, () => {});
 
 		const call = mockRenderWarning.mock.calls[0][0];
@@ -1399,11 +1374,11 @@ describe("hooks step", () => {
 	const GITIGNORE_PATH = `${CWD}/.gitignore`;
 
 	const HOOKS_MERGE_LINE =
-		"Claude Code hooks — open Claude Code and run /aide:upgrade, then confirm the hooks category: it installs AIDE's hooks for this machine in .claude/settings.local.json, removes AIDE's old entries from .claude/settings.json and adds .claude/settings.local.json to .gitignore where needed.";
+		"Claude Code hooks — open Claude Code, run /aide and ask it to upgrade AIDE, then confirm the hooks category: it installs AIDE's hooks for this machine in .claude/settings.local.json, removes AIDE's old entries from .claude/settings.json and adds .claude/settings.local.json to .gitignore where needed.";
 	const HOOKS_MALFORMED_LINE =
-		"Claude Code hooks — .claude/settings.local.json is not valid JSON, so no hooks were written. Fix it, then open Claude Code and run /aide:upgrade and confirm the hooks category.";
+		"Claude Code hooks — .claude/settings.local.json is not valid JSON, so no hooks were written. Fix it, then open Claude Code, run /aide, ask it to upgrade AIDE and confirm the hooks category.";
 	const HOOKS_GLOBAL_LINE =
-		"Claude Code hooks — the aide server is not installed globally, so no hooks were written. Run npm i -g @aidemd-mcp/aidemd, then open Claude Code and run /aide:upgrade and confirm the hooks category.";
+		"Claude Code hooks — the aide server is not installed globally, so no hooks were written. Run npm i -g @aidemd-mcp/aidemd, then open Claude Code, run /aide, ask it to upgrade AIDE and confirm the hooks category.";
 
 	function makeHooksStep(status: InitStep["status"], overrides: Partial<InitStep> = {}): InitStep {
 		return {
@@ -1476,8 +1451,8 @@ describe("hooks step", () => {
 
 		expect(appliedPaths()).not.toContain(LOCAL_PATH);
 		expect(appliedPaths()).not.toContain(PROJECT_PATH);
-		expect(lines).toContain("[deferred] .claude/settings.local.json — waits for /aide:upgrade — hooks category");
-		expect(lines).toContain("[deferred] .claude/settings.json — waits for /aide:upgrade — hooks category");
+		expect(lines).toContain("[deferred] .claude/settings.local.json — waits for an AIDE upgrade — hooks category");
+		expect(lines).toContain("[deferred] .claude/settings.json — waits for an AIDE upgrade — hooks category");
 		const call = mockRenderWarning.mock.calls[0][0];
 		expect(call.deferredCategories).toEqual([...DEFERRED_CATEGORIES, HOOKS_MERGE_LINE]);
 		expect(call.skipped).toEqual([]);

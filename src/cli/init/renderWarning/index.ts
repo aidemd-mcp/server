@@ -24,7 +24,7 @@ const BORDER = "=".repeat(60);
  * **Deferred-categories subsection** appears only when
  * `deferredCategories.length > 0`. Each string in `deferredCategories` is
  * self-contained guidance that names its own follow-up surface inline —
- * Brain wiring (cli/init never wires the brain) routes to `/aide:brain config`
+ * Brain wiring (cli/init never wires the brain) routes to the `aide-brain` config flow
  * on the first `/aide` run, where the integration's prose owns filling the YAML
  * null slot, deriving the brain MCP entry through cli/sync, and seeding
  * the brain's entry-point artifacts via the brain's own MCP write tools. IDE routes to

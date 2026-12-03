@@ -69,7 +69,7 @@ When you finish, return:
 - **todo.aide**: path if created
 - **Outcomes satisfied**: which desired outcomes are met
 - **Outcomes violated**: which desired outcomes are not met or which undesired outcomes were tripped
-- **Recommended next step**: `/aide:fix` if issues exist, or completion if clean
+- **Recommended next step**: `aide-fix` if issues exist, or completion if clean
 
 ## Alignment Field Boundary
 

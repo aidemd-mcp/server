@@ -15,7 +15,6 @@ import {
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const METHODOLOGY_ROOT = join(REPO_ROOT, ".aide", "docs");
-const COMMANDS_ROOT = join(REPO_ROOT, ".claude", "commands");
 
 // Mirrors brainContract brief commitment #4 (backend-agnostic vocabulary); the ban still governs this skill under the delegation's narrowed scope.
 const BANNED_PATTERNS: RegExp[] = [
@@ -35,9 +34,9 @@ describe("readCanonicalDoc", () => {
 		expect(readCanonicalDoc("aide-spec")).toBe(onDisk);
 	});
 
-	it("returns disk bytes verbatim for a command template", () => {
-		const onDisk = readFileSync(join(COMMANDS_ROOT, "aide", "research.md"), "utf-8");
-		expect(readCanonicalDoc("commands/aide/research")).toBe(onDisk);
+	it("returns disk bytes verbatim for a phase skill", () => {
+		const onDisk = readFileSync(join(REPO_ROOT, ".claude", "skills", "aide-plan", "SKILL.md"), "utf-8");
+		expect(readCanonicalDoc("skills/aide-plan")).toBe(onDisk);
 	});
 
 	it("returns disk bytes verbatim for skills/brain", () => {
@@ -470,14 +469,12 @@ describe("aide-observer skill", () => {
 		expect(readCanonicalDoc("skills/aide-observer")).toBe(onDisk);
 	});
 
-	it("is registered last in listSkills with hostPath aide-observer/SKILL.md, after aide-brain-author", () => {
+	it("is registered in listSkills with hostPath aide-observer/SKILL.md, right after aide-brain-author", () => {
 		const skills = listSkills();
-		const entry = skills.find((s) => s.canonical === "skills/aide-observer");
-		expect(entry).toBeDefined();
-		expect(entry!.hostPath).toBe("aide-observer/SKILL.md");
-		expect(skills[skills.length - 1]).toBe(entry);
-		expect(skills[skills.length - 2]?.canonical).toBe("skills/aide-brain-author");
-		expect(skills).toHaveLength(8);
+		const index = skills.findIndex((s) => s.canonical === "skills/aide-observer");
+		expect(index).toBeGreaterThanOrEqual(0);
+		expect(skills[index].hostPath).toBe("aide-observer/SKILL.md");
+		expect(skills[index - 1]?.canonical).toBe("skills/aide-brain-author");
 	});
 
 	it("declares frontmatter name aide-observer", () => {
@@ -537,6 +534,32 @@ describe("listReferencePages", () => {
 	});
 });
 
+describe("phase skills", () => {
+	const PHASE_SKILLS = ["spec", "research", "synthesize", "plan", "build", "qa", "fix", "align", "refactor", "upgrade", "brain", "update-playbook"];
+
+	it("registers the twelve phase skills in pipeline order after aide-observer", () => {
+		const canonicals = listSkills().map((s) => s.canonical);
+		const start = canonicals.indexOf("skills/aide-observer") + 1;
+		expect(canonicals.slice(start)).toEqual(PHASE_SKILLS.map((name) => `skills/aide-${name}`));
+	});
+
+	it("every listSkills entry's canonical file exists", () => {
+		for (const skill of listSkills()) {
+			expect(existsSync(join(REPO_ROOT, getCanonicalPath(skill.canonical))), `${skill.canonical} is listed but its file is missing`).toBe(true);
+		}
+	});
+
+	it("every .claude/skills/aide-* skill on disk is registered in listSkills", () => {
+		const onDisk = readdirSync(join(REPO_ROOT, ".claude", "skills"), { withFileTypes: true })
+			.filter((entry) => entry.isDirectory() && entry.name.startsWith("aide-"))
+			.map((entry) => `skills/${entry.name}`);
+		const registered = listSkills().map((s) => s.canonical as string);
+		for (const canonical of onDisk) {
+			expect(registered, `${canonical} exists on disk but is not registered in listSkills()`).toContain(canonical);
+		}
+	});
+});
+
 describe("published package file set", () => {
 	const files: string[] = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf-8")).files;
 
@@ -586,7 +609,6 @@ function collectShippedDocs(root: string): string[] {
 describe("shipped docs' relative links", () => {
 	// The doc sets the package ships to host projects, which aidemd.dev also renders.
 	const shippedRoots = [
-		join(REPO_ROOT, ".claude", "commands"),
 		join(REPO_ROOT, ".claude", "agents"),
 		join(REPO_ROOT, ".claude", "skills"),
 		METHODOLOGY_ROOT,

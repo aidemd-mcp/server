@@ -9,7 +9,7 @@ Keeps a project's AIDE infrastructure in step with the server it runs. It never 
 
 ## When to call it
 
-When the user asks to update, sync or refresh AIDE, or when `aide_info` reports files or hooks as outdated. `/aide:upgrade` runs it.
+When the user asks to update, sync or refresh AIDE, or when `aide_info` reports files or hooks as outdated. `aide-upgrade` runs it.
 
 ## Parameters
 
@@ -25,11 +25,11 @@ When the user asks to update, sync or refresh AIDE, or when `aide_info` reports 
 
 ## Categories
 
-pointer-stub, methodology-docs, version-metadata, reference, commands, agents, skills, mcp, ide, readme, brain, hooks.
+pointer-stub, methodology-docs, version-metadata, reference, agents, skills, retired, mcp, ide, readme, brain, hooks.
 
 ## How it works
 
-1. **First call, no `category`:** every category with its files, their status (`matches`, `differs`, `missing`) and counts, but no content.
+1. **First call, no `category`:** every category with its files, their status (`matches`, `differs`, `missing`; `retired` or `edited` in the retired category) and counts, but no content. A retired category that lists any file is drift, though it counts no `differs` or `missing`.
 2. **One call per confirmed category:** the tool writes the drifted files itself and returns a manifest (`updated`, `created`, `unchanged`). The agent asks the user about one category at a time.
 
 ## Special categories
@@ -38,6 +38,7 @@ pointer-stub, methodology-docs, version-metadata, reference, commands, agents, s
 - **brain:** adds missing sections from the bundled template, then previews and applies one migration at a time: `brainChange` previews, `brainChange` plus `beforeHash` applies, and only if the file has not changed since the preview. With `seedText`, it previews one seeded note from the brain instead: `seed-change` (an older version the user never edited, with the before and after to show), `seed-current`, or `seed-customized` (edited by the user, never offered for replacement). The tool never writes the brain; on the user's yes the agent writes the new note through the brain's own tools.
 - **hooks:** keeps AIDE's Claude Code hooks in this machine's uncommitted `.claude/settings.local.json`, each running the installed server directly with node, with a 10-second budget for the session-end hook. AIDE's old entries in the shared `.claude/settings.json` are removed (every other entry stays as written), and `.claude/settings.local.json` is added to the project's own `.gitignore` unless a line there already covers it. Global and per-clone git excludes don't count, because a fresh clone or a teammate wouldn't have them. A project that isn't a git repository gets no `.gitignore` line. A malformed settings file stops the category with nothing written, and without a global install it reports the install command instead.
 - **ide:** writes the Zed config, and returns a command for the VS Code extension.
+- **retired:** files AIDE once installed and no longer ships, such as the old `/aide:*` slash commands. The summary lists each one still on disk as `retired` (unchanged since an AIDE release) or `edited`. On the user's yes the tool removes every `retired` file and, if nothing else is left in it, the folder AIDE put them in; it keeps each `edited` file and names it. It never removes anything AIDE did not ship.
 - **reference:** the tool and hook reference pages under `.aide/reference/`, its own category apart from the methodology docs. Each missing or changed page is named; one yes writes them all.
 
 ## Guarantees

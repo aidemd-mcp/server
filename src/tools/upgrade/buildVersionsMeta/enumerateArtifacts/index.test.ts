@@ -10,11 +10,11 @@ describe("enumerateArtifacts", () => {
 		const slugs = entries.map((e) => e.slug);
 
 		expect(slugs.some((s) => s.startsWith("docs/"))).toBe(true);
-		expect(slugs.some((s) => s.startsWith("commands/"))).toBe(true);
+		expect(slugs.some((s) => s.startsWith("commands/"))).toBe(false);
 		expect(slugs.some((s) => s.startsWith("agents/"))).toBe(true);
 		expect(slugs.some((s) => s.startsWith("skills/"))).toBe(true);
 		expect(slugs.some((s) => s.startsWith("bin/"))).toBe(true);
-		expect(slugs.some((s) => s.startsWith("extensions/"))).toBe(true);
+		expect(slugs.some((s) => s.startsWith("extensions/"))).toBe(false);
 		expect(slugs.some((s) => s.startsWith("reference/"))).toBe(true);
 	});
 
@@ -93,7 +93,7 @@ describe("enumerateArtifacts", () => {
 
 	it("each slug starts with its category prefix", () => {
 		const entries = enumerateArtifacts();
-		const validPrefixes = ["docs/", "commands/", "agents/", "skills/", "bin/", "extensions/", "reference/"];
+		const validPrefixes = ["docs/", "agents/", "skills/", "bin/", "reference/"];
 
 		for (const entry of entries) {
 			const hasValidPrefix = validPrefixes.some((prefix) => entry.slug.startsWith(prefix));

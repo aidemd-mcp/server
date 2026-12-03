@@ -5,7 +5,7 @@ import type { BrainCategoryResult, SeedSectionMarker } from "@/types/index.js";
 /**
  * The brain category's read-only preview of one seeded brain note: says whether the text the
  * agent read from the brain is the current bundled seed, a known older version of it, or the
- * user's own text, so `/aide:brain config` can offer a consented overwrite of outdated notes.
+ * user's own text, so the `aide-brain` config flow can offer a consented overwrite of outdated notes.
  *
  * Only the bundled template is consulted: no file is read and the host brain config is never
  * opened, so a custom backend's own seeds simply come back `seed-customized` and are never

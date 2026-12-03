@@ -15,7 +15,12 @@ vi.mock("./switchToGlobal/index.js", () => ({
 	default: vi.fn(),
 }));
 
+vi.mock("./removeRetiredFiles/index.js", () => ({
+	default: vi.fn(),
+}));
+
 import { mkdir, writeFile } from "node:fs/promises";
+import removeRetiredFiles from "./removeRetiredFiles/index.js";
 import movePin from "./movePin/index.js";
 import switchToGlobal from "./switchToGlobal/index.js";
 import applyFiles from "./index.js";
@@ -35,6 +40,8 @@ function makeFile(overrides: Partial<UpgradeFileResult>): UpgradeFileResult {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	// Default: removeRetiredFiles returns what it is given (no retired files in most tests)
+	vi.mocked(removeRetiredFiles).mockImplementation(async (files) => files);
 });
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -419,5 +426,47 @@ describe("applyFiles", () => {
 			]),
 		);
 		expect(written).toHaveLength(3);
+	});
+
+	// ── Retired category: routed to removeRetiredFiles, never written ─────────
+	function makeRetired(name: string, status: UpgradeFileResult["status"]): UpgradeFileResult {
+		return {
+			name: `.claude/commands/aide/${name}`,
+			filePath: `/project/.claude/commands/aide/${name}`,
+			status,
+			category: "retired",
+		};
+	}
+
+	it("sends only retired-category files to removeRetiredFiles and keeps the original order", async () => {
+		const retiredA = makeRetired("align.md", "retired");
+		const retiredB = makeRetired("build.md", "edited");
+		vi.mocked(removeRetiredFiles).mockImplementation(async (files) =>
+			files.map((f) => (f.status === "retired" ? { ...f, status: "removed" as const } : f)),
+		);
+
+		const results = await applyFiles([
+			makeFile({ filePath: "/project/.aide/docs/a.md", status: "differs", canonicalContent: "content-a" }),
+			retiredA,
+			makeFile({ filePath: "/project/.aide/docs/b.md", status: "missing", canonicalContent: "content-b" }),
+			retiredB,
+		]);
+
+		expect(vi.mocked(removeRetiredFiles)).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(removeRetiredFiles)).toHaveBeenCalledWith([retiredA, retiredB]);
+		expect(results.map((r) => r.status)).toEqual(["updated", "removed", "created", "edited"]);
+		expect(results[1].filePath).toBe(retiredA.filePath);
+		expect(results[3].filePath).toBe(retiredB.filePath);
+		expect(vi.mocked(writeFile)).toHaveBeenCalledTimes(2);
+	});
+
+	it("never writes an edited retired file", async () => {
+		const edited = makeRetired("build.md", "edited");
+
+		const [result] = await applyFiles([edited]);
+
+		expect(vi.mocked(writeFile)).not.toHaveBeenCalled();
+		expect(vi.mocked(mkdir)).not.toHaveBeenCalled();
+		expect(result.status).toBe("edited");
 	});
 });

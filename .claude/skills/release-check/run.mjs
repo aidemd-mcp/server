@@ -673,7 +673,7 @@ await check("3.init", "aidemd-mcp init --brain obsidian", ["2.resolve"], async (
 await check("3.wire", "brain wired to temp vault + sync + kanban tag", ["3.init"], async () => {
 	const brainAide = join(PROJECT, ".aide", "config", "brain.aide");
 	// The unwired slot is the bare-dash YAML null entry under mcpServerConfig.args
-	// (the last one), exactly what /aide:brain config fills.
+	// (the last one), exactly what the brain config flow fills.
 	const lines = readFileSync(brainAide, "utf8").split("\n");
 	const argsAt = lines.findIndex((l) => /^\s+args:\s*\r?$/.test(l));
 	assert(argsAt !== -1, "no mcpServerConfig.args in brain.aide");
@@ -683,7 +683,7 @@ await check("3.wire", "brain wired to temp vault + sync + kanban tag", ["3.init"
 	const cr = lines[slot].endsWith("\r") ? "\r" : "";
 	lines[slot] = lines[slot].replace(/-\s*\r?$/, `- ${JSON.stringify(VAULT)}${cr}`);
 	// The board is read from the kanban field's path (the vault path joined with "kanban"),
-	// exactly what /aide:brain config fills; sessions report no brain folder.
+	// exactly what the brain config flow fills; sessions report no brain folder.
 	const kanbanAt = lines.findIndex((l) => /^kanban:\s*\r?$/.test(l));
 	assert(kanbanAt !== -1, "no kanban field in the scaffolded brain.aide");
 	let pathAt = -1;
@@ -772,8 +772,8 @@ await check("4.merge", "user's own settings.json left byte-identical; hooks land
 	assert(existsSync(join(dir, ".claude", "settings.local.json")), "no .claude/settings.local.json written");
 	return `settings.json byte-identical; settings.local.json written; log ${join(ROOT, "init-existing.txt")}`;
 });
-await check("4.boot", "old AIDE hooks in settings.json: init defers to /aide:upgrade and aide_info lists `hooks`", ["2.resolve"], async () => {
-	// The /aide boot offers /aide:upgrade only when `outdated` is non-empty, so a
+await check("4.boot", "old AIDE hooks in settings.json: init defers to an AIDE upgrade and aide_info lists `hooks`", ["2.resolve"], async () => {
+	// The /aide boot offers an AIDE upgrade only when `outdated` is non-empty, so a
 	// project whose hooks were deferred must see `hooks` there.
 	const dir = join(ROOT, "rc-project-old-hooks");
 	seedProject(dir);
@@ -783,8 +783,9 @@ await check("4.boot", "old AIDE hooks in settings.json: init defers to /aide:upg
 	const r = await run("aidemd-mcp", ["init", "--brain", "obsidian"], { cwd: dir, label: "init-old-hooks", timeout: 180_000 });
 	writeFileSync(join(ROOT, "init-old-hooks.txt"), r.stdout + r.stderr);
 	assert(r.code === 0, `init exited ${r.code}`);
-	assert(readFileSync(join(dir, ".claude", "settings.json"), "utf8") === old, "init changed the shared settings.json (it should defer to /aide:upgrade)");
-	assert(/run \/aide:upgrade, then confirm the hooks category/.test(r.stdout), "no /aide:upgrade hooks follow-up line");
+	assert(readFileSync(join(dir, ".claude", "settings.json"), "utf8") === old, "init changed the shared settings.json (it should defer to an AIDE upgrade)");
+	assert(/run \/aide and ask it to upgrade AIDE, then confirm the hooks category/.test(r.stdout), "no AIDE upgrade hooks follow-up line");
+	assert(!/\/aide:[a-z]/.test(r.stdout + r.stderr), "init names a retired /aide:* command");
 	const client = new McpClient("boot-hooks", dir);
 	try {
 		await client.start();
@@ -1197,7 +1198,7 @@ await check("10.move", "Windows: start moves %LOCALAPPDATA%\\aidemd into <home>\
 
 // 11. Upgrade from the previous release --------------------------------------
 // A project set up by the version users have today (the latest published one, or
-// AIDE_RC_PREVIOUS) is upgraded by the packed build, the way /aide:upgrade does it:
+// AIDE_RC_PREVIOUS) is upgraded by the packed build, the way an AIDE upgrade does it:
 // aide_info flags what is behind, the aide_upgrade summary lists the drift, every
 // package-owned category is applied, and afterwards nothing is outdated, the new
 // files arrive byte-identical and the user's own files are untouched. The previous
@@ -1211,14 +1212,15 @@ const PREV_ENV = withPath(
 	[PREV_BIN, getPath(BASE_ENV)].join(IS_WIN ? ";" : ":"),
 );
 const UP_PROJECT = join(ROOT, "rc-project-upgrade");
-// Categories /aide:upgrade settles with the user rather than by a plain apply.
+// Categories an AIDE upgrade settles with the user rather than by a plain apply.
 const INTERACTIVE_CATEGORIES = new Set(["mcp", "brain", "ide"]);
 const upgradeSummary = async (client) => {
 	const r = await client.call("aide_upgrade", {}, 120_000);
 	assert(!r.isError, `aide_upgrade summary errored: ${r.text.slice(0, 300)}`);
 	return JSON.parse(r.text);
 };
-const drifted = (cat) => cat.files.filter((f) => f.status === "differs" || f.status === "missing");
+// A retired file (an old command file unchanged since a release) is drift too.
+const drifted = (cat) => cat.files.filter((f) => f.status === "differs" || f.status === "missing" || f.status === "retired");
 
 await check("11.prev", "previous release installed into its own temp prefix", [], async () => {
 	const wanted = process.env.AIDE_RC_PREVIOUS?.trim();
@@ -1348,6 +1350,8 @@ await check("11.after", "after the upgrade nothing is behind, new files are byte
 		const shared = existsSync(sharedPath) ? readFileSync(sharedPath, "utf8") : "";
 		assert(!/aidemd-mcp hook|@aidemd-mcp\/(server|aidemd)/.test(shared), ".claude/settings.json still holds AIDE hooks after the upgrade");
 		assert(existsSync(localPath) && /"SessionEnd"/.test(readFileSync(localPath, "utf8")), "no AIDE hooks in .claude/settings.local.json after the upgrade");
+		// The previous release installed the old /aide:* command files; the retired category removes them.
+		assert(!existsSync(join(UP_PROJECT, ".claude", "commands", "aide")), "the old .claude/commands/aide/ files are still there after the upgrade (is dist/retired.json missing from the package?)");
 		const touched = Object.entries(state.userFilesBefore).filter(([rel, h]) => sha(readFileSync(join(UP_PROJECT, rel), "utf8")) !== h).map(([rel]) => rel);
 		assert(touched.length === 0, `upgrade changed user-owned files: ${touched.join(", ")}`);
 		return `0 outdated; ${shipped.length} reference pages byte-identical; ${Object.keys(state.userFilesBefore).length} user files unchanged`;

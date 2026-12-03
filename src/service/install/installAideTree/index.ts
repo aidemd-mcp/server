@@ -14,6 +14,8 @@ import compareBytes from "@/service/install/shared/compareBytes/index.js";
  *
  * A failing canonical read returns `would-skip`.
  *
+ * The launcher lives under `.aide/` and is applied with the methodology category.
+ *
  * This helper never writes to disk — it is a planner only.
  */
 export default async function installAideTree(projectRoot: string): Promise<InitStep[]> {
@@ -28,7 +30,7 @@ export default async function installAideTree(projectRoot: string): Promise<Init
 			{
 				name: displayName,
 				status: "would-skip",
-				category: "commands",
+				category: "methodology",
 				filePath: targetPath,
 			},
 		];
@@ -41,7 +43,7 @@ export default async function installAideTree(projectRoot: string): Promise<Init
 			{
 				name: displayName,
 				status: "exists",
-				category: "commands",
+				category: "methodology",
 				filePath: targetPath,
 			},
 		];
@@ -51,7 +53,7 @@ export default async function installAideTree(projectRoot: string): Promise<Init
 		{
 			name: displayName,
 			status,
-			category: "commands",
+			category: "methodology",
 			filePath: targetPath,
 			content,
 		},

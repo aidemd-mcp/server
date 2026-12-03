@@ -14,7 +14,7 @@ import selectSection from "./selectSection/index.js";
 // verbatim, so they must name a specific terminal command or user action.
 
 const NO_BRAIN_AIDE_PROSE =
-	"No `.aide/config/brain.aide` is present in this project. Tell the user to run `/aide:brain config` — it asks which brain backend they use and creates the config. Do not proceed with this task as if the brain were available — the file must exist before brain-dependent work continues.";
+	"No `.aide/config/brain.aide` is present in this project. Tell the user to ask `/aide` to set up the brain config — it asks which brain backend they use and creates the config. Do not proceed with this task as if the brain were available — the file must exist before brain-dependent work continues.";
 
 const SECTION_MARKERS = brainContract.map(({ marker }) => marker) as [BrainSectionMarker, ...BrainSectionMarker[]];
 

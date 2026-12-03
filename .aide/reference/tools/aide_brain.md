@@ -9,7 +9,7 @@ How agents reach the brain mid-task, and how a brain config is set up, repaired 
 
 ## When to call it
 
-When a task needs the brain, or while `/aide:brain config` or the `aide-brain-author` skill works on the config. Not at boot: `aide_info` already reports the brain's state.
+When a task needs the brain, or while `aide-brain config` or the `aide-brain-author` skill works on the config. Not at boot: `aide_info` already reports the brain's state.
 
 ## Parameters
 
@@ -23,7 +23,7 @@ When a task needs the brain, or while `/aide:brain config` or the `aide-brain-au
 
 | Source | Returns |
 |---|---|
-| `host` | `{ status, instructions, found, purpose? }`. With `found: true`, `instructions` is the section's exact text from `.aide/config/brain.aide` and `purpose` its one-line purpose. With `found: false`, `instructions` says how to fix it: run `/aide:brain config`, add the missing section through `aide_upgrade`, or fix the file by hand. `status` is the brain's state, as in `aide_info`. |
+| `host` | `{ status, instructions, found, purpose? }`. With `found: true`, `instructions` is the section's exact text from `.aide/config/brain.aide` and `purpose` its one-line purpose. With `found: false`, `instructions` says how to fix it: run `aide-brain config`, add the missing section through `aide_upgrade`, or fix the file by hand. `status` is the brain's state, as in `aide_info`. |
 | `template` | `{ template, purpose }`: one section (or the launcher) of the bundled template, exactly as shipped, and its purpose. The same whatever the host's config holds. |
 | `contract` | `{ sections }`: every contract section in order with its marker, role (`live` or `seed`) and purpose. |
 | `draft` | `{ outcome, instructions }`: `valid`, `invalid` with the fault, `absent` when no file is at `path`, or `refused` when `path` is outside the project. It checks structure, never content. |

@@ -1,0 +1,16 @@
+---
+scope: scripts/buildVersions
+alignment: unreviewed
+approval: approved
+description: Build-time script that records, for the published package, every AIDE artifact it ships with its source commit, and every released version of each artifact AIDE once shipped and has retired.
+intent: "Every build of the package writes two records upgrades rely on: which AIDE artifacts this version ships and the commit each came from, and the fingerprints of every released version of each artifact AIDE once shipped and no longer does, gathered from the release history. With them, an upgrade knows which installed files are current and removes an old file only when it matches a version AIDE actually released. A package missing either record is worse than no release, so the build stops loudly with the reason rather than publishing one."
+outcomes:
+  desired:
+    - Every published package carries a record of each AIDE artifact it ships, each tied to the commit it came from, so an upgrade can tell which installed files are current.
+    - Every published package carries the fingerprints of every released version of each artifact AIDE once shipped and no longer ships, so an upgrade removes an old file only when it matches one of them.
+    - When the source or release history the records need is unavailable, the build stops and names the reason instead of finishing.
+  undesired:
+    - A package is published with a missing, empty or partial record, so upgrades silently mistake current files for unknown ones or leave retired files behind.
+    - The retired record holds versions that never shipped in a release, or misses some that did, so an upgrade deletes a file the user edited or keeps a stale one.
+    - An artifact the package still ships appears among the retired ones, so an upgrade removes a file the package still installs.
+---
