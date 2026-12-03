@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pre-release end-to-end check for @aidemd-mcp/aidemd.
+// Pre-release end-to-end check for @aidemd-mcp/aidemd-mcp.
 //
 // Packs exactly what `npm publish` would ship, installs it into a throwaway npm
 // prefix, and exercises it in a fresh project with every per-user AIDE runtime
@@ -49,12 +49,13 @@ const PROJECT = join(ROOT, "rc-project");
 const LOGS = join(ROOT, "logs");
 const IS_WIN = process.platform === "win32";
 const REAL_PORT = 24680;
-const PKG = "@aidemd-mcp/aidemd";
-// The package the upgrade check installs as the previous release. AIDE_RC_PREVIOUS_PKG overrides it
-// (0.21.0, the first release under the new name, upgraded from @aidemd-mcp/server).
-const PREV_PKG = process.env.AIDE_RC_PREVIOUS_PKG?.trim() || PKG;
-// The package's former name, which still owns the shared `aidemd-mcp` command where it is installed.
-const FORMER_PKG = "@aidemd-mcp/server";
+const PKG = "@aidemd-mcp/aidemd-mcp";
+// The package the upgrade check installs as the previous release. AIDE_RC_PREVIOUS_PKG overrides it.
+// Until the first release under @aidemd-mcp/aidemd-mcp ships, the previous release is the latest
+// @aidemd-mcp/aidemd; after that, set this back to PKG.
+const PREV_PKG = process.env.AIDE_RC_PREVIOUS_PKG?.trim() || "@aidemd-mcp/aidemd";
+// The most recent former name, which still owns the shared `aidemd-mcp` command where it is installed.
+const FORMER_PKG = "@aidemd-mcp/aidemd";
 const PKG_DIR = IS_WIN ? join(PREFIX, "node_modules", ...PKG.split("/")) : join(PREFIX, "lib", "node_modules", ...PKG.split("/"));
 const PREFIX_BIN = IS_WIN ? PREFIX : join(PREFIX, "bin");
 const ENTRY = join(PKG_DIR, "dist", "index.js");
@@ -216,7 +217,7 @@ class McpClient {
 	/** Launch the packed server exactly as the project's .mcp.json would, from the project dir. */
 	async start() {
 		// The .mcp.json entry is the bare `aidemd-mcp` command; on Windows that is a
-		// .cmd shim around `node <prefix>/node_modules/@aidemd-mcp/aidemd/dist/index.js`.
+		// .cmd shim around `node <prefix>/node_modules/@aidemd-mcp/aidemd-mcp/dist/index.js`.
 		// The shim itself is checked in step 2; here the same entry script is run with
 		// node directly so the process can be stopped cleanly.
 		this.child = spawn(process.execPath, [ENTRY], { cwd: this.cwd, env: this.env, windowsHide: true });

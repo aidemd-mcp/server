@@ -9,14 +9,20 @@ vi.mock("@/service/install/shared/checkGlobalPackage/index.js", () => ({
 	default: vi.fn(),
 }));
 
+vi.mock("@/service/install/shared/findFormerPackage/index.js", () => ({
+	default: vi.fn(),
+}));
+
 import { readFile } from "node:fs/promises";
 import checkGlobalPackage from "@/service/install/shared/checkGlobalPackage/index.js";
+import findFormerPackage from "@/service/install/shared/findFormerPackage/index.js";
 import checkMcpConfig from "./index.js";
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import { mcpEntry } from "@/service/install/wireMcp/index.js";
 
 const mockReadFile = readFile as Mock;
 const mockCheckGlobalPackage = checkGlobalPackage as Mock;
+const mockFindFormerPackage = findFormerPackage as Mock;
 
 const MCP_PATH = "/project/.mcp.json";
 const GLOBAL_ENTRY = mcpEntry();
@@ -43,6 +49,7 @@ function enoent(): NodeJS.ErrnoException {
 beforeEach(() => {
 	vi.resetAllMocks();
 	mockCheckGlobalPackage.mockResolvedValue(false);
+	mockFindFormerPackage.mockResolvedValue(undefined);
 });
 
 describe("checkMcpConfig", () => {
@@ -150,6 +157,58 @@ describe("checkMcpConfig", () => {
 		});
 	});
 
+	describe("a former package owns the aidemd-mcp bin", () => {
+		const FORCE = "npm i -g --force @aidemd-mcp/aidemd-mcp";
+		const FORCE_FIRST = `The aide server is not installed globally. Run \`${FORCE}\` via Bash before merging this prescription. If the install fails, tell the user and do not merge the entry.`;
+
+		beforeEach(() => {
+			mockCheckGlobalPackage.mockResolvedValue(false);
+		});
+
+		it.each(["@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
+			"missing file hands out the force command when %s is installed",
+			async (former) => {
+				mockFindFormerPackage.mockResolvedValue(former);
+				mockReadFile.mockRejectedValue(enoent());
+				const result = await checkMcpConfig(MCP_PATH);
+				expect(result.globalPackage?.installCommand).toBe(FORCE);
+				expect(result.globalPackage?.installCommand).toBe(aidePackage.forceInstallCommand);
+				expect(result.instructions).toBe(FORCE_FIRST);
+			},
+		);
+
+		it("absent entry hands out the force command and quotes it in the instructions", async () => {
+			mockFindFormerPackage.mockResolvedValue("@aidemd-mcp/aidemd");
+			mockReadFile.mockResolvedValue(JSON.stringify({ mcpServers: {} }));
+			const result = await checkMcpConfig(MCP_PATH);
+			expect(result.globalPackage?.installCommand).toBe(FORCE);
+			expect(result.instructions).toBe(FORCE_FIRST);
+		});
+
+		it.each(["@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
+			"npx entry without a target hands out the force command when %s is installed",
+			async (former) => {
+				mockFindFormerPackage.mockResolvedValue(former);
+				mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", former] }));
+				const result = await checkMcpConfig(MCP_PATH);
+				expect(result.globalSwitch).toEqual({
+					key: "aide",
+					name: aidePackage.name,
+					installed: false,
+					installCommand: FORCE,
+				});
+			},
+		);
+
+		it("keeps the plain command when the current package is installed", async () => {
+			mockCheckGlobalPackage.mockResolvedValue(true);
+			mockFindFormerPackage.mockResolvedValue("@aidemd-mcp/aidemd");
+			mockReadFile.mockRejectedValue(enoent());
+			const result = await checkMcpConfig(MCP_PATH);
+			expect(result.globalPackage).toEqual(globalPackage(true));
+		});
+	});
+
 	describe("npx entries are drift toward the global form", () => {
 		const spec = `${PKG}@0.0.1`;
 		const forms: Array<[string, string[]]> = [
@@ -187,9 +246,9 @@ describe("checkMcpConfig", () => {
 			expect(result.status).toBe("differs");
 			expect(result.globalSwitch).toEqual({
 				key: "aide",
-				name: "@aidemd-mcp/aidemd",
+				name: aidePackage.name,
 				installed: false,
-				installCommand: "npm i -g @aidemd-mcp/aidemd",
+				installCommand: aidePackage.installCommand,
 			});
 			expect(result.pinMove).toBeUndefined();
 		});
@@ -319,10 +378,10 @@ describe("checkMcpConfig", () => {
 
 		describe("npx entries behind the target", () => {
 			it.each([
-				["-y pinned old", ["-y", "@aidemd-mcp/aidemd@0.0.1"], "0.0.1"],
-				["-y bare", ["-y", "@aidemd-mcp/aidemd"], null],
-				["-y latest", ["-y", "@aidemd-mcp/aidemd@latest"], "latest"],
-				["no -y", ["@aidemd-mcp/aidemd@0.0.1"], "0.0.1"],
+				["-y pinned old", ["-y", `${PKG}@0.0.1`], "0.0.1"],
+				["-y bare", ["-y", PKG], null],
+				["-y latest", ["-y", `${PKG}@latest`], "latest"],
+				["no -y", [`${PKG}@0.0.1`], "0.0.1"],
 			])("%s reports a pinMove and no prescription or globalSwitch", async (_label, args, from) => {
 				for (const [, entry] of forms(args)) {
 					mockReadFile.mockResolvedValue(configWith(entry));
@@ -337,8 +396,8 @@ describe("checkMcpConfig", () => {
 
 		describe("npx entries pinned at the target", () => {
 			it.each([
-				["with -y", ["-y", `@aidemd-mcp/aidemd@${TARGET}`]],
-				["without -y", [`@aidemd-mcp/aidemd@${TARGET}`]],
+				["with -y", ["-y", `${PKG}@${TARGET}`]],
+				["without -y", [`${PKG}@${TARGET}`]],
 			])("%s matches with no pinMove", async (_label, args) => {
 				for (const [, entry] of forms(args)) {
 					mockReadFile.mockResolvedValue(configWith(entry));
@@ -350,8 +409,66 @@ describe("checkMcpConfig", () => {
 			});
 		});
 
+		describe("npx entries that launch a former package name", () => {
+			const FORMER_NAMES = ["@aidemd-mcp/server", "@aidemd-mcp/aidemd"];
+			const formerCases = FORMER_NAMES.flatMap((former) => {
+				const cases: Array<[string, string, string, string | null]> = [
+					[former, "pinned behind the target", `${former}@0.0.1`, "0.0.1"],
+					[former, "pinned at the target", `${former}@${TARGET}`, TARGET],
+					[former, "pinned ahead of the target", `${former}@99.0.0`, "99.0.0"],
+					[former, "bare", former, null],
+					[former, "latest", `${former}@latest`, "latest"],
+				];
+				return cases;
+			});
+
+			it.each(formerCases)(
+				"%s %s moves to the current name with a tip",
+				async (former, _label, spec, from) => {
+					for (const [, entry] of forms(["-y", spec])) {
+						mockReadFile.mockResolvedValue(configWith(entry));
+						const result = await checkMcpConfig(MCP_PATH, TARGET);
+						expect(result.status).toBe("differs");
+						expect(result.pinMove).toEqual({ from, to: TARGET });
+						expect(result.tip).toBe(
+							`The aide entry launches ${former}, a former name of this package; moving the pin also points it at ${PKG}.`,
+						);
+						expect(result.prescription).toBeUndefined();
+						expect(result.globalSwitch).toBeUndefined();
+						expect(result.instructions).toBeUndefined();
+					}
+				},
+			);
+
+			it.each(FORMER_NAMES)("%s without -y also moves to the current name", async (former) => {
+				mockReadFile.mockResolvedValue(configWith({ command: "npx", args: [`${former}@0.0.1`] }));
+				const result = await checkMcpConfig(MCP_PATH, TARGET);
+				expect(result.status).toBe("differs");
+				expect(result.pinMove).toEqual({ from: "0.0.1", to: TARGET });
+			});
+
+			it.each(FORMER_NAMES)("%s without a targetVersion reports a globalSwitch for the current name", async (former) => {
+				for (const args of [["-y", former], ["-y", `${former}@0.20.6`]]) {
+					mockReadFile.mockResolvedValue(configWith({ command: "npx", args }));
+					const result = await checkMcpConfig(MCP_PATH);
+					expect(result.status).toBe("differs");
+					expect(result.globalSwitch?.name).toBe(PKG);
+					expect(result.pinMove).toBeUndefined();
+				}
+			});
+
+			it("no result string spells the pin of the old package", async () => {
+				for (const former of FORMER_NAMES) {
+					mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", `${former}@0.0.1`] }));
+					const result = await checkMcpConfig(MCP_PATH, TARGET);
+					// "@aidemd-mcp/aidemd" is a string prefix of the current name, so the boundary is the "@" of a version pin.
+					expect(JSON.stringify(result)).not.toContain("@aidemd-mcp/aidemd@");
+				}
+			});
+		});
+
 		it("matches a pin ahead of the target and does not move it", async () => {
-			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", "@aidemd-mcp/aidemd@99.0.0"] }));
+			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", `${PKG}@99.0.0`] }));
 			const result = await checkMcpConfig(MCP_PATH, TARGET);
 			expect(result.status).toBe("matches");
 			expect(result.pinMove).toBeUndefined();
@@ -359,7 +476,7 @@ describe("checkMcpConfig", () => {
 
 		it.each([
 			["another package", ["-y", "aidemd-mcp"]],
-			["a -p flag", ["-p", "@aidemd-mcp/aidemd@0.0.1", "aidemd-mcp"]],
+			["a -p flag", ["-p", `${PKG}@0.0.1`, "aidemd-mcp"]],
 		])("reports instructions for an unlocatable pin (%s)", async (_label, args) => {
 			mockReadFile.mockResolvedValue(configWith({ command: "npx", args }));
 			const result = await checkMcpConfig(MCP_PATH, TARGET);
@@ -421,7 +538,7 @@ describe("checkMcpConfig", () => {
 
 		it("reports LEGACY_KEY_PIN for an npx entry under the aidemd-mcp key, with no pinMove", async () => {
 			mockReadFile.mockResolvedValue(
-				configWith({ command: "npx", args: ["-y", "@aidemd-mcp/aidemd@0.0.1"] }, "aidemd-mcp"),
+				configWith({ command: "npx", args: ["-y", `${PKG}@0.0.1`] }, "aidemd-mcp"),
 			);
 			const result = await checkMcpConfig(MCP_PATH, TARGET);
 			expect(result.status).toBe("differs");
@@ -432,7 +549,7 @@ describe("checkMcpConfig", () => {
 		});
 
 		it("does not run the npm check for an npx entry with a target", async () => {
-			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", "@aidemd-mcp/aidemd@0.0.1"] }));
+			mockReadFile.mockResolvedValue(configWith({ command: "npx", args: ["-y", `${PKG}@0.0.1`] }));
 			await checkMcpConfig(MCP_PATH, TARGET);
 			expect(mockCheckGlobalPackage).not.toHaveBeenCalled();
 		});

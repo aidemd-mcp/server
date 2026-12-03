@@ -1,12 +1,12 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.aidemd-mcp/aidemd",
+  "name": "io.github.aidemd-mcp/aidemd-mcp",
   "title": "AIDEMD",
   "description": "Open-source agentic SDLC framework for intent-driven, spec-driven development, with an MCP toolkit",
   "websiteUrl": "https://aidemd.dev",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/aidemd-mcp/aidemd/main/.github/assets/expo-avatar.png",
+      "src": "https://raw.githubusercontent.com/aidemd-mcp/aidemd-mcp/main/.github/assets/expo-avatar.png",
       "mimeType": "image/png",
       "sizes": [
         "1024x1024"
@@ -14,14 +14,14 @@
     }
   ],
   "repository": {
-    "url": "https://github.com/aidemd-mcp/aidemd",
+    "url": "https://github.com/aidemd-mcp/aidemd-mcp",
     "source": "github"
   },
   "version": "0.24.0",
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "@aidemd-mcp/aidemd",
+      "identifier": "@aidemd-mcp/aidemd-mcp",
       "version": "0.24.0",
       "runtimeHint": "npx",
       "transport": {

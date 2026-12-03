@@ -1,13 +1,13 @@
-[![AIDE](https://img.shields.io/badge/AIDE-intent--driven-0D9488?style=flat&logo=markdown&logoColor=white)](https://github.com/aidemd-mcp/aidemd)
-[![CI](https://github.com/aidemd-mcp/aidemd/actions/workflows/ci.yml/badge.svg)](https://github.com/aidemd-mcp/aidemd/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/@aidemd-mcp/aidemd.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd)
+[![AIDE](https://img.shields.io/badge/AIDE-intent--driven-0D9488?style=flat&logo=markdown&logoColor=white)](https://github.com/aidemd-mcp/aidemd-mcp)
+[![CI](https://github.com/aidemd-mcp/aidemd-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/aidemd-mcp/aidemd-mcp/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/@aidemd-mcp/aidemd-mcp.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![aidemd-mcp/aidemd MCP server](https://glama.ai/mcp/servers/aidemd-mcp/aidemd/badges/score.svg)](https://glama.ai/mcp/servers/aidemd-mcp/aidemd)
-[![npm downloads](https://img.shields.io/npm/dm/@aidemd-mcp/aidemd.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd)
+[![npm downloads](https://img.shields.io/npm/dm/@aidemd-mcp/aidemd-mcp.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd-mcp)
 [![TypeScript](https://img.shields.io/badge/TypeScript-blue?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Discord](https://img.shields.io/discord/1496212051377262692?label=Discord&logo=discord)](https://discord.gg/N4NqMXuvTR)
 
-# @aidemd-mcp/aidemd
+# @aidemd-mcp/aidemd-mcp
 
 Open-source agentic SDLC framework for intent-driven, spec-driven development.
 AIDEMD gives AI coding agents a production-grade software methodology
@@ -38,12 +38,12 @@ New to the ideas behind it? Read about [intent-driven engineering](https://aidem
 Run the installer from your project's root:
 
 ```bash
-npx -y @aidemd-mcp/aidemd@0.24.0 init
+npx -y @aidemd-mcp/aidemd-mcp@0.24.0 init
 ```
 
 This command:
 
-- Installs the AIDE MCP server globally (`npm i -g @aidemd-mcp/aidemd`); if the install fails, it says so and writes nothing
+- Installs the AIDE MCP server globally (`npm i -g @aidemd-mcp/aidemd-mcp`); if the install fails, it says so and writes nothing
 - Merges the AIDE MCP server entry into `.mcp.json`, launched by its global command `aidemd-mcp`
 - Writes the bundled brain config template to `.aide/config/brain.aide` (the brain location stays unset until `aide-brain config` fills it and writes the brain MCP entry)
 - Installs 11 canonical agents to `.claude/agents/aide/` (the pipeline agents plus `aide-upgrader`, which `aide-upgrade` runs to migrate the project's own files) and the `kanban-maintainer` board agent to `.claude/agents/kanban/`
@@ -87,7 +87,7 @@ If you use a client other than Claude Code, or prefer to configure manually, add
 Install once, then register:
 
 ```bash
-npm i -g @aidemd-mcp/aidemd
+npm i -g @aidemd-mcp/aidemd-mcp
 claude mcp add aide -- aidemd-mcp
 ```
 
@@ -113,7 +113,7 @@ Config file locations:
 - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
 - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
 
-After `npm i -g @aidemd-mcp/aidemd`:
+After `npm i -g @aidemd-mcp/aidemd-mcp`:
 
 ```json
 {
@@ -134,7 +134,7 @@ Claude Desktop requires a full quit-and-reopen after any config change.
 
 Add to `~/.cursor/mcp.json`:
 
-After `npm i -g @aidemd-mcp/aidemd`:
+After `npm i -g @aidemd-mcp/aidemd-mcp`:
 
 ```json
 {
@@ -150,7 +150,7 @@ After `npm i -g @aidemd-mcp/aidemd`:
 
 Add to `.vscode/mcp.json`:
 
-After `npm i -g @aidemd-mcp/aidemd`:
+After `npm i -g @aidemd-mcp/aidemd-mcp`:
 
 ```json
 {
@@ -169,7 +169,7 @@ After `npm i -g @aidemd-mcp/aidemd`:
 
 Add to `~/.windsurf/mcp.json`:
 
-After `npm i -g @aidemd-mcp/aidemd`:
+After `npm i -g @aidemd-mcp/aidemd-mcp`:
 
 ```json
 {
@@ -218,4 +218,4 @@ npm test
 
 ## License
 
-[MIT](https://github.com/aidemd-mcp/aidemd/blob/main/LICENSE)
+[MIT](https://github.com/aidemd-mcp/aidemd-mcp/blob/main/LICENSE)

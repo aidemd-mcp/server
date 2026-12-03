@@ -1,7 +1,7 @@
 {
-	"name": "@aidemd-mcp/aidemd",
+	"name": "@aidemd-mcp/aidemd-mcp",
 	"version": "0.24.0",
-	"mcpName": "io.github.aidemd-mcp/aidemd",
+	"mcpName": "io.github.aidemd-mcp/aidemd-mcp",
 	"description": "Open-source agentic SDLC framework for intent-driven, spec-driven development, with an MCP toolkit",
 	"homepage": "https://aidemd.dev",
 	"type": "module",
@@ -38,7 +38,7 @@
 	"author": "Lowmeadow LLC",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/aidemd-mcp/aidemd.git"
+		"url": "https://github.com/aidemd-mcp/aidemd-mcp.git"
 	},
 	"license": "MIT",
 	"files": [

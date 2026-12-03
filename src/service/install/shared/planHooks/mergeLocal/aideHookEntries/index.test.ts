@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import aideHookEntries from "./index.js";
 
-const COMMAND = 'node "C:/npm/@aidemd-mcp/aidemd/dist/index.js" hook';
+const COMMAND = 'node "C:/npm/@aidemd-mcp/aidemd-mcp/dist/index.js" hook';
 const find = (event: string) => aideHookEntries(COMMAND).find((entry) => entry.event === event);
 
 describe("aideHookEntries", () => {

@@ -1,11 +1,11 @@
 ---
 name: tools
-description: Every MCP tool the @aidemd-mcp/aidemd package exposes, one page per tool.
+description: Every MCP tool the @aidemd-mcp/aidemd-mcp package exposes, one page per tool.
 ---
 
 # AIDE MCP tools
 
-The `@aidemd-mcp/aidemd` package runs as an MCP server named `aide`. Agents call its tools as `mcp__aide__<tool>`; these pages drop the prefix. Each page says when to call the tool, what it takes, what it returns and what it guarantees.
+The `@aidemd-mcp/aidemd-mcp` package runs as an MCP server named `aide`. Agents call its tools as `mcp__aide__<tool>`; these pages drop the prefix. Each page says when to call the tool, what it takes, what it returns and what it guarantees.
 
 | Tool | What it does |
 |---|---|

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { InitStep, McpPrescription } from "@/types/index.js";
 import aidePackage from "../shared/aidePackage/index.js";
 import checkGlobalPackage from "../shared/checkGlobalPackage/index.js";
+import chooseInstallCommand from "../shared/chooseInstallCommand/index.js";
 import planInstallInstruction from "../shared/planInstallInstruction/index.js";
 
 /** Read a file, returning empty string if it doesn't exist. */
@@ -13,12 +14,17 @@ async function safeReadFile(path: string): Promise<string> {
 	}
 }
 
-/** Report whether the aide package is installed globally, with the command that installs it. */
+/**
+ * Report whether the aide package is installed globally, with the command that installs it:
+ * the force form when a former package owns the bin, the plain form otherwise. An installed
+ * package needs no install, so the former-package check is skipped and the plain command stands.
+ */
 async function planGlobalPackage() {
+	const installed = await checkGlobalPackage(aidePackage.name);
 	return {
 		name: aidePackage.name,
-		installed: await checkGlobalPackage(aidePackage.name),
-		installCommand: aidePackage.installCommand,
+		installed,
+		installCommand: installed ? aidePackage.installCommand : await chooseInstallCommand(),
 	};
 }
 

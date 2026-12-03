@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import brainContract from "@/service/brainContract/index.js";
+import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import type {
 	BrainSectionField,
 	FrameworkConfig,
@@ -226,7 +227,7 @@ describe("upgrade", () => {
 	// ── Test 4: MCP config differs → prescription carried on the result ──────
 	it("includes prescription in mcp category when aide entry differs", async () => {
 		wireDefaultMocks();
-		const prescription = { key: "aide", entry: { command: "npx", args: ["@aidemd-mcp/aidemd"] } };
+		const prescription = { key: "aide", entry: { command: "npx", args: [aidePackage.name] } };
 		vi.mocked(checkMcpConfig).mockResolvedValue({
 			name: "MCP config",
 			filePath: join(tempDir, ".mcp.json"),

@@ -35,25 +35,25 @@ afterEach(async () => {
 
 describe("checkGlobalPackage", () => {
 	it("is true when <root>/<name>/package.json exists", async () => {
-		await mkdir(join(root, "@aidemd-mcp", "aidemd"), { recursive: true });
-		await writeFile(join(root, "@aidemd-mcp", "aidemd", "package.json"), "{}");
+		await mkdir(join(root, "@aidemd-mcp", "aidemd-mcp"), { recursive: true });
+		await writeFile(join(root, "@aidemd-mcp", "aidemd-mcp", "package.json"), "{}");
 
-		await expect(checkGlobalPackage("@aidemd-mcp/aidemd")).resolves.toBe(true);
+		await expect(checkGlobalPackage("@aidemd-mcp/aidemd-mcp")).resolves.toBe(true);
 	});
 
 	it("is false when the package is absent", async () => {
-		await expect(checkGlobalPackage("@aidemd-mcp/aidemd")).resolves.toBe(false);
+		await expect(checkGlobalPackage("@aidemd-mcp/aidemd-mcp")).resolves.toBe(false);
 	});
 
 	it("is false when exec errors", async () => {
 		execState.result = { error: new Error("npm: command not found") };
 
-		await expect(checkGlobalPackage("@aidemd-mcp/aidemd")).resolves.toBe(false);
+		await expect(checkGlobalPackage("@aidemd-mcp/aidemd-mcp")).resolves.toBe(false);
 	});
 
 	it("is false when stdout is empty", async () => {
 		execState.result = { stdout: "  \n" };
 
-		await expect(checkGlobalPackage("@aidemd-mcp/aidemd")).resolves.toBe(false);
+		await expect(checkGlobalPackage("@aidemd-mcp/aidemd-mcp")).resolves.toBe(false);
 	});
 });

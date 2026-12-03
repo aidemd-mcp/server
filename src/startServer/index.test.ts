@@ -31,7 +31,7 @@ vi.mock("@/service/install/shared/checkGlobalPackage/index.js", () => ({
 
 // aide_init's summary runs the hooks planner; keep it from spawning npm or git.
 vi.mock("@/service/install/shared/planHooks/locateEntry/index.js", () => ({
-	default: vi.fn(async () => "/global/@aidemd-mcp/aidemd/dist/index.js"),
+	default: vi.fn(async () => "/global/@aidemd-mcp/aidemd-mcp/dist/index.js"),
 }));
 vi.mock("@/service/install/shared/planHooks/ignoreLocal/index.js", () => ({
 	default: vi.fn(async () => null),
@@ -817,7 +817,9 @@ describe("tool descriptions name no former package name", () => {
 	it.each(aidePackage.formerNames)("no listed tool description contains %s", async (formerName) => {
 		const { tools } = await handlers.get(ListToolsRequestSchema)!();
 
-		for (const tool of tools) expect(tool.description).not.toContain(formerName);
+		// A former name can be a prefix of the current one, so match it only when no `-` or word character follows.
+		const formerPackage = new RegExp(`${formerName}(?![-\\w])`);
+		for (const tool of tools) expect(tool.description).not.toMatch(formerPackage);
 	});
 });
 

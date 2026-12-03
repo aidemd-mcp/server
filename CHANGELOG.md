@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `@aidemd-mcp/aidemd` (published as `@aidemd-mcp/server` up to 0.20.6) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+All notable changes to `@aidemd-mcp/aidemd-mcp` (published as `@aidemd-mcp/server` up to 0.20.6 and as `@aidemd-mcp/aidemd` from 0.21.0 to 0.24.0) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
 Bullets that change an AIDE file format start with `[migration]` and carry `Detect`, `Migrate` and `Confirm` lines. The `aide-upgrader` agent reads those bullets at the end of every AIDE upgrade to bring a project's own files up to date.
 
@@ -16,6 +16,11 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
   - Confirm: once, as a batch.
 - The brain config's `config` section no longer names a slash command. `aide_upgrade` offers the new text as an outdated section, through the brain config flow.
 - `aide_init` and `aide_upgrade` install the aide-tree launcher with the `methodology` category.
+- The package is now `@aidemd-mcp/aidemd-mcp`, and the repository is `aidemd-mcp/aidemd-mcp`. The product name, AIDEMD, and the `aidemd-mcp` and `aidemd` commands stay the same. Install it with `npm i -g --force @aidemd-mcp/aidemd-mcp`: `--force` is needed once while an older package (`@aidemd-mcp/aidemd` or `@aidemd-mcp/server`) still owns the `aidemd-mcp` command. `aidemd-mcp init`, the hooks category and the mcp category all hand out that command when they find an older package.
+- [migration] The aide MCP entry and AIDE hooks name `@aidemd-mcp/aidemd-mcp` instead of either older package name.
+  - Detect: `.mcp.json`'s `aide` entry launches `@aidemd-mcp/server` or `@aidemd-mcp/aidemd` through npx (the name followed by `@` or the end of the argument, never by `-mcp`), or an AIDE hook command in the framework's settings names either older package.
+  - Migrate: `aide_upgrade`'s `mcp` category moves an older-name pin straight to `@aidemd-mcp/aidemd-mcp@<version>` when given a `targetVersion`, or else switches the entry to the global `aidemd-mcp` command once `@aidemd-mcp/aidemd-mcp` is installed globally (`npm i -g --force @aidemd-mcp/aidemd-mcp`). The `hooks` category rewrites hooks that name an older package. A project on `@aidemd-mcp/server` goes straight to the new name, never through `@aidemd-mcp/aidemd`. Never a hand edit.
+  - Confirm: once, as a batch.
 
 ### Added
 

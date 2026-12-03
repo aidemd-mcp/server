@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { HooksCategoryPlan, HooksFilePlan } from "@/types/index.js";
 import aidePackage from "../aidePackage/index.js";
+import chooseInstallCommand from "../chooseInstallCommand/index.js";
 import ignoreLocal from "./ignoreLocal/index.js";
 import locateEntry from "./locateEntry/index.js";
 import mergeLocal from "./mergeLocal/index.js";
@@ -17,7 +18,10 @@ import stripProject from "./stripProject/index.js";
  * of git when the project's root `.gitignore` does not already cover it. Reads only; never writes. Consumers map the result: `installHooks` to
  * init steps, upgrade's `checkHooksConfig` to upgrade results.
  *
- * Without a global install nothing is planned and nothing is read. A settings file
+ * Without a global install nothing is planned and nothing is read. The install offered
+ * is the plain one, or the force form when a former AIDE package is installed globally:
+ * the former package owns the `aidemd-mcp` bin, so npm refuses the plain install with
+ * EEXIST. A settings file
  * that cannot be parsed stops the whole category, since any write could leave AIDE
  * registered in both files. Planning the result of an applied plan yields only the
  * local file as `none`.
@@ -32,7 +36,7 @@ export default async function planHooks({ projectRoot }: { projectRoot: string }
 		return {
 			state: "no-global-install",
 			filePath: localPath,
-			globalPackage: { name: aidePackage.name, installed: false, installCommand: aidePackage.installCommand },
+			globalPackage: { name: aidePackage.name, installed: false, installCommand: await chooseInstallCommand() },
 		};
 	}
 

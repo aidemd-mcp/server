@@ -95,14 +95,14 @@ describe("remediation names the project's own launcher", () => {
 		expect(findOffendingLines()).toEqual([]);
 	}, 20_000);
 
-	it.each(["@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
+	it.each(["@aidemd-mcp/aidemd-mcp", "@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
 		"the guard substring matches a bare usage line for %s",
 		(name) => {
 			expect(LATEST_LAUNCHERS.some((launcher) => `Usage: npx ${name}@latest sync`.includes(launcher))).toBe(true);
 		},
 	);
 
-	it.each(["@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
+	it.each(["@aidemd-mcp/aidemd-mcp", "@aidemd-mcp/aidemd", "@aidemd-mcp/server"])(
 		"the guard regex matches the hardcoded remediation literal for %s",
 		(name) => {
 			expect(NPX_ONLY_REMEDIATION.test(`Run \`npx ${name}@latest init\` to scaffold it`)).toBe(true);

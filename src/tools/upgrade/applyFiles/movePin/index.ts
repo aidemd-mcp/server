@@ -14,7 +14,8 @@ const NOT_BYTE_SAFE = (to: string) =>
 /**
  * Writes the aide entry's version-pin move for the mcp category call. The tool,
  * not the agent, writes the move: only the bytes of the package-spec token change
- * (`@aidemd-mcp/aidemd@<from>` becomes `@aidemd-mcp/aidemd@<to>`), so indentation,
+ * (the package spec becomes the package's current name at `<to>`, whichever
+ * current or former name it launched before), so indentation,
  * key order, line endings and every other server stay as they were. The move is
  * re-derived from the file as it is now and refused if the pin is no longer the
  * one detection reported. A refusal returns the file with `instructions` and

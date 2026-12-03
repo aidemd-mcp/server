@@ -36,7 +36,7 @@ async function installPackage(manifest: unknown, files: string[] = ["dist/index.
 
 beforeEach(async () => {
 	root = await mkdtemp(join(tmpdir(), "aide-locate-root-"));
-	packageDir = join(root, "@aidemd-mcp", "aidemd");
+	packageDir = join(root, "@aidemd-mcp", "aidemd-mcp");
 	execState.result = { stdout: `${root}\n` };
 });
 
@@ -98,7 +98,7 @@ describe("locateEntry", () => {
 	});
 
 	it("is null when the manifest has no bin", async () => {
-		await installPackage({ name: "@aidemd-mcp/aidemd" });
+		await installPackage({ name: "@aidemd-mcp/aidemd-mcp" });
 
 		await expect(locateEntry()).resolves.toBeNull();
 	});
@@ -127,12 +127,12 @@ describe("locateEntry", () => {
 		// where the platform allows it.
 		const quoted = join(root, 'q"uote');
 		try {
-			await mkdir(join(quoted, "@aidemd-mcp", "aidemd", "dist"), { recursive: true });
+			await mkdir(join(quoted, "@aidemd-mcp", "aidemd-mcp", "dist"), { recursive: true });
 		} catch {
 			return;
 		}
-		await writeFile(join(quoted, "@aidemd-mcp", "aidemd", "package.json"), JSON.stringify({ bin: "dist/index.js" }));
-		await writeFile(join(quoted, "@aidemd-mcp", "aidemd", "dist", "index.js"), "");
+		await writeFile(join(quoted, "@aidemd-mcp", "aidemd-mcp", "package.json"), JSON.stringify({ bin: "dist/index.js" }));
+		await writeFile(join(quoted, "@aidemd-mcp", "aidemd-mcp", "dist", "index.js"), "");
 		execState.result = { stdout: `${quoted}\n` };
 
 		await expect(locateEntry()).resolves.toBeNull();

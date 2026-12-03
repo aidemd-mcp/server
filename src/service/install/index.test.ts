@@ -18,12 +18,12 @@ vi.mock("./shared/checkGlobalPackage/index.js", () => ({ default: vi.fn(async ()
 import checkGlobalPackage from "./shared/checkGlobalPackage/index.js";
 
 // installHooks runs for real here; keep its planner from spawning npm or git.
-vi.mock("./shared/planHooks/locateEntry/index.js", () => ({ default: vi.fn(async () => "/global/@aidemd-mcp/aidemd/dist/index.js") }));
+vi.mock("./shared/planHooks/locateEntry/index.js", () => ({ default: vi.fn(async () => "/global/@aidemd-mcp/aidemd-mcp/dist/index.js") }));
 vi.mock("./shared/planHooks/ignoreLocal/index.js", () => ({ default: vi.fn(async () => null) }));
 
 const mockCheckGlobalPackage = checkGlobalPackage as ReturnType<typeof vi.fn>;
 const INSTALL_INSTRUCTION =
-	"The aide server is not installed globally. Run `npm i -g @aidemd-mcp/aidemd` via Bash before merging this prescription. If the install fails, tell the user and do not merge the entry.";
+	"The aide server is not installed globally. Run `npm i -g @aidemd-mcp/aidemd-mcp` via Bash before merging this prescription. If the install fails, tell the user and do not merge the entry.";
 
 /** Check if a path exists on disk. */
 async function pathExists(p: string): Promise<boolean> {
@@ -436,6 +436,18 @@ describe("init — global aide entry", () => {
 		expect(mcpStep?.prescription?.key).toBe("aide");
 		expect(mcpStep?.instructions).toBe(INSTALL_INSTRUCTION);
 	});
+
+	it.each(aidePackage.formerNames)(
+		"cold init with %s installed and the package not: the aide step and its instruction hand out the force install",
+		async (former) => {
+			mockCheckGlobalPackage.mockImplementation(async (name: string) => name === former);
+
+			const mcpStep = findStep(await init(tempDir), "MCP config (aide)");
+
+			expect(mcpStep?.globalPackage?.installCommand).toBe(aidePackage.forceInstallCommand);
+			expect(mcpStep?.instructions).toBe(INSTALL_INSTRUCTION.replace(aidePackage.installCommand, aidePackage.forceInstallCommand));
+		},
+	);
 
 	it("cold init with the package installed: the aide step has no instructions property", async () => {
 		mockCheckGlobalPackage.mockResolvedValue(true);

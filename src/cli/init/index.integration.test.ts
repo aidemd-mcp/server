@@ -61,7 +61,7 @@ const mockInstallGlobalPackage = vi.mocked(installGlobalPackage);
 const mockLocateEntry = vi.mocked(locateEntry);
 
 /** A fixed absolute, forward-slash entry point: the machine's real global install is never consulted. */
-const ENTRY = "/global/node_modules/@aidemd-mcp/aidemd/dist/index.js";
+const ENTRY = "/global/node_modules/@aidemd-mcp/aidemd-mcp/dist/index.js";
 
 // ---------------------------------------------------------------------------
 // Lifecycle
@@ -524,7 +524,8 @@ describe("7c-x — an existing aide entry survives init untouched", () => {
 	it.each([
 		["global", mcpEntry()],
 		["npx", { command: "npx", args: ["-y", "@aidemd-mcp/server@latest"] }],
-		["npx (current name)", { command: "npx", args: ["-y", "@aidemd-mcp/aidemd@latest"] }],
+		["npx (former name)", { command: "npx", args: ["-y", "@aidemd-mcp/aidemd@latest"] }],
+		["npx (current name)", { command: "npx", args: ["-y", "@aidemd-mcp/aidemd-mcp@latest"] }],
 	] as const)("%s entry: .mcp.json bytes are identical after runInit and nothing is installed", async (_label, entry) => {
 		mockCheckGlobalPackage.mockResolvedValue(false);
 		const raw = JSON.stringify({ mcpServers: { aide: entry } }, null, 2) + "\n";
@@ -598,6 +599,8 @@ describe("7c-xi — Claude Code hooks", () => {
 
 	it("without a located global entry nothing is written and the install line is printed", async () => {
 		mockLocateEntry.mockResolvedValue(null);
+		// Only the current package is installed: no former package is in the way, so the plain install line is offered.
+		mockCheckGlobalPackage.mockImplementation(async (name: string) => name === aidePackage.name);
 		const { lines, write } = makeCapture();
 
 		await runInit(tempDir, write);

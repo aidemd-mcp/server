@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import findWiredEvents from "./index.js";
 import aideHookEntries from "../aideHookEntries/index.js";
 
-const COMMAND = 'node "C:/npm/@aidemd-mcp/aidemd/dist/index.js" hook';
+const COMMAND = 'node "C:/npm/@aidemd-mcp/aidemd-mcp/dist/index.js" hook';
 const entries = aideHookEntries(COMMAND);
 const groupOf = (event: string) => entries.find((entry) => entry.event === event)!.group;
 const hookGroup = (command: string, extra: Record<string, unknown> = {}) => ({

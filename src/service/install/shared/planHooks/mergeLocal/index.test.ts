@@ -4,7 +4,7 @@ import mergeLocal from "./index.js";
 import aideHookEntries from "./aideHookEntries/index.js";
 import buildCommand from "./buildCommand/index.js";
 
-const ENTRY = "C:/Users/me/npm/node_modules/@aidemd-mcp/aidemd/dist/index.js";
+const ENTRY = "C:/Users/me/npm/node_modules/@aidemd-mcp/aidemd-mcp/dist/index.js";
 const COMMAND = buildCommand(ENTRY);
 const ENTRIES = aideHookEntries(COMMAND);
 const EVENTS = ENTRIES.map((entry) => entry.event);

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import wireMcp from "@/service/install/wireMcp/index.js";
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
-import findFormerPackage from "./findFormerPackage/index.js";
+import findFormerPackage from "@/service/install/shared/findFormerPackage/index.js";
 import installGlobalPackage from "./installGlobalPackage/index.js";
 
 /**
@@ -32,11 +32,11 @@ export default async function ensureGlobalAide(
 	if (step.configMalformed) return;
 	if (step.globalPackage?.installed) return;
 
-	const { name, command, installCommand } = aidePackage;
+	const { name, command, installCommand, forceInstallCommand } = aidePackage;
 	const former = await findFormerPackage();
 	if (former) {
 		throw new Error(
-			`You still have ${former} installed globally. It owns the ${command} command, so npm would refuse to install ${name}. Nothing was written. Run \`npm i -g --force ${name}\` (this keeps ${former} installed, so other projects keep working), then run init again.`,
+			`You still have ${former} installed globally. It owns the ${command} command, so npm would refuse to install ${name}. Nothing was written. Run \`${forceInstallCommand}\` (this keeps ${former} installed, so other projects keep working), then run init again.`,
 		);
 	}
 

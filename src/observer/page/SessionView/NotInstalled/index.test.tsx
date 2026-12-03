@@ -23,9 +23,9 @@ describe("NotInstalled", () => {
 
 	it("explains what is missing, with the reported folder and the install command", () => {
 		expect(stripMarkup(html)).toContain(
-			"AIDE isn't installed in this project yetThis session reported /work/app, but there's no .aide/intent.aide there, so there's no pipeline or intent tree to show. Run this in the project root:npx -y @aidemd-mcp/aidemd@latest initWhen the next phase starts, this page fills in by itself.",
+			"AIDE isn't installed in this project yetThis session reported /work/app, but there's no .aide/intent.aide there, so there's no pipeline or intent tree to show. Run this in the project root:npx -y @aidemd-mcp/aidemd-mcp@latest initWhen the next phase starts, this page fills in by itself.",
 		);
-		expect(html).toContain('<div class="av-cmd">npx -y @aidemd-mcp/aidemd@latest init</div>');
+		expect(html).toContain('<div class="av-cmd">npx -y @aidemd-mcp/aidemd-mcp@latest init</div>');
 	});
 
 	it("lists the project's sessions with their count", () => {

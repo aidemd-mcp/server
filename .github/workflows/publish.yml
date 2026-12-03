@@ -9,7 +9,7 @@ on:
         description: "Existing release tag to (re)finish, e.g. v0.10.0. Steps already done for that version are skipped."
         required: true
       former_version:
-        description: "One-off: publish this tag's build under the former package name @aidemd-mcp/server at this version (e.g. 0.20.6). npm only — no MCP Registry entry, no GitHub Release. Leave empty for a normal release."
+        description: "One-off: publish this tag's build under the former package name @aidemd-mcp/aidemd at this version (e.g. 0.24.1). npm only — no MCP Registry entry, no GitHub Release. Leave empty for a normal release."
         required: false
         default: ""
 
@@ -22,8 +22,8 @@ jobs:
     env:
       TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
       FORMER_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.former_version || '' }}
-      FORMER_NAME: "@aidemd-mcp/server"
-      FORMER_MCP_NAME: "io.github.aidemd-mcp/server"
+      FORMER_NAME: "@aidemd-mcp/aidemd"
+      FORMER_MCP_NAME: "io.github.aidemd-mcp/aidemd"
 
     steps:
       - name: Checkout code

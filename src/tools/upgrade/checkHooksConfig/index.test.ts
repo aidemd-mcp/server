@@ -5,6 +5,7 @@ vi.mock("@/service/install/shared/planHooks/index.js", () => ({ default: vi.fn()
 
 import planHooks from "@/service/install/shared/planHooks/index.js";
 import checkHooksConfig from "./index.js";
+import aidePackage from "@/service/install/shared/aidePackage/index.js";
 
 const mockPlanHooks = planHooks as ReturnType<typeof vi.fn>;
 
@@ -47,7 +48,7 @@ describe("checkHooksConfig: framework gate", () => {
 
 describe("checkHooksConfig: stop states", () => {
 	it("no global install: one missing local result with globalPackage, instructions and no content", async () => {
-		const globalPackage = { name: "@aidemd-mcp/aidemd", installed: false as const, installCommand: "npm i -g @aidemd-mcp/aidemd" };
+		const globalPackage = { name: aidePackage.name, installed: false as const, installCommand: aidePackage.installCommand };
 		plan({ state: "no-global-install", filePath: LOCAL_PATH, globalPackage });
 
 		expect(await check()).toEqual([
@@ -58,9 +59,21 @@ describe("checkHooksConfig: stop states", () => {
 				category: "hooks",
 				globalPackage,
 				instructions:
-					"The aide server is not installed globally, so AIDE's hooks have nothing to run and none were planned. Run `npm i -g @aidemd-mcp/aidemd` via Bash, then apply the hooks category again. If the install fails, tell the user and write no hooks.",
+					`The aide server is not installed globally, so AIDE's hooks have nothing to run and none were planned. Run \`${aidePackage.installCommand}\` via Bash, then apply the hooks category again. If the install fails, tell the user and write no hooks.`,
 			},
 		]);
+	});
+
+	it("a former package installed: the missing local result hands out the --force install, in globalPackage and in instructions", async () => {
+		const globalPackage = { name: aidePackage.name, installed: false as const, installCommand: aidePackage.forceInstallCommand };
+		plan({ state: "no-global-install", filePath: LOCAL_PATH, globalPackage });
+
+		const [result] = await check();
+
+		expect(result.status).toBe("missing");
+		expect(result.globalPackage?.installCommand).toBe(aidePackage.forceInstallCommand);
+		expect(result.instructions).toContain(`Run \`${aidePackage.forceInstallCommand}\` via Bash`);
+		expect(aidePackage.forceInstallCommand).toBe("npm i -g --force @aidemd-mcp/aidemd-mcp");
 	});
 
 	it("both files malformed: two malformed results, local first, with instructions and no content", async () => {

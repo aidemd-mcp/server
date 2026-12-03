@@ -1,7 +1,7 @@
 ---
 name: release-check
 description: >
-  Pre-release end-to-end test for this repo (@aidemd-mcp/aidemd) only. Packs
+  Pre-release end-to-end test for this repo (@aidemd-mcp/aidemd-mcp) only. Packs
   the build exactly as it would publish, installs it into a throwaway project
   under a temp npm prefix, and checks `aidemd-mcp init`, an upgrade of a
   project set up by the previous release, the hooks merge, the

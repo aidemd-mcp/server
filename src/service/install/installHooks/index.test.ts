@@ -41,8 +41,8 @@ describe("installHooks", () => {
 		expect(mockPlanHooks).toHaveBeenCalledWith({ projectRoot: ROOT });
 	});
 
-	it("maps no-global-install to one would-skip step with the install-first instructions", async () => {
-		const globalPackage = { name: "@aidemd-mcp/aidemd", installed: false as const, installCommand: "npm i -g @aidemd-mcp/aidemd" };
+	it("maps no-global-install with a former package installed to one would-skip step quoting the force install", async () => {
+		const globalPackage = { name: "@aidemd-mcp/aidemd-mcp", installed: false as const, installCommand: "npm i -g --force @aidemd-mcp/aidemd-mcp" };
 		plan({ state: "no-global-install", filePath: LOCAL_PATH, globalPackage });
 
 		const steps = await installHooks({ projectRoot: ROOT, framework: "claude" });
@@ -55,7 +55,7 @@ describe("installHooks", () => {
 				filePath: LOCAL_PATH,
 				globalPackage,
 				instructions:
-					"The aide server is not installed globally, so AIDE's hooks have nothing to run and none were planned. Run `npm i -g @aidemd-mcp/aidemd` via Bash, then apply the hooks category again. If the install fails, tell the user and write no hooks.",
+					"The aide server is not installed globally, so AIDE's hooks have nothing to run and none were planned. Run `npm i -g --force @aidemd-mcp/aidemd-mcp` via Bash, then apply the hooks category again. If the install fails, tell the user and write no hooks.",
 			},
 		]);
 	});

@@ -1,5 +1,5 @@
 export const BADGE_LINE =
-	"[![AIDE](https://img.shields.io/badge/AIDE-intent--driven-0D9488?style=flat&logo=markdown&logoColor=white)](https://github.com/aidemd-mcp/aidemd)";
+	"[![AIDE](https://img.shields.io/badge/AIDE-intent--driven-0D9488?style=flat&logo=markdown&logoColor=white)](https://github.com/aidemd-mcp/aidemd-mcp)";
 
 export const BADGE_DETECTION = "img.shields.io/badge/AIDE";
 

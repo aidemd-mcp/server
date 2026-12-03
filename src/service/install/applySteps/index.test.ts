@@ -126,7 +126,7 @@ describe("applySteps", () => {
 		const filePath = join(tempDir, ".mcp.json");
 		const prescription = {
 			key: "aide",
-			entry: { command: "npx", args: ["@aidemd-mcp/aidemd"] },
+			entry: { command: "npx", args: ["@aidemd-mcp/aidemd-mcp"] },
 		};
 		const step: InitStep = {
 			name: "MCP config (aide)",
@@ -483,7 +483,7 @@ describe("applySteps", () => {
 		const filePath = join(tempDir, ".mcp.json");
 		const prescription = {
 			key: "aide",
-			entry: { command: "npx", args: ["@aidemd-mcp/aidemd"] },
+			entry: { command: "npx", args: ["@aidemd-mcp/aidemd-mcp"] },
 		};
 		const step: InitStep = {
 			name: "MCP config (aide)",

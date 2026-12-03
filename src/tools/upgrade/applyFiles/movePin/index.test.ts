@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { McpPinMove, UpgradeFileResult } from "@/types/index.js";
+import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import movePin from "./index.js";
 
 const CHANGED_SINCE_CHECK =
@@ -11,8 +12,8 @@ const NOT_BYTE_SAFE =
 	"The MCP config could not be edited byte-safely, so the aide entry's pin was not moved to 0.13.1 and nothing was written. Tell the user the entry is unchanged.";
 
 const PIN_MOVE: McpPinMove = { from: "0.12.0", to: "0.13.1" };
-const OLD = "@aidemd-mcp/aidemd@0.12.0";
-const NEW = "@aidemd-mcp/aidemd@0.13.1";
+const OLD = `${aidePackage.name}@0.12.0`;
+const NEW = `${aidePackage.name}@0.13.1`;
 
 let dir: string;
 let filePath: string;
@@ -66,11 +67,11 @@ describe("movePin — moves only the spec token", () => {
 		{ label: "wrapped cmd", command: "cmd", args: ["/c", "npx", "-y", OLD], from: "0.12.0" },
 		{ label: "--yes", command: "npx", args: ["--yes", OLD], from: "0.12.0" },
 		{ label: "no -y", command: "npx", args: [OLD], from: "0.12.0" },
-		{ label: "bare spec", command: "npx", args: ["-y", "@aidemd-mcp/aidemd"], from: null },
+		{ label: "bare spec", command: "npx", args: ["-y", aidePackage.name], from: null },
 	])("$label", async ({ command, args, from }) => {
 		const original = configWith({ command, args });
 		await writeFile(filePath, original, "utf-8");
-		const oldSpec = args.find((arg) => arg.startsWith("@aidemd-mcp/aidemd"))!;
+		const oldSpec = args.find((arg) => arg.startsWith(aidePackage.name))!;
 
 		const pinMove = { from, to: "0.13.1" };
 		const result = await movePin(makeFile(pinMove));
@@ -85,6 +86,32 @@ describe("movePin — moves only the spec token", () => {
 		expect(result.pinMove).toEqual(pinMove);
 		expect(result.prescription).toBeUndefined();
 		expect(result.instructions).toBeUndefined();
+	});
+});
+
+describe("movePin — a former package name", () => {
+	it.each(
+		aidePackage.formerNames.flatMap((former) => [
+			{ former, label: "pinned", spec: `${former}@0.12.0`, from: "0.12.0" as string | null },
+			{ former, label: "bare", spec: former as string, from: null },
+		]),
+	)("moves a $label $former entry to the current name", async ({ spec, from }) => {
+		const original = configWith({ args: ["-y", spec] });
+		await writeFile(filePath, original, "utf-8");
+
+		const pinMove = { from, to: "0.13.1" };
+		const result = await movePin(makeFile(pinMove));
+
+		const aideStart = original.indexOf('"aide"');
+		const expected =
+			original.slice(0, aideStart) + original.slice(aideStart).replace(`"${spec}"`, `"${NEW}"`);
+		const written = await readFile(filePath, "utf-8");
+		expect(written).toBe(expected);
+		expect(JSON.parse(written).mcpServers.aide.args).toEqual(["-y", `${aidePackage.name}@0.13.1`]);
+		expect(written).not.toMatch(/@aidemd-mcp\/aidemd@/);
+		expect(written).not.toContain("@aidemd-mcp/server");
+		expect(result.status).toBe("updated");
+		expect(result.pinMove).toEqual(pinMove);
 	});
 });
 
@@ -119,7 +146,7 @@ describe("movePin — preserves every other byte", () => {
 
 describe("movePin — refusals leave the file byte-identical", () => {
 	it("refuses when the pin on disk is not pinMove.from", async () => {
-		const original = configWith({ args: ["-y", "@aidemd-mcp/aidemd@0.11.0"] });
+		const original = configWith({ args: ["-y", `${aidePackage.name}@0.11.0`] });
 		await writeFile(filePath, original, "utf-8");
 
 		const result = await movePin(makeFile());

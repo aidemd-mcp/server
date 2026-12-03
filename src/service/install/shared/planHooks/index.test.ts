@@ -2,20 +2,23 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("./locateEntry/index.js", () => ({ default: vi.fn() }));
 vi.mock("./ignoreLocal/index.js", () => ({ default: vi.fn() }));
+vi.mock("../findFormerPackage/index.js", () => ({ default: vi.fn() }));
 
 import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HooksCategoryPlan, HooksFilePlan } from "@/types/index.js";
 import aidePackage from "../aidePackage/index.js";
+import findFormerPackage from "../findFormerPackage/index.js";
 import locateEntry from "./locateEntry/index.js";
 import ignoreLocal from "./ignoreLocal/index.js";
 import planHooks from "./index.js";
 
 const mockLocateEntry = locateEntry as ReturnType<typeof vi.fn>;
 const mockIgnoreLocal = ignoreLocal as ReturnType<typeof vi.fn>;
+const mockFindFormerPackage = findFormerPackage as ReturnType<typeof vi.fn>;
 
-const ENTRY = "C:/npm/node_modules/@aidemd-mcp/aidemd/dist/index.js";
+const ENTRY = "C:/npm/node_modules/@aidemd-mcp/aidemd-mcp/dist/index.js";
 const OLD_ENTRIES = {
 	SessionStart: "aidemd-mcp hook",
 	UserPromptSubmit: "aidemd-mcp hook",
@@ -57,6 +60,7 @@ beforeEach(async () => {
 	vi.clearAllMocks();
 	mockLocateEntry.mockResolvedValue(ENTRY);
 	mockIgnoreLocal.mockResolvedValue(null);
+	mockFindFormerPackage.mockResolvedValue(undefined);
 	projectRoot = await mkdtemp(join(tmpdir(), "aide-plan-hooks-"));
 });
 
@@ -76,6 +80,26 @@ describe("planHooks", () => {
 			globalPackage: { name: aidePackage.name, installed: false, installCommand: aidePackage.installCommand },
 		});
 		expect(mockIgnoreLocal).not.toHaveBeenCalled();
+	});
+
+	it.each([...aidePackage.formerNames])("offers the force install without a global install when %s is installed", async (former) => {
+		mockLocateEntry.mockResolvedValue(null);
+		mockFindFormerPackage.mockResolvedValue(former);
+
+		const plan = await planHooks({ projectRoot });
+
+		expect(plan).toEqual({
+			state: "no-global-install",
+			filePath: localPath(),
+			globalPackage: { name: aidePackage.name, installed: false, installCommand: "npm i -g --force @aidemd-mcp/aidemd-mcp" },
+		});
+		expect(mockIgnoreLocal).not.toHaveBeenCalled();
+	});
+
+	it("does not look for a former package when this machine's entry point is found", async () => {
+		await planHooks({ projectRoot });
+
+		expect(mockFindFormerPackage).not.toHaveBeenCalled();
 	});
 
 	it("creates the local file in a fresh project and plans no project entry", async () => {
@@ -99,6 +123,27 @@ describe("planHooks", () => {
 		const stripped = JSON.parse(files[1]!.content!) as { permissions: unknown; hooks: Record<string, unknown> };
 		expect(stripped.permissions).toEqual({ allow: ["Bash(ls)"] });
 		expect(Object.keys(stripped.hooks)).toEqual(["PreToolUse"]);
+	});
+
+	it.each([...aidePackage.formerNames])("replaces a local hook written under former name %s with the bare-entry command, once per event", async (former) => {
+		const stale = `node "C:/npm/node_modules/${former}/dist/index.js" hook`;
+		const hooks = Object.fromEntries(
+			["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SessionEnd"].map((event) => [event, [{ hooks: [{ type: "command", command: stale }] }]]),
+		);
+		(hooks as Record<string, unknown[]>).PreToolUse = [{ matcher: "Write", hooks: [{ type: "command", command: "prettier --write" }] }];
+		await writeSettings({ path: localPath(), text: `${JSON.stringify({ hooks }, null, 2)}\n` });
+
+		const files = plannedFiles(await planHooks({ projectRoot }));
+
+		const local = files.find((file) => file.file === "local")!;
+		expect(local.change).toBe("update");
+		const written = JSON.parse(local.content!) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
+		expect(local.content).not.toContain(`${former}/`);
+		for (const event of ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SessionEnd"]) {
+			expect(written.hooks[event]).toHaveLength(1);
+			expect(written.hooks[event]![0]!.hooks[0]!.command).toContain(ENTRY);
+		}
+		expect(written.hooks.PreToolUse).toEqual([{ matcher: "Write", hooks: [{ type: "command", command: "prettier --write" }] }]);
 	});
 
 	it("plans only the local file as none when it is current and the shared file is clean", async () => {

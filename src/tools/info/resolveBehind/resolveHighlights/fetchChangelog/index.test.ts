@@ -19,26 +19,26 @@ function respond(ok: boolean, text: string): Response {
 describe("fetchChangelog", () => {
 	it("returns the changelog text, requesting the version-pinned CDN URL with a timeout signal", async () => {
 		mockFetch.mockResolvedValue(respond(true, "# Changelog\n"));
-		expect(await fetchChangelog("@aidemd-mcp/aidemd", "0.13.1")).toBe("# Changelog\n");
+		expect(await fetchChangelog("@aidemd-mcp/aidemd-mcp", "0.13.1")).toBe("# Changelog\n");
 		expect(mockFetch).toHaveBeenCalledWith(
-			"https://cdn.jsdelivr.net/npm/@aidemd-mcp/aidemd@0.13.1/CHANGELOG.md",
+			"https://cdn.jsdelivr.net/npm/@aidemd-mcp/aidemd-mcp@0.13.1/CHANGELOG.md",
 			expect.objectContaining({ signal: expect.any(AbortSignal) }),
 		);
 	});
 
 	it("returns null on a non-2xx response (404)", async () => {
 		mockFetch.mockResolvedValue(respond(false, "Not found"));
-		expect(await fetchChangelog("@aidemd-mcp/aidemd", "0.13.1")).toBeNull();
+		expect(await fetchChangelog("@aidemd-mcp/aidemd-mcp", "0.13.1")).toBeNull();
 	});
 
 	it("returns null when fetch rejects", async () => {
 		mockFetch.mockRejectedValue(new Error("offline"));
-		expect(await fetchChangelog("@aidemd-mcp/aidemd", "0.13.1")).toBeNull();
+		expect(await fetchChangelog("@aidemd-mcp/aidemd-mcp", "0.13.1")).toBeNull();
 	});
 
 	it("returns null when the request times out", async () => {
 		mockFetch.mockRejectedValue(new DOMException("timed out", "AbortError"));
-		expect(await fetchChangelog("@aidemd-mcp/aidemd", "0.13.1")).toBeNull();
+		expect(await fetchChangelog("@aidemd-mcp/aidemd-mcp", "0.13.1")).toBeNull();
 	});
 
 	it("returns null when text() rejects", async () => {
@@ -48,6 +48,6 @@ describe("fetchChangelog", () => {
 				throw new Error("body stream failed");
 			},
 		} as unknown as Response);
-		expect(await fetchChangelog("@aidemd-mcp/aidemd", "0.13.1")).toBeNull();
+		expect(await fetchChangelog("@aidemd-mcp/aidemd-mcp", "0.13.1")).toBeNull();
 	});
 });

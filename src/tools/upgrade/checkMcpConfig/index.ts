@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
-import type { GlobalPackageStatus, UpgradeFileResult } from "@/types/index.js";
+import type { UpgradeFileResult } from "@/types/index.js";
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
-import checkGlobalPackage from "@/service/install/shared/checkGlobalPackage/index.js";
 import normalizeLaunchedCommand from "@/service/install/shared/normalizeLaunchedCommand/index.js";
 import planInstallInstruction from "@/service/install/shared/planInstallInstruction/index.js";
 import { mcpEntry } from "@/service/install/wireMcp/index.js";
 import readAidePin from "../shared/readAidePin/index.js";
+import readGlobalPackage from "../shared/readGlobalPackage/index.js";
 import isCanonicalGlobalAideEntry from "./isCanonicalGlobalAideEntry/index.js";
 import isPinBehind from "./isPinBehind/index.js";
 
@@ -21,6 +21,10 @@ const LEGACY_KEY_PIN =
 const ABSOLUTE_PATH_TIP =
 	"The aide entry launches the global install by absolute path. A bare `aidemd-mcp` command is more portable if `.mcp.json` is committed.";
 
+/** Informational note for an aide entry that launches a former package name: moving its pin also renames the package it launches. */
+const FORMER_NAME_TIP = (former: string): string =>
+	`The aide entry launches ${former}, a former name of this package; moving the pin also points it at ${aidePackage.name}.`;
+
 /** Read a file, returning undefined if it does not exist. */
 async function safeReadFile(path: string): Promise<string | undefined> {
 	try {
@@ -28,15 +32,6 @@ async function safeReadFile(path: string): Promise<string | undefined> {
 	} catch {
 		return undefined;
 	}
-}
-
-/** Report whether the aide package is installed globally, with the command that installs it. */
-async function readGlobalPackage(): Promise<GlobalPackageStatus> {
-	return {
-		name: aidePackage.name,
-		installed: await checkGlobalPackage(aidePackage.name),
-		installCommand: aidePackage.installCommand,
-	};
 }
 
 /**
@@ -55,7 +50,10 @@ async function readGlobalPackage(): Promise<GlobalPackageStatus> {
  *
  * With a `targetVersion`, an npx entry under the `aide` key is judged by its
  * version pin alone: drift is reported as `pinMove` for the tool to write, and
- * an entry whose pin cannot be located gets `instructions` instead. An npx entry
+ * an entry whose pin cannot be located gets `instructions` instead. An entry
+ * that launches a former package name is always drift, whatever its version
+ * (`isPinBehind` judges versions of one package): it gets a `pinMove` plus a
+ * `tip` naming the former name, since moving the pin also renames the package. An npx entry
  * under the `aidemd-mcp` key gets `instructions` pointing at the switch, since
  * the pin move does not address that key.
  *
@@ -165,6 +163,16 @@ export default async function checkMcpConfig(
 				status: "differs",
 				category: "mcp",
 				instructions: UNLOCATABLE_PIN(targetVersion),
+			};
+		}
+		if (pin.packageName !== aidePackage.name) {
+			return {
+				name,
+				filePath: mcpConfigPath,
+				status: "differs",
+				category: "mcp",
+				pinMove: { from: pin.version, to: targetVersion },
+				tip: FORMER_NAME_TIP(pin.packageName),
 			};
 		}
 		if (!isPinBehind(pin.version, targetVersion)) return matches;

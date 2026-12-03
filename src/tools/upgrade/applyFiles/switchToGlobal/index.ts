@@ -1,12 +1,13 @@
 import { readFile, writeFile } from "node:fs/promises";
 import type { McpGlobalSwitch, UpgradeFileResult } from "@/types/index.js";
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
-import checkGlobalPackage from "@/service/install/shared/checkGlobalPackage/index.js";
 import normalizeLaunchedCommand from "@/service/install/shared/normalizeLaunchedCommand/index.js";
+import readGlobalPackage from "../../shared/readGlobalPackage/index.js";
 import locateLaunchTokens from "./locateLaunchTokens/index.js";
 import changesOnlyTheLaunch from "./changesOnlyTheLaunch/index.js";
 
-const NOT_INSTALLED = `${aidePackage.name} is not installed globally, so the aide entry was not switched and nothing was written. Run \`${aidePackage.installCommand}\`, confirm it succeeded, then call aide_upgrade with category "mcp" again.`;
+const NOT_INSTALLED = (installCommand: string): string =>
+	`${aidePackage.name} is not installed globally, so the aide entry was not switched and nothing was written. Run \`${installCommand}\`, confirm it succeeded, then call aide_upgrade with category "mcp" again.`;
 
 const NOT_BYTE_SAFE =
 	"The MCP config could not be edited byte-safely, so the aide entry was not switched and nothing was written. Tell the user the entry is unchanged.";
@@ -33,11 +34,12 @@ export default async function switchToGlobal(
 	const notByteSafe = { ...file, instructions: NOT_BYTE_SAFE };
 
 	// 1. The package must be installed globally now, not just when detection ran
-	if (!(await checkGlobalPackage(aidePackage.name))) {
+	const { installed, installCommand } = await readGlobalPackage();
+	if (!installed) {
 		return {
 			...file,
-			globalSwitch: { ...file.globalSwitch, installed: false },
-			instructions: NOT_INSTALLED,
+			globalSwitch: { ...file.globalSwitch, installed: false, installCommand },
+			instructions: NOT_INSTALLED(installCommand),
 		};
 	}
 

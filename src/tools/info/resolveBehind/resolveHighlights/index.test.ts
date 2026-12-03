@@ -21,9 +21,9 @@ describe("resolveHighlights", () => {
 		mockFetchChangelog.mockResolvedValue("# Changelog text");
 		mockPickHighlights.mockReturnValue(["a new board review"]);
 
-		const result = await resolveHighlights("@aidemd-mcp/aidemd", "0.13.1", SKIPPED);
+		const result = await resolveHighlights("@aidemd-mcp/aidemd-mcp", "0.13.1", SKIPPED);
 
-		expect(mockFetchChangelog).toHaveBeenCalledWith("@aidemd-mcp/aidemd", "0.13.1");
+		expect(mockFetchChangelog).toHaveBeenCalledWith("@aidemd-mcp/aidemd-mcp", "0.13.1");
 		expect(mockPickHighlights).toHaveBeenCalledWith("# Changelog text", SKIPPED);
 		expect(result).toEqual(["a new board review"]);
 	});
@@ -31,7 +31,7 @@ describe("resolveHighlights", () => {
 	it("returns [] without picking when the changelog cannot be fetched", async () => {
 		mockFetchChangelog.mockResolvedValue(null);
 
-		const result = await resolveHighlights("@aidemd-mcp/aidemd", "0.13.1", SKIPPED);
+		const result = await resolveHighlights("@aidemd-mcp/aidemd-mcp", "0.13.1", SKIPPED);
 
 		expect(result).toEqual([]);
 		expect(mockPickHighlights).not.toHaveBeenCalled();

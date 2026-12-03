@@ -84,7 +84,7 @@ describe("HomeView", () => {
 		expect(html).toContain('<div class="av-notice calm" style="margin-top:24px">');
 		expect(stripMarkup(html)).toContain("Nothing recorded yet");
 		expect(stripMarkup(html)).toContain("Projects appear here as soon as an agent starts a session in a project that has AIDE installed.");
-		expect(html).toContain('<div class="av-cmd">npx -y @aidemd-mcp/aidemd@latest init</div>');
+		expect(html).toContain('<div class="av-cmd">npx -y @aidemd-mcp/aidemd-mcp@latest init</div>');
 	});
 
 	it("shows no empty notice, and no section, before the project list arrives", () => {

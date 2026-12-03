@@ -70,7 +70,7 @@ Write the entry so it is safe to apply twice: a file already on the new form mus
 
 **After every publish, keep the aidemd.dev site in sync — the agent does this every time, unprompted.** The publish always comes first and must succeed. Then:
 
-1. Update the globally installed server: `npm i -g @aidemd-mcp/aidemd@<version>` (the site runs `aide` from the global install).
+1. Update the globally installed server: `npm i -g @aidemd-mcp/aidemd-mcp@<version>` (the site runs `aide` from the global install).
 2. **First check that no session is open in the site's checkout.** List the user's sessions and look for any one whose folder is the site's checkout and that is not archived. An open session counts even when it is idle between turns (`isRunning: false`): the user may be about to continue it, and a headless commit underneath it changes its branch without its knowledge. If one is open, start nothing there: tell the user which session it is and ask whether to sync now, wait, or have that session run the sync itself. Only then run a headless Claude session from inside the site's checkout (`claude -p`) that calls `aide_info` (expecting the new version), applies every drifted package-owned category with `aide_upgrade` — never `mcp` or `brain` — then commits `chore(aide): sync methodology to <version>` and pushes to `main`. Limit its `--allowedTools` to `aide_info`, `aide_upgrade`, read tools and `git status/add/commit/push/diff/log`.
 3. The push deploys the site (GitHub Pages workflow). Confirm the deploy run succeeds.
 4. If the headless run reports `brainMigration`, tell the user — the brain config update (ask `/aide` there) needs their consent and is not run headless.
@@ -109,9 +109,9 @@ If a copy has to change first, because the user needs the fix right away, make t
 
 ## Local `.mcp.json` for the `aide` Server
 
-This repo IS the `@aidemd-mcp/aidemd` package. That breaks the obvious-looking npx form in local dev.
+This repo IS the `@aidemd-mcp/aidemd-mcp` package. That breaks the obvious-looking npx form in local dev.
 
-**Do NOT use** `npx @aidemd-mcp/aidemd` as the `aide` server's launch command in this repo's `.mcp.json`. When `npm exec` runs from inside the package's own source directory, it sees the local `package.json` (whose `name` matches), treats the package as "already installed locally," skips the install step, and tries to invoke a bin from `./node_modules/.bin/` — which doesn't exist because THIS project IS the package. The failure surfaces as `'aidemd-mcp' is not recognized as an internal or external command`, which looks like a Windows PATH or scoped-package bin bug but isn't. It's an `npm-exec-from-source-dir` bug that only manifests in this one repo. Consumer projects running the same npx form work fine.
+**Do NOT use** `npx @aidemd-mcp/aidemd-mcp` as the `aide` server's launch command in this repo's `.mcp.json`. When `npm exec` runs from inside the package's own source directory, it sees the local `package.json` (whose `name` matches), treats the package as "already installed locally," skips the install step, and tries to invoke a bin from `./node_modules/.bin/` — which doesn't exist because THIS project IS the package. The failure surfaces as `'aidemd-mcp' is not recognized as an internal or external command`, which looks like a Windows PATH or scoped-package bin bug but isn't. It's an `npm-exec-from-source-dir` bug that only manifests in this one repo. Consumer projects running the same npx form work fine.
 
 **Two working forms** for this repo's `.mcp.json`:
 
@@ -122,7 +122,7 @@ This repo IS the `@aidemd-mcp/aidemd` package. That breaks the obvious-looking n
 // Option B — pulls from npm; cwd MUST be outside the project root
 "aide": {
   "command": "cmd",
-  "args": ["/c", "npx", "-y", "@aidemd-mcp/aidemd@latest"],
+  "args": ["/c", "npx", "-y", "@aidemd-mcp/aidemd-mcp@latest"],
   "cwd": "C:\\Users\\<you>"
 }
 ```

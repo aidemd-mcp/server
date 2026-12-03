@@ -7,14 +7,14 @@ vi.mock("@/service/install/wireMcp/index.js", () => ({
 vi.mock("./installGlobalPackage/index.js", () => ({
 	default: vi.fn(),
 }));
-vi.mock("./findFormerPackage/index.js", () => ({
+vi.mock("@/service/install/shared/findFormerPackage/index.js", () => ({
 	default: vi.fn(),
 }));
 
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import wireMcp from "@/service/install/wireMcp/index.js";
 import installGlobalPackage from "./installGlobalPackage/index.js";
-import findFormerPackage from "./findFormerPackage/index.js";
+import findFormerPackage from "@/service/install/shared/findFormerPackage/index.js";
 import ensureGlobalAide from "./index.js";
 import type { InitStep } from "@/types/index.js";
 
@@ -27,6 +27,7 @@ const NAME = aidePackage.name;
 const COMMAND = aidePackage.command;
 const INSTALL_COMMAND = aidePackage.installCommand;
 const FORMER = aidePackage.formerNames[0];
+const FORCE_INSTALL_COMMAND = aidePackage.forceInstallCommand;
 
 function makeStep(overrides: Partial<InitStep> = {}): InitStep {
 	return {
@@ -101,17 +102,16 @@ describe("ensureGlobalAide", () => {
 		expect(write).not.toHaveBeenCalled();
 	});
 
-	it("only the former package installed — rejects with the refusal, no install, no write line", async () => {
+	it.each([...aidePackage.formerNames])("only %s installed — rejects with the refusal naming it and quoting the force install, no install, no write line", async (former) => {
 		mockWireMcp.mockResolvedValue(makeStep());
-		mockFindFormer.mockResolvedValue(FORMER);
+		mockFindFormer.mockResolvedValue(former);
 		const write = vi.fn();
 
 		const rejection = ensureGlobalAide(CWD, write);
 
 		await expect(rejection).rejects.toThrow(
-			`You still have ${FORMER} installed globally. It owns the ${COMMAND} command, so npm would refuse to install ${NAME}. Nothing was written. Run \`npm i -g --force ${NAME}\` (this keeps ${FORMER} installed, so other projects keep working), then run init again.`,
+			`You still have ${former} installed globally. It owns the ${COMMAND} command, so npm would refuse to install ${NAME}. Nothing was written. Run \`${FORCE_INSTALL_COMMAND}\` (this keeps ${former} installed, so other projects keep working), then run init again.`,
 		);
-		await expect(rejection).rejects.toThrow(`npm i -g --force ${NAME}`);
 		await expect(rejection).rejects.not.toThrow("npm uninstall");
 		expect(mockInstall).not.toHaveBeenCalled();
 		expect(write).not.toHaveBeenCalled();
@@ -159,7 +159,8 @@ describe("ensureGlobalAide", () => {
 
 		expect(error).toBeInstanceOf(Error);
 		for (const formerName of aidePackage.formerNames) {
-			expect(error?.message).not.toContain(formerName);
+			// The current name extends a former one, so match the former name only where it is not the prefix of the current name.
+		expect(error?.message).not.toMatch(new RegExp(`${formerName}(?!-mcp)`));
 		}
 	});
 });
