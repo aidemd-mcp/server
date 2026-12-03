@@ -23,6 +23,7 @@ vi.mock("./checkMcpConfig/index.js");
 vi.mock("./checkIdeConfig/index.js");
 vi.mock("./checkHooksConfig/index.js");
 vi.mock("./checkReference/index.js");
+vi.mock("./checkAideTree/index.js");
 vi.mock("./checkRetiredFiles/index.js");
 vi.mock("@/service/install/scaffoldReadme/index.js");
 // Only the default export (file IO) is mocked; parseBrainAideFromString stays real because
@@ -41,6 +42,7 @@ import checkMcpConfig from "./checkMcpConfig/index.js";
 import { checkZedConfig, checkVscodeExtension } from "./checkIdeConfig/index.js";
 import checkHooksConfig from "./checkHooksConfig/index.js";
 import checkReference from "./checkReference/index.js";
+import checkAideTree from "./checkAideTree/index.js";
 import checkRetiredFiles from "./checkRetiredFiles/index.js";
 import scaffoldReadme from "@/service/install/scaffoldReadme/index.js";
 import parseBrainAide from "@/service/parseBrainAide/index.js";
@@ -147,6 +149,12 @@ function wireDefaultMocks(config: FrameworkConfig = CLAUDE_CONFIG) {
 		},
 	]);
 	vi.mocked(checkRetiredFiles).mockResolvedValue([]);
+	vi.mocked(checkAideTree).mockResolvedValue({
+		name: ".aide/bin/aide-tree.mjs",
+		filePath: join(tempDir, ".aide", "bin", "aide-tree.mjs"),
+		status: "matches",
+		category: "methodology-docs",
+	});
 	vi.mocked(checkReference).mockResolvedValue([
 		{
 			name: ".aide/reference/tools/index.md",
@@ -195,7 +203,7 @@ describe("upgrade", () => {
 		const docsCat = findCategory(result, "methodology-docs");
 		expect(docsCat).toBeDefined();
 		expect(docsCat!.summary.differs).toBe(1);
-		expect(docsCat!.summary.matches).toBe(1);
+		expect(docsCat!.summary.matches).toBe(2); // aide-template.md and the launcher
 
 		// The differing file has canonicalContent populated
 		const differingFile = docsCat!.files.find((f) => f.status === "differs");
@@ -279,9 +287,9 @@ describe("upgrade", () => {
 		expect(categories).toContain("mcp");
 		expect(categories).toContain("ide");
 
-		// methodology-docs should have 2 entries (from MOCK_METHODOLOGY_DOCS)
+		// methodology-docs should have 3 entries (MOCK_METHODOLOGY_DOCS plus the aide-tree launcher)
 		const docsCat = findCategory(result, "methodology-docs");
-		expect(docsCat!.files).toHaveLength(2);
+		expect(docsCat!.files).toHaveLength(3);
 
 		// pointer-stub should have exactly 1 entry
 		const stubCat = findCategory(result, "pointer-stub");
@@ -347,10 +355,10 @@ describe("upgrade", () => {
 		const result = await upgrade(tempDir);
 
 		const docsCat = findCategory(result, "methodology-docs");
-		expect(docsCat!.summary.total).toBe(2);
+		expect(docsCat!.summary.total).toBe(3); // two docs plus the launcher
 		expect(docsCat!.summary.differs).toBe(1);
 		expect(docsCat!.summary.missing).toBe(1);
-		expect(docsCat!.summary.matches).toBe(0);
+		expect(docsCat!.summary.matches).toBe(1); // the launcher
 	});
 
 	// ── Test 10: Matches do not carry canonicalContent ───────────────────────
@@ -665,6 +673,35 @@ describe("upgrade — apply mode (handler simulation)", () => {
 		expect(cat.summary.updated).toBe(cat.files.length);
 	});
 
+	it.each([
+		{ launcherStatus: "differs" as const, applied: "updated" },
+		{ launcherStatus: "missing" as const, applied: "created" },
+	])("apply mode: a $launcherStatus launcher comes back $applied without canonicalContent", async ({ launcherStatus, applied }) => {
+		wireDefaultMocks();
+		const launcherPath = join(tempDir, ".aide", "bin", "aide-tree.mjs");
+		vi.mocked(checkAideTree).mockResolvedValue({
+			name: ".aide/bin/aide-tree.mjs",
+			filePath: launcherPath,
+			status: launcherStatus,
+			category: "methodology-docs",
+			canonicalContent: "canonical launcher",
+		});
+		vi.mocked(applyFiles).mockImplementation(async (files) =>
+			files.map((f) => {
+				if (f.status === "differs") return { ...f, status: "updated" as const, canonicalContent: undefined };
+				if (f.status === "missing") return { ...f, status: "created" as const, canonicalContent: undefined };
+				return f;
+			}),
+		);
+
+		const result = await upgrade(tempDir);
+		const manifest = (await simulateApplyMode(result, "methodology-docs"))[0];
+
+		const launcher = manifest.files.find((f) => f.filePath === launcherPath);
+		expect(launcher?.status).toBe(applied);
+		expect(launcher).not.toHaveProperty("canonicalContent");
+	});
+
 	it("apply mode: only returns the requested category", async () => {
 		wireDefaultMocks();
 		vi.mocked(applyFiles).mockImplementation(async (files) => files);
@@ -847,6 +884,58 @@ describe("upgrade — reference category", () => {
 		]);
 		const docsCat = findCategory(result, "methodology-docs")!;
 		expect(docsCat.files.some((f) => f.filePath.startsWith(referenceRoot))).toBe(false);
+	});
+});
+
+describe("upgrade — aide-tree launcher", () => {
+	const launcherPath = () => join(tempDir, ".aide", "bin", "aide-tree.mjs");
+
+	it("is checked once with the project root and doc hub, and is the last methodology-docs file", async () => {
+		wireDefaultMocks();
+
+		const result = await upgrade(tempDir);
+
+		expect(vi.mocked(checkAideTree)).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(checkAideTree)).toHaveBeenCalledWith({ projectRoot: tempDir, docHubDir: ".aide/docs" });
+		const files = findCategory(result, "methodology-docs")!.files;
+		expect(files[files.length - 1].name).toBe(".aide/bin/aide-tree.mjs");
+	});
+
+	it("a differs launcher counts toward methodology-docs only and keeps its canonicalContent", async () => {
+		wireDefaultMocks();
+		vi.mocked(checkAideTree).mockResolvedValue({
+			name: ".aide/bin/aide-tree.mjs",
+			filePath: launcherPath(),
+			status: "differs",
+			category: "methodology-docs",
+			canonicalContent: "canonical launcher",
+		});
+
+		const result = await upgrade(tempDir);
+
+		const docsCat = findCategory(result, "methodology-docs")!;
+		expect(docsCat.summary.differs).toBe(1);
+		const launcher = docsCat.files.find((f) => f.filePath === launcherPath());
+		expect(launcher?.status).toBe("differs");
+		expect(launcher?.canonicalContent).toBe("canonical launcher");
+		for (const cat of result.categories.filter((c) => c.category !== "methodology-docs")) {
+			expect(cat.files.some((f) => f.filePath === launcherPath())).toBe(false);
+		}
+	});
+
+	it("a missing launcher counts toward methodology-docs missing", async () => {
+		wireDefaultMocks();
+		vi.mocked(checkAideTree).mockResolvedValue({
+			name: ".aide/bin/aide-tree.mjs",
+			filePath: launcherPath(),
+			status: "missing",
+			category: "methodology-docs",
+			canonicalContent: "canonical launcher",
+		});
+
+		const result = await upgrade(tempDir);
+
+		expect(findCategory(result, "methodology-docs")!.summary.missing).toBe(1);
 	});
 });
 

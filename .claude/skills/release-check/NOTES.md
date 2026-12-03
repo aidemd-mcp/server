@@ -66,7 +66,7 @@ What the harness (`run.mjs`) relies on, and what it took to find out.
 
 - The upgrade check (11.*) installs the newest version of `PREV_PKG`, which defaults to the current package. For 0.21.0, the first release under `@aidemd-mcp/aidemd`, it was `@aidemd-mcp/server`; set `AIDE_RC_PREVIOUS_PKG` (and `AIDE_RC_PREVIOUS`) to test an upgrade from a project made under the old name.
 - Never use `@aidemd-mcp/server@0.20.6` as the previous release: it was built from the 0.21.0 source, so its own `init` runs `npm i -g @aidemd-mcp/aidemd` and npm refuses (EEXIST), because 0.20.6 itself owns the `aidemd-mcp` and `aidemd` commands. Seen 2026-11-29; `AIDE_RC_PREVIOUS_PKG=@aidemd-mcp/server AIDE_RC_PREVIOUS=0.20.5` is the old-name upgrade that works.
-- For the first release under `@aidemd-mcp/aidemd-mcp`, `PREV_PKG` defaults to `@aidemd-mcp/aidemd` (the newest release under the old name). Once that release ships, point the default back at the current package.
+- 0.25.0 was the first release under `@aidemd-mcp/aidemd-mcp` and was checked against `@aidemd-mcp/aidemd` as the previous release. From 0.25.1 on, `PREV_PKG` defaults to the current package again; set `AIDE_RC_PREVIOUS_PKG=@aidemd-mcp/aidemd` to test an upgrade from a project made under the old name.
 - 11.former installs the most recent former name, `@aidemd-mcp/aidemd` (newest), into its own prefix, only so the packed `init` finds the former package owning the command and refuses. The former package's own `init` is never run there.
 
 ## Simulated vs headless agent

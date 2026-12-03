@@ -20,6 +20,7 @@ import checkBrainConfig from "./checkBrainConfig/index.js";
 import checkMcpConfig from "./checkMcpConfig/index.js";
 import checkHooksConfig from "./checkHooksConfig/index.js";
 import checkReference from "./checkReference/index.js";
+import checkAideTree from "./checkAideTree/index.js";
 import checkRetiredFiles from "./checkRetiredFiles/index.js";
 import { checkZedConfig } from "./checkIdeConfig/index.js";
 
@@ -151,7 +152,7 @@ export default async function upgrade(
 		config.docHubDir,
 	);
 
-	// ── b. Methodology docs ──────────────────────────────────────────────────
+	// ── b. Methodology docs (the aide-tree launcher rides with the docs) ─────
 	const docResults: UpgradeFileResult[] = [];
 	for (const entry of listMethodologyDocs()) {
 		const hostPath = join(docHubAbsolute, entry.hostFilename);
@@ -165,6 +166,7 @@ export default async function upgrade(
 			...(status !== "matches" ? { canonicalContent: canonical } : {}),
 		});
 	}
+	docResults.push(await checkAideTree({ projectRoot, docHubDir: config.docHubDir }));
 
 	// ── c. Version metadata ──────────────────────────────────────────────────
 	const versionsMap = readVersionsManifest();

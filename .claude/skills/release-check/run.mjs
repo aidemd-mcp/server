@@ -50,10 +50,9 @@ const LOGS = join(ROOT, "logs");
 const IS_WIN = process.platform === "win32";
 const REAL_PORT = 24680;
 const PKG = "@aidemd-mcp/aidemd-mcp";
-// The package the upgrade check installs as the previous release. AIDE_RC_PREVIOUS_PKG overrides it.
-// Until the first release under @aidemd-mcp/aidemd-mcp ships, the previous release is the latest
-// @aidemd-mcp/aidemd; after that, set this back to PKG.
-const PREV_PKG = process.env.AIDE_RC_PREVIOUS_PKG?.trim() || "@aidemd-mcp/aidemd";
+// The package the upgrade check installs as the previous release. AIDE_RC_PREVIOUS_PKG overrides it
+// (set it to @aidemd-mcp/aidemd to test an upgrade from a project made under the old name).
+const PREV_PKG = process.env.AIDE_RC_PREVIOUS_PKG?.trim() || PKG;
 // The most recent former name, which still owns the shared `aidemd-mcp` command where it is installed.
 const FORMER_PKG = "@aidemd-mcp/aidemd";
 const PKG_DIR = IS_WIN ? join(PREFIX, "node_modules", ...PKG.split("/")) : join(PREFIX, "lib", "node_modules", ...PKG.split("/"));

@@ -6,6 +6,10 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+### Fixed
+
+- `aide_upgrade` now updates the `.aide/bin/aide-tree.mjs` launcher with the `methodology-docs` category. Before, `aide_info` kept listing `bin/aide-tree` as outdated and no upgrade could clear it, and a launcher from before 0.25.0 still loads the old package name, so the intent-tree command fails on a machine without it.
+
 ## [0.25.0] - 2026-12-03
 
 ### Changed

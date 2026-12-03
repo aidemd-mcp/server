@@ -86,6 +86,8 @@ options:
 
 On yes, call `aide_upgrade` with `category: "retired"` and report each `removed` file and each `edited` file that stayed. Never delete an old file any other way.
 
+**methodology-docs:** Besides the docs under `.aide/docs/`, this category writes the `.aide/bin/aide-tree.mjs` launcher. Apply `version-metadata` as well, or `aide_info` keeps listing `bin/aide-tree` (and the docs) as outdated.
+
 **reference:** The tool and hook reference pages under `.aide/reference/` are their own category, separate from `methodology-docs`. Ask about them on their own; one yes writes every missing or changed page. Apply `version-metadata` too, or `aide_info` keeps listing the pages as outdated.
 
 **mcp:** The manifest includes `prescription` data. Read the existing MCP config, show what would change, and call `AskUserQuestion`:

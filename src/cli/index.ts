@@ -18,8 +18,9 @@ import isMainModule from "./isMainModule/index.js";
  *
  * When this file is the main script it runs the intent-tree explorer instead
  * of dispatching: launchers installed before the explorer moved to `cli/tree`
- * run `node <pkg>/dist/cli/index.js [root]`, `aide_upgrade` does not replace
- * `.aide/bin/aide-tree.mjs` and installs never overwrite it. New launchers
+ * run `node <pkg>/dist/cli/index.js [root]`, and a project keeps such a launcher
+ * until the user accepts `aide_upgrade`'s `methodology-docs` category, which
+ * writes `.aide/bin/aide-tree.mjs`; installs never overwrite it. New launchers
  * point at `cli/tree/index.js` directly. When imported, only `runCli` is
  * exported.
  */
