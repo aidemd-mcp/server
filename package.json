@@ -1,6 +1,6 @@
 {
 	"name": "@aidemd-mcp/aidemd-mcp",
-	"version": "0.24.0",
+	"version": "0.25.0",
 	"mcpName": "io.github.aidemd-mcp/aidemd-mcp",
 	"description": "Open-source agentic SDLC framework for intent-driven, spec-driven development, with an MCP toolkit",
 	"homepage": "https://aidemd.dev",

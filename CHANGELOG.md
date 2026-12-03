@@ -6,6 +6,8 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-03
+
 ### Changed
 
 - AIDE ships no slash commands. The `/aide:*` commands are now hidden skills: `aide-spec`, `aide-research`, `aide-synthesize`, `aide-plan`, `aide-build`, `aide-qa`, `aide-fix`, `aide-align`, `aide-refactor`, `aide-brain`, `aide-upgrade` and `aide-update-playbook`; `/aide:handoff` is gone, since the `aide-handoff` skill already did its job. You type `/aide` and talk to the agent; it runs the right skill for each request.
