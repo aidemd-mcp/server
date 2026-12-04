@@ -1,0 +1,51 @@
+---
+scope: src/cli/telemetry
+alignment: unreviewed
+approval: approved
+description: The human-typed terminal verb that turns usage telemetry on or off, shows its current state and why, or resets the install id.
+intent: >
+  The terminal verb a human uses to control usage telemetry: turn it on or
+  off, see its status, or reset the install id. Status says whether
+  telemetry would send, which switch decided that, and shows the exact
+  payload the next ping would carry, sending nothing. It changes only the
+  per-user telemetry setting.
+outcomes:
+  desired:
+    - "On and off change the per-user setting and confirm the new state in a line. On, like the observer page's toggle, turns the setting back on after an off switch turned it off, and is refused while that switch is still set in the shell."
+    - "Status shows whether telemetry would send, the switch that decided it, and the exact payload the next ping would carry, sending nothing."
+    - "Reset replaces the install id with a new random one, so later pings cannot be linked to earlier ones."
+  undesired:
+    - "Status that sends a ping, records the notice as shown, or shows a payload different from what would actually be sent."
+    - "Status that reports sending on while an off switch or CI would stop it, or that cannot say which switch decided."
+    - "Reset that keeps the old id anywhere, or makes the new one from anything about the machine or user."
+    - "Any form of the verb writing anything other than the per-user telemetry setting, or writing inside a project."
+---
+
+## Context
+
+This verb is the human's own channel to telemetry, typed at a terminal and never run by the pipeline. It is how someone who read the notice in init output acts on it, and how a careful user checks what AIDEMD would send before deciding. It must work whether or not an observer is running, and on a machine where the notice was never shown.
+
+## Strategy
+
+**Four verbs, one file.** On, off and reset change only the per-user setting and confirm the new state in one line. Typing on counts as seeing the notice, since the human chose it, starts the enabled-since day and clears an off that a seen switch forced; in CI, without a terminal or with an off switch still set in that shell it writes nothing and says why, so neither a script nor a stale shell re-enrols a machine.
+
+**Status explains, then shows the payload the send would build.** It writes nothing but the off an env switch forces. It prints whether telemetry would send, the switch that decided it, and the exact payload for the next day due, built by the same composition the observer uses from the same records and tally. When no finished day is due it says so and names the day that will be next. A preview built its own way could disagree with what is sent, the gap the survey's backlashes came from.
+
+**Reset breaks the link and keeps nothing.** It draws a new random id and leaves the old one nowhere, so pings after the reset cannot be joined to pings before it. It does not change the on or off choice or the days already sent.
+
+## Good examples
+
+- The user runs status: "Telemetry would send: yes (per-user setting: on). Next ping, for 2026-12-02:" followed by the JSON the observer will post.
+- Run with DO_NOT_TRACK=1, status turns the setting off, says it would not send, decided by DO_NOT_TRACK, and still shows the payload so the user can see what is held back.
+
+## Bad examples
+
+- Status records the notice as shown because it printed the notice text, so a user who only looked has enrolled the machine.
+- Status reports "on" from the setting while AIDEMD_TELEMETRY_DISABLED=1 is set in the same shell.
+- On typed in a shell that still sets DO_NOT_TRACK reports telemetry on, and the next server started there turns it off again.
+
+## References
+
+- research/dev-tool-telemetry/2026-12-03-telemetry-design-synthesis.md -- the enable, disable and status command as the standard human channel, a dry run that prints exactly what would be sent, and a resettable random id.
+- Telemetry flow agreed with the user, relayed by the orchestrator (2026-12-03) -- status printing the state, the deciding switch and the exact next payload as a dry run, and reset drawing a new install id.
+- User answers to the brief's open questions, relayed by the orchestrator (2026-12-03) -- every AIDEMD process, status included, persisting a seen env switch as off, and on as the human's way back.

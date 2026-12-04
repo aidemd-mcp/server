@@ -498,3 +498,27 @@ body{margin:0}
 .av .rm-bar.done,.av .rm-bar.closed{background:var(--done)}
 .av .rm-bar.unknown{border:2px dashed var(--border-strong);background:transparent}
 .av .rm-bar.epic.unknown::before,.av .rm-bar.epic.unknown::after{background:var(--border-strong)}
+
+/* The header's telemetry control: a button and a panel that opens over the page under the header, so it
+   never pushes layout and never rivals the waiting banner (the banner stays the loudest element). The
+   marker is a dot beside a visible label and an accessible name, so the unacknowledged state is never
+   colour alone. On a phone the panel is a sheet: full width, anchored under the sticky header (the
+   containing block once the control stops being positioned), scrolling inside itself (it sits in the header's layer, so below the
+   fixed phase rail). It has no transition, so reduced motion has nothing to respect. The handoff's viewer.css is not touched. */
+.av .av-tl{position:relative}
+.av .av-tl-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.av .av-tl-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-2);box-shadow:var(--shadow)}
+.av.phone .av-tl{position:static}
+.av .av-tl-pop.sheet{top:100%;left:0;right:0;width:auto;max-height:calc(100vh - 96px);border-width:1px 0;border-radius:0}
+.av .av-tl-panel{display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-4)}
+.av .av-tl-panel .tl-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
+.av .av-tl-panel .tl-title{margin:0;font-size:var(--fs-16);font-weight:700}
+.av .av-tl-panel .tl-notice{margin:0;font-size:var(--fs-14);line-height:1.5;color:var(--text)}
+.av .av-tl-panel .tl-gotit{align-self:flex-start}
+.av .av-tl-panel .tl-state{margin:0;font-size:var(--fs-14);font-weight:600;color:var(--text)}
+.av .av-tl-panel .tl-switch-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3)}
+.av .av-tl-panel .tl-switch{min-width:64px;justify-content:center;font-weight:700}
+.av .av-tl-panel .tl-switch[aria-checked="true"]{border-color:var(--border-strong);background:var(--raised)}
+.av .av-tl-panel .tl-switch:disabled{cursor:not-allowed}
+.av .av-tl-panel .tl-why{flex:1 1 160px;font-size:var(--fs-13);color:var(--text-2)}
+.av .av-tl-panel .tl-error{margin:0;padding:var(--s-2) var(--s-3);border:1px solid var(--danger);border-radius:var(--r-1);background:var(--danger-soft);font-size:var(--fs-13);color:var(--text)}

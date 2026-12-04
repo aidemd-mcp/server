@@ -1,28 +1,29 @@
 ---
 scope: src/service/observer
 alignment: unreviewed
+approval: approved
 description: "Data side of the mandatory observer: records each project's session events and presence outside it, lists every project's sessions, reads the board, and builds status from files, events and board."
 intent: >
-  Lets the user see every project's sessions in one place, then open one
-  and tell at a glance which pipeline and phase run, on which module, by
-  which agent, for how long, and whether it waits on them. The observer is
-  mandatory and the single source of truth for a project's sessions: at
-  most one is live, judged from hooks, activity and the
-  transcript's closing record, and an ended session reporting again may
-  reopen. Current state comes from the project's files; history and
-  pipelines from best-effort records kept per user outside the project,
-  resuming across sessions; the board is optional.
+  Shows every project's sessions in one place; open one to tell at a
+  glance the pipeline, phase, module and agent running, for how long, and
+  whether it awaits the user. The observer is mandatory and the single
+  source of truth for a project's sessions: at most one is live, judged
+  from hooks, activity and the transcript's closing record, and an ended
+  session reporting again may reopen. Current state comes from project
+  files; history and pipelines from best-effort per-user records outside
+  the project, resuming across sessions; the board is optional. The daily
+  usage count reads every project's logs without changing them.
 outcomes:
   desired:
     - At a glance the status names the live session's pipeline, its running phase, module and agent, how long it has run and whether it is waiting on the user, with the waiting file shown. Current state is read from that project's own files.
     - Apart from the session start and a reopening (starting the observer and the one-live-session check) and an observer found down that cannot be restarted, the pipeline behaves identically whether events are recorded, fail, are skipped or miss a running observer, and an unavailable board or missing event empties only its own part of the view. Event records live outside the host project.
     - History lists what happened in the order it happened, each row showing the first line of its prompt and its detail the full prompt.
-    - Every project's live and past sessions can be listed in one place and each reviewed, and removing one deletes only that session's record, never anything in the project.
+    - Every project's live and past sessions can be listed in one place and each reviewed, and removing one deletes only that session's record, never anything in the project. Their logs, live and archived, can also be read back for the daily usage count without writing to them or to any project file, each session counted once however many logs it spans.
     - At most one agent session per project is live, each shown as working, waiting on the user, quiet and maybe stuck, or ended, and none is ever ended for going quiet; a new session that finds another live is halted until the user approves ending it. An end by its hook, that approval or its transcript's closing record only marks a session ended, and one that reports again is told it was ended; through the start check it reopens only as the project's most recent session with no other open, otherwise it stays ended and is told a newer session has worked the project since.
     - A pipeline is one feature flow from the stage it starts at to completion or abandonment, shown within the live session that runs it. Stages it finished in earlier sessions show as done when a later session resumes it.
   undesired:
     - A cycle that stalls, fails or behaves differently because recording an event failed or a report missed the observer, one that carries on while the observer is down and cannot be restarted, or a second session of a project running on while another is live.
-    - Event records appearing in the host repo, removing a past session touching any project file, or ending a session deleting anything.
+    - Event records appearing in the host repo, removing a past session touching any project file, ending a session deleting anything, or composing the daily usage count changing a session's record, presence or ended mark, or reading anything inside a host project.
     - A status that contradicts its project's files or draws on another project's, such as Build while the plan is still proposed, or takes current state from the event log so a missed event leaves a stale phase or a wrong file awaiting approval on screen.
     - History or a pipeline's stages that invent or reorder what happened, including a guessed row filling a missed event or a stage shown skipped that no report skipped.
     - A session ended for going quiet, a session reopened while a newer one of the project exists, the most recent ended session refused a reopen when no other is open, or a session shown live or ended from anything but its hook presence, ended mark, newest activity and its transcript's last record.

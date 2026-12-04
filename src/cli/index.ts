@@ -3,7 +3,7 @@ import isMainModule from "./isMainModule/index.js";
 /**
  * Dispatch a terminal command. `args` is `process.argv.slice(2)`.
  *
- * Returns true when `args[0]` named a command (init, sync, view, hook) and it
+ * Returns true when `args[0]` named a command (init, sync, view, hook, telemetry) and it
  * ran; false otherwise, in which case the caller starts the MCP server.
  *
  * `hook` is the one command called by Claude Code hooks, not by a person: it
@@ -26,7 +26,7 @@ import isMainModule from "./isMainModule/index.js";
  */
 export default async function runCli(args: string[]): Promise<boolean> {
 	// Lookup table: command name -> loader that imports and runs that command only
-	const COMMANDS: Record<"init" | "sync" | "view" | "hook", () => Promise<void>> = {
+	const COMMANDS: Record<"init" | "sync" | "view" | "hook" | "telemetry", () => Promise<void>> = {
 		init: async () => {
 			await (await import("./init/index.js")).runInitCli();
 		},
@@ -38,6 +38,10 @@ export default async function runCli(args: string[]): Promise<boolean> {
 				args: args.slice(1),
 				projectRoot: process.cwd(),
 			});
+			process.exit(code);
+		},
+		telemetry: async () => {
+			const code = await (await import("./telemetry/index.js")).default({ args: args.slice(1) });
 			process.exit(code);
 		},
 		hook: async () => {

@@ -36,6 +36,10 @@ import { inputSchema as observerEventSchema } from "@/service/observer/event/sha
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import describeAideCommand from "@/service/install/shared/describeAideCommand/index.js";
 import readPackageVersion from "@/util/readPackageVersion/index.js";
+import type { ToolName } from "@/util/toolNames/index.js";
+import recordAgent from "@/service/telemetry/recordToolCall/recordAgent/index.js";
+import persistOffSwitch from "@/service/telemetry/consent/persistOffSwitch/index.js";
+import withCounting from "./withCounting/index.js";
 
 /** Parse --root flag from CLI args, default to cwd. */
 function parseRoot(): string {
@@ -54,7 +58,8 @@ const observerEventKinds = observerEventSchema.options.map((option) => option.sh
 /**
  * Starts the MCP server on stdio: resolves the project root from `--root` (default
  * cwd), builds the server, registers the tool-list and tool-call handlers, and
- * connects the stdio transport. Loaded only through a dynamic import from the
+ * connects the stdio transport. Counts each call and persists an off switch,
+ * never touching a reply. Loaded only through a dynamic import from the
  * entry, so `aidemd-mcp init|sync|view` never pays for the SDK or the tools.
  */
 export default async function startServer(): Promise<void> {
@@ -409,10 +414,10 @@ export default async function startServer(): Promise<void> {
 					required: ["sessionId"],
 				},
 			},
-		],
+		] satisfies ({ name: ToolName } & Record<string, unknown>)[],
 	}));
 
-	server.setRequestHandler(CallToolRequestSchema, async (request) => {
+	server.setRequestHandler(CallToolRequestSchema, withCounting(async (request) => {
 		const { name, arguments: args } = request.params;
 
 		switch (name) {
@@ -588,9 +593,17 @@ export default async function startServer(): Promise<void> {
 			default:
 				throw new Error(`Unknown tool: ${name}`);
 		}
-	});
+	}));
 
-	// Step 3 — connect the stdio transport.
+	// Step 3 — count the connecting agent's kind once per process, once it has identified itself.
+	server.oninitialized = () => {
+		recordAgent({ clientName: server.getClientVersion()?.name }).catch(() => undefined);
+	};
+
+	// Step 4 — write down a seen telemetry off switch, never awaited.
+	persistOffSwitch().catch(() => undefined);
+
+	// Step 5 — connect the stdio transport.
 	const transport = new StdioServerTransport();
 	await server.connect(transport);
 }

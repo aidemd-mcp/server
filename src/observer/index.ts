@@ -1,5 +1,6 @@
 import type { Server } from "node:http";
 import protocol from "@/service/observer/event/shared/protocol/index.js";
+import persistOffSwitch from "@/service/telemetry/consent/persistOffSwitch/index.js";
 import readPackageVersion from "@/util/readPackageVersion/index.js";
 import createRoot from "@/util/runtimePaths/createRoot/index.js";
 import resolve from "@/util/runtimePaths/resolve/index.js";
@@ -15,6 +16,7 @@ import listPorts from "./listPorts/index.js";
 import loadToken from "./loadToken/index.js";
 import parsePort from "./shared/parsePort/index.js";
 import replaySessions from "./replaySessions/index.js";
+import startUsageChecks from "./startUsageChecks/index.js";
 import takeOver from "./takeOver/index.js";
 import type { ObserverContext, StartResult } from "./types/index.js";
 import writeRecord from "./writeRecord/index.js";
@@ -31,7 +33,10 @@ import writeRecord from "./writeRecord/index.js";
  * an event recorded mid-replay either sits in a file the replay reads or arrives as a post; the
  * `(sessionId, seq)` dedupe keeps one copy of it. `kanbanOverride` scopes the `--kanban` folder to the
  * project of the folder the view command ran from. Installs no signal handler and never calls
- * `process.exit`; the caller owns the process lifecycle and calls `stop()`.
+ * `process.exit`; the caller owns the process lifecycle and calls `stop()`. An off switch in the
+ * observer's environment is written down in the background right after the app-data root exists,
+ * and the daily usage send pass runs in the background after the replay and hourly from then on;
+ * nothing waits on either, so neither delays a start, a view or the stream.
  */
 export default async function startObserver({
 	port,
@@ -56,6 +61,8 @@ export default async function startObserver({
 
 	// 4. Create the app-data root (outside every project).
 	await createRoot();
+	// Never awaited and never rejects (brief commitment 21): a seen telemetry off switch is persisted in the background.
+	void persistOffSwitch();
 
 	// 5. Load the one per-user token every request must carry (created on the first start, reused after).
 	const token = await loadToken({ root });
@@ -119,6 +126,10 @@ export default async function startObserver({
 	// 9. Replay history, then merge it with the held posts and open reads and the stream in one turn.
 	const sessions = await replaySessions();
 	store.finishReplay(sessions);
+
+	// 9b. Start the background usage send pass (one now, then hourly); it ends with the observer.
+	const usageChecks = startUsageChecks();
+	void stopped.then(() => usageChecks.stop());
 
 	// 10. Hand the caller the stop that closes everything and removes the record, and the signal
 	// that it finished (also when the shutdown request triggered it).

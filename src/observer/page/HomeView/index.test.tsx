@@ -54,6 +54,9 @@ function render(): string {
 }
 
 beforeEach(() => {
+	vi.stubGlobal("window", {
+		matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }),
+	});
 	vi.mocked(useObserverStream).mockReset();
 });
 
@@ -62,6 +65,21 @@ afterEach(() => {
 });
 
 describe("HomeView", () => {
+	it("puts the telemetry control in the header's right group, before the pill and the theme button", () => {
+		stream({});
+		const html = render();
+		expect(html).toContain('class="av-tl"');
+		expect(html.indexOf('class="av-tl"')).toBeLessThan(html.indexOf('<span class="av-conn idle">'));
+		expect(html.indexOf('<span class="av-conn idle">')).toBeLessThan(html.indexOf('aria-label="Switch to light theme"'));
+		expect(html.indexOf('class="av-tl"')).toBeGreaterThan(html.indexOf('<header class="av-hdr">'));
+		expect(html.indexOf('class="av-tl"')).toBeLessThan(html.indexOf("</header>"));
+	});
+
+	it("draws no telemetry control on the invalid-link screen, which has no token", () => {
+		stream({ connection: "unauthorized" });
+		expect(render()).not.toContain("av-tl");
+	});
+
 	it("asks the all-projects stream with the link's token", () => {
 		stream({});
 		render();
@@ -137,7 +155,7 @@ describe("HomeView", () => {
 	});
 
 	it("puts the projects the viewer starred in a Starred section above All projects", () => {
-		vi.stubGlobal("window", { localStorage: { getItem: (key: string) => (key === "aide-viewer:starred-projects" ? JSON.stringify(["beta-222222"]) : null), setItem: () => undefined } });
+		vi.stubGlobal("window", { matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }), localStorage: { getItem: (key: string) => (key === "aide-viewer:starred-projects" ? JSON.stringify(["beta-222222"]) : null), setItem: () => undefined } });
 		stream({ projects: [project("alpha-111111"), project("beta-222222")] });
 		const html = render();
 		const starred = html.indexOf("★ Starred");

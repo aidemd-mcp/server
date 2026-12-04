@@ -1,0 +1,55 @@
+---
+scope: src/service/telemetry/sendPing
+alignment: unreviewed
+approval: approved
+description: Sends a day's usage ping to the AIDEMD listener at most once per machine per day, in the background within a few seconds and one retry, then drops it.
+intent: >
+  Delivers a finished day's counts to the AIDEMD listener: at most one ping per
+  machine per day, in the background, within a 3 to 5 second limit and one
+  retry, then dropped. Days missed because no observer ran are sent late on
+  the next observer start, one ping per day, for the last 7 days only. It
+  sends only when consent allows it, and nothing it does can delay or fail
+  the observer or a pipeline.
+outcomes:
+  desired:
+    - "At most one ping per machine per day reaches the listener, even when several observers or sessions start that day, and only once that day is over, never for today."
+    - "A send that fails or runs past its 3 to 5 second limit is retried once, then that day's ping is dropped."
+    - "On observer start, each of the last 7 days missed because no observer ran is sent, one ping per day, and older missed days are dropped."
+    - "Consent is asked before every ping, catch-up days included, so an off switch or a CI run sends nothing."
+  undesired:
+    - "An observer start, a page load or a pipeline that waits on a send, or fails because the listener is slow, down or unreachable."
+    - "Two pings for one day, a ping for today sent before the day is over, or unsent days kept beyond the last 7 and piling up."
+    - "A failed ping retried more than once, or kept to be sent on a later run."
+    - "A ping sent without asking consent at send time, such as catch-up days sent from a CI run or after the user turned telemetry off."
+---
+
+## Context
+
+The listener is a separate service on the open internet; it may be slow, down, blocked by a proxy or unreachable offline, and the machine may be a laptop that sleeps mid-request. The observer that calls this may be replaced by a newer one at any moment, and a user returning from a week away has several finished days waiting at once. Whatever happens on the network, the observer's start and its stream must not notice.
+
+## Strategy
+
+**Claim the day, then post.** The day is recorded as sent before the request goes out, so an observer replaced mid-send, a crash or a second observer start cannot post it again. A day lost to a crash is one missing data point; a day sent twice corrupts every count the listener derives from it, so the claim comes first.
+
+**One short try, one retry, then drop.** Each ping has a limit of a few seconds and is retried once after a short pause, then dropped for good; nothing is queued for a later run, since a claimed day is never revisited. A failure comes back as a result the caller may ignore, never as a thrown error (survey: Next.js's 5 second limit and single retry, Homebrew's 3 seconds with none).
+
+**Catch-up days go one at a time, oldest first.** The days waiting after a gap are sent in date order, one after another, each through the same claim, consent and limit, so a slow listener holds at most one request open and a switch turned off part-way stops the rest. Days past the last 7 are not sent at all.
+
+**Never awaited by anyone who serves the user.** The observer starts the send and goes on; no start, page load or stream frame waits on its outcome. Its only effects are the claim in the per-user setting and one request.
+
+## Good examples
+
+- The listener times out on Tuesday's ping; the retry a moment later succeeds. Tuesday was claimed before the first attempt, so a newer observer starting meanwhile skips it.
+- Five days are waiting. The first ping is sent, then the user runs the off command; the second day's consent check says no and the remaining days are not sent.
+
+## Bad examples
+
+- A failed ping kept in a queue and sent the next morning together with that day's, so the listener sees two pings in one day from one install.
+- Catch-up days posted all at once in parallel on a slow link, holding seven sockets open while the observer's first page load stalls.
+- The day recorded as sent only after a successful response, so a takeover during the request sends it again.
+
+## References
+
+- research/dev-tool-telemetry/2026-12-03-cli-telemetry-practices-survey.md -- Next.js's 5 second abort with one retry, Homebrew's detached 3 second send with no retry, and drop-not-queue as the common failure handling.
+- research/dev-tool-telemetry/2026-12-03-telemetry-design-synthesis.md -- background send on start or a timer within a 3 to 5 second limit, at most one retry, silent drop, never blocking the primary path.
+- Telemetry flow agreed with the user, relayed by the orchestrator (2026-12-03) -- one ping per finished day in the background, the 3 to 5 second limit with one retry, the last-sent day so no day goes twice, and the 7-day catch-up.

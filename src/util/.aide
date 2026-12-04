@@ -1,6 +1,7 @@
 ---
 scope: src/util
 alignment: unreviewed
+approval: approved
 description: "Shared helpers many modules rely on to read project files, AIDE files and their governed values, build the intent tree, count checkboxes and locate per-user runtime files."
 intent: >
   Give every part of the server one shared answer to each common question:
@@ -17,13 +18,13 @@ outcomes:
     - Helpers answer only the question they are named for and leave what the answer means, such as whether a file may be removed or a stage is done, to the modules that call them. The full listing of a folder skips nothing, and the containment check never accepts a path outside the project.
     - Readers and parsers never write anything; only the runtime-folder helpers create anything on disk, and only that folder.
     - A helper moved into this layer gives its existing callers exactly the same answers it gave before the move.
-    - Event logs, session presence and ended marks always resolve to a per-user folder for their project, and the running observer's record to one per-user location shared by every project, all outside every project and created when missing.
+    - Event logs, session presence and ended marks always resolve to a per-user folder for their project, and the running observer's record, the telemetry setting with its install id and the tool-call tally each to one per-user location shared by every project, all outside every project and created when missing.
     - Nothing in the layer depends on the tools, services, terminal commands or observer that use it.
   undesired:
     - Two modules count, parse or build the same thing with their own logic and drift apart, so the status view and cleanup disagree about whether a list is finished. Equally, a moved helper answers slightly differently for an old caller, such as ordering the tree map differently or counting a malformed checkbox differently.
     - A helper embeds one caller's domain rule, so its answer silently changes meaning for every other caller.
     - A wrong answer shared by every caller, such as an unreadable approval read as proposed or approved, or a full folder listing that skips a hidden, build or linked entry, so a gate opens or a folder is removed on it.
     - A reader or resolver writes, moves or creates files as a side effect of answering.
-    - An event log, presence or ended mark, or the observer's record lands inside a project, where it shows up in version control or in the intent tree, or the record resolves per project, so a start from one project misses the observer already running for another.
+    - An event log, presence or ended mark, the observer's record or a telemetry file lands inside a project, where it shows up in version control or in the intent tree, or the record resolves per project, so a start from one project misses the observer already running for another.
     - A helper reaches up into a tool, service, command or the observer, so the layer can no longer be shared by its other callers.
 ---

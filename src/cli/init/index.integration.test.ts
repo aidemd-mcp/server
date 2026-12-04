@@ -55,6 +55,7 @@ import aidePackage from "@/service/install/shared/aidePackage/index.js";
 import mergeLocal from "@/service/install/shared/planHooks/mergeLocal/index.js";
 import locateEntry from "@/service/install/shared/planHooks/locateEntry/index.js";
 import { listReferencePages, readCanonicalDoc } from "@/service/install/initContent/index.js";
+import noticeText from "@/service/telemetry/consent/noticeText/index.js";
 
 const mockCheckGlobalPackage = vi.mocked(checkGlobalPackage);
 const mockInstallGlobalPackage = vi.mocked(installGlobalPackage);
@@ -68,9 +69,13 @@ const ENTRY = "/global/node_modules/@aidemd-mcp/aidemd-mcp/dist/index.js";
 // ---------------------------------------------------------------------------
 
 let tempDir: string;
+let homeDir: string;
 
 beforeEach(async () => {
 	tempDir = await mkdtemp(join(tmpdir(), "aide-init-integration-"));
+	// Every run reads and writes the per-user telemetry setting: keep it in a temp app-data root.
+	homeDir = await mkdtemp(join(tmpdir(), "aide-init-home-"));
+	vi.stubEnv("AIDEMD_HOME", homeDir);
 	// Re-arm process.exit mock so each test starts fresh.
 	mockExit.mockClear();
 	// Default: the aide package reads as installed globally, so no install runs.
@@ -83,7 +88,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+	vi.unstubAllEnvs();
 	await rm(tempDir, { recursive: true, force: true });
+	await rm(homeDir, { recursive: true, force: true });
 });
 
 // ---------------------------------------------------------------------------
@@ -610,5 +617,69 @@ describe("7c-xi — Claude Code hooks", () => {
 		expect(lines).toContain("[deferred] .claude/settings.local.json — needs the global install — not written");
 		expect(lines.join("\n")).toContain(HOOKS_GLOBAL_LINE_START);
 		expect(lines.join("\n")).toContain(`Run ${aidePackage.installCommand}`);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// 7c-xii. Telemetry notice — printed once in an interactive terminal, recorded in telemetry.json
+// ---------------------------------------------------------------------------
+
+/** Every env name that makes a run read as CI or forces telemetry off (brief commitments 3 and 4), blanked so the host's own CI never leaks in. */
+const BLOCKING_ENV_NAMES = [
+	"DO_NOT_TRACK",
+	"AIDEMD_TELEMETRY_DISABLED",
+	"CI",
+	"GITHUB_ACTIONS",
+	"GITLAB_CI",
+	"BUILDKITE",
+	"CIRCLECI",
+	"TF_BUILD",
+	"JENKINS_URL",
+	"TEAMCITY_VERSION",
+	"TRAVIS",
+	"BITBUCKET_BUILD_NUMBER",
+	"CODEBUILD_BUILD_ID",
+] as const;
+
+describe("7c-xii — telemetry notice", () => {
+	const settingPath = () => join(homeDir, "telemetry.json");
+
+	beforeEach(() => {
+		for (const name of BLOCKING_ENV_NAMES) vi.stubEnv(name, "");
+	});
+
+	it("an interactive run prints the notice last and records it; a second run prints none and leaves the file's bytes unchanged", async () => {
+		const first = makeCapture();
+
+		await runInit(tempDir, first.write, { interactive: true });
+
+		expect(first.lines[first.lines.length - 1]).toBe(noticeText);
+		expect(first.lines[first.lines.length - 2]).toBe("");
+		const setting = JSON.parse(await readFile(settingPath(), "utf-8")) as {
+			noticeShownAt: string | null;
+			enabled: boolean;
+			enabledSince: string | null;
+			installId: string | null;
+		};
+		expect(setting.noticeShownAt).not.toBeNull();
+		expect(setting.enabled).toBe(true);
+		expect(setting.enabledSince).toBe(new Date().toISOString().slice(0, 10));
+		expect(setting.installId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+		const bytesBefore = await readFile(settingPath(), "utf-8");
+
+		const second = makeCapture();
+		await runInit(tempDir, second.write, { interactive: true });
+
+		expect(second.lines).not.toContain(noticeText);
+		expect(await readFile(settingPath(), "utf-8")).toBe(bytesBefore);
+	});
+
+	it("the default interactive (the test process is not a terminal) prints no notice and writes no telemetry.json", async () => {
+		const { lines, write } = makeCapture();
+
+		await runInit(tempDir, write);
+
+		expect(lines).not.toContain(noticeText);
+		await expect(stat(settingPath())).rejects.toThrow();
 	});
 });

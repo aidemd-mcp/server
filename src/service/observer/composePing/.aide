@@ -1,0 +1,27 @@
+---
+scope: src/service/observer/composePing
+alignment: unreviewed
+approval: approved
+description: Composes one day's anonymous usage ping from every project's live and archived session logs and the tool-call tally, reading only and writing nothing.
+intent: >
+  Turns one finished UTC day of AIDE use into the anonymous usage ping. It
+  gathers every project's live and archived session logs and the day's
+  tool-call tally, counts each session once, and hands them to telemetry to
+  count and wrap. It is the only way a ping is composed: the observer's
+  daily send and the terminal's telemetry status both use it, so what the
+  user is shown is exactly what would be sent. It only reads, and nothing
+  it returns carries a path, a name or any text from the logs.
+outcomes:
+  desired:
+    - A finished UTC day's ping is built from every project's session logs, live and archived, and that day's tool-call tally, each session counted once however many logs it spans.
+    - The phases counted are exactly the phases the pipeline can report, so a phase added to the pipeline is counted without a second list to keep in step.
+    - The observer's daily send and the terminal's telemetry status get the same result for the same day, so status shows exactly what would be sent.
+    - "Composing reads only: session logs, presence, ended marks, the tally and every project file are as they were before, and no day's records are pruned."
+  undesired:
+    - A ping or status built for today or another unfinished UTC day, or from only some projects' logs, so the day's counts are partial.
+    - A session counted twice because its records span several logs, live and archived, or left out because it was archived.
+    - Status and the send composing in different ways, so the user is shown something other than what leaves the machine.
+    - Any path, project or task name, prompt or other text from the logs reaching the result.
+    - Composing that writes or prunes anything, changes a session's record, presence or ended mark, or reads anything inside a host project.
+    - A phase missing from the counts or an invented one, because the phase list drifted from what the pipeline reports.
+---

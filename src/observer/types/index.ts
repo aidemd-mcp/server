@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ObserverEvent, ProjectLog, SessionLiveness, Status } from "@/types/index.js";
+import type { DecidedBy, DisabledBy } from "@/service/telemetry/types/index.js";
 
 /** Envelope of every JSON body the observer sends: data on success, an error otherwise, never both. */
 export type ApiResponse<T> =
@@ -135,3 +136,17 @@ export type ObserverMessage =
 	| { kind: "already-running"; link: string }
 	| { kind: "stuck"; runningVersion: string; ownVersion: string; link: string }
 	| { kind: "not-started"; reason: string };
+
+/**
+ * The telemetry state the observer serves: whether this observer's own environment would let it
+ * send, the deciding row, the persisted on/off with its reason, whether the notice was
+ * acknowledged, and the notice text. The page derives its disabled toggle from `decidedBy`.
+ */
+export type TelemetryView = {
+	allowed: boolean;
+	decidedBy: DecidedBy;
+	enabled: boolean;
+	disabledBy: DisabledBy | null;
+	noticeShown: boolean;
+	noticeText: string;
+};

@@ -1,0 +1,64 @@
+---
+scope: src/service/telemetry/consent
+alignment: unreviewed
+approval: approved
+description: "The per-user telemetry setting and random install id: whether sending is allowed given the off switches, CI and the notice having been shown, and turning it on, off or reset."
+intent: >
+  Consent owns the per-user telemetry setting and the random install id,
+  kept in one per-user file outside every project. It answers every caller's
+  one question, may this machine send now and which switch decided, and
+  records a human's changes (notice seen, on, off, a reset to a new install
+  id) and two machine writes: off when an off switch is seen, and the last
+  day handled. Telemetry is opt-out, but no machine is enrolled
+  before a human has seen the notice, and CI never is.
+outcomes:
+  desired:
+    - "The send decision follows one precedence and names the switch that decided it: DO_NOT_TRACK=1 always says no, then AIDEMD_TELEMETRY_DISABLED=1, then a CI or non-interactive run, then the per-user setting."
+    - "Sending is allowed only after the notice has been recorded as shown, and never by the process that recorded it before that UTC day is over. A missing or unreadable setting reads as notice not shown."
+    - "The install id is random, made without reading anything about the machine, user or network, and kept in one per-user file outside every project that the user can delete."
+    - "When any AIDEMD process sees DO_NOT_TRACK=1 or AIDEMD_TELEMETRY_DISABLED=1, the setting turns off and stays off whatever environment a later process runs in, until a human turns it back on from the terminal or the observer page's toggle, which is refused while the switch is still set in that process's own environment."
+    - "Turning telemetry on or off and resetting the install id take effect from the next send decision, and a reset never reuses an earlier id."
+  undesired:
+    - "A CI or non-interactive run enrolled, shown the notice, or allowed to send because the notice was shown in another context."
+    - "The per-user setting, or an earlier choice to turn telemetry on, overriding DO_NOT_TRACK or the AIDEMD switch."
+    - "An install id derived from a hardware, operating-system, user or network identifier, or the setting kept inside a project where it lands in version control."
+    - "An off switch seen by one process that leaves another, such as an observer spawned without it, free to send, or an off written because of an off switch turned back on by anything but a human's on from the terminal or the observer page's toggle, or while the switch is still set in that process."
+    - "A deleted setting or a reset treated as carrying the earlier consent or id forward, so the old id keeps sending."
+---
+
+## Context
+
+Three different processes ask whether this machine may send: the observer before each day it would send, init before it shows the notice, and the terminal status when it explains the state. Each runs with its own environment, so an off switch set in one shell may be absent from a process an editor started. The observer runs detached with no terminal at all, so "interactive" cannot mean the same test everywhere. The one per-user file is all the memory consent has: whether the notice was shown and when sending was enabled, the on/off choice and what turned it off, the install id and the last day handled. A file the user deletes, or one that cannot be read, must leave the machine as if it had never been asked.
+
+## Strategy
+
+**One answer, with its reason, for every caller.** Consent alone applies the precedence and returns yes or no together with the switch that decided it, so the observer, init and status never re-derive the order and can never disagree about it. The deciding switch travels with the answer because status must say why, and a bare yes or no would invite each caller to guess (synthesis: the calm cases explain their state).
+
+**Being shown the notice and being enabled are recorded as one moment.** Recording the notice sets the setting on, unless an off switch already turned it off, and stamps the day it happened; turning telemetry on again later re-stamps it. That day bounds what may ever be sent, so neither a first notice nor a re-enable lets earlier days leave. The process that recorded the notice remembers it and answers no: init and the CLI for the rest of their run, the long-lived observer until that UTC day is over (Homebrew's delayed first send).
+
+**The install id is born random when it is first needed and dies with a reset.** It is created when the notice is recorded or the id is reset, from a random generator alone, never from anything about the machine, user or network, so no hash can be reversed back to a person (T3 Code's unsalted hashes were). A reset draws a new one and keeps nothing of the old; a deleted file means a new id after the next notice.
+
+**An off switch seen anywhere is written down, and only a human undoes it.** Every AIDEMD process that sees DO_NOT_TRACK or the AIDEMD switch turns the setting off and notes which switch did, because the observer and servers inherit whatever environment their launcher had and may never see the shell's switch. Only a human's explicit on clears it, and never while the switch is still set in that process, which would write it off again.
+
+**CI is read from the environment everywhere; a missing terminal only blocks recording.** Every caller treats known CI markers as a no. Recording the notice or turning telemetry on also needs a human at a terminal or on the page, so a script without a terminal can never enrol a machine. The detached observer has no terminal to test, so its gate is the recorded notice itself, which a headless machine never gets.
+
+**An unreadable setting reads as never asked, and writes never leave half a file.** A missing, unparseable or unknown-version file answers notice not shown, so the machine falls back to sending nothing rather than to a stale yes. Every write, the two machine writes included (the forced off and the last day handled), replaces the whole file at once, so a reader racing a writer sees the old or the new setting, never a mix.
+
+## Good examples
+
+- DO_NOT_TRACK=1 is set and the setting says on. The observer asks before Tuesday's ping and hears no, decided by DO_NOT_TRACK; status prints the same reason.
+- The user's shell sets DO_NOT_TRACK=1; the next server started there turns the setting off. The observer, spawned by an editor without the switch, then hears no, decided by the setting. On the 10th the user unsets it and types the on command; the setting is re-stamped, so the days between are never sent.
+- The user deletes the setting file. The next answer is no, notice not shown; after the page shows the notice again, a new random id is drawn.
+
+## Bad examples
+
+- The setting says on, so the answer is yes even though AIDEMD_TELEMETRY_DISABLED=1 is set in that process's environment.
+- An install id made by hashing the machine's network address, so the same machine always gets the same id and a reset cannot break the link.
+- A CI job runs init without a terminal, init records the notice as shown, and the developer's later observer start on the same runner image begins sending.
+
+## References
+
+- research/dev-tool-telemetry/2026-12-03-telemetry-design-synthesis.md -- DO_NOT_TRACK as the expected first switch, random rather than derived ids kept in one deletable file and resettable by command, never enrolling in CI, and never sending on the run that showed the notice.
+- research/dev-tool-telemetry/2026-12-03-cli-telemetry-practices-survey.md -- Homebrew suppressing sends until the notice was seen, Angular prompting only on a terminal, and T3 Code's reversible unsalted hashes.
+- Telemetry flow agreed with the user, relayed by the orchestrator (2026-12-03) -- the switch precedence, CI never enrolling, the install id generated on first need and resettable, and pseudonymous rather than anonymous data.
+- User answers to the brief's open questions, relayed by the orchestrator (2026-12-03) -- any AIDEMD process persisting a seen env switch as off until a human turns it back on, and consent owning both machine writes.

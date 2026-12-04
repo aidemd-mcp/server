@@ -157,6 +157,19 @@ describe("SessionView", () => {
 		expect(header).not.toContain("av-switch");
 	});
 
+	it("renders the telemetry control in the session header, before the connection pill, on desktop and on a phone", () => {
+		for (const narrow of [false, true]) {
+			stubBrowser({ narrow });
+			stream();
+			const html = render(routeOf());
+			const header = html.slice(html.indexOf('<header class="av-hdr">'), html.indexOf("</header>"));
+			expect(header).toContain('class="av-tl"');
+			expect(header.indexOf('class="av-tl"')).toBeLessThan(header.indexOf("av-conn"));
+			expect(header.indexOf("av-conn")).toBeLessThan(header.indexOf('aria-label="Switch to'));
+			expect(header).not.toContain("av-tl-pop");
+		}
+	});
+
 	it("draws the bottom drawer's launchers with their counts, closed, and the details prompt", () => {
 		stream();
 		const html = render(routeOf());

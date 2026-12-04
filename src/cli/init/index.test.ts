@@ -71,6 +71,18 @@ vi.mock("@/tools/upgrade/buildVersionsMeta/index.js", () => ({
 vi.mock("@/service/install/shared/compareBytes/index.js", () => ({
 	default: vi.fn(),
 }));
+vi.mock("@/service/telemetry/consent/persistOffSwitch/index.js", () => ({
+	default: vi.fn(),
+}));
+vi.mock("@/service/telemetry/consent/decide/index.js", () => ({
+	default: vi.fn(),
+}));
+vi.mock("@/service/telemetry/consent/readSetting/index.js", () => ({
+	default: vi.fn(),
+}));
+vi.mock("@/service/telemetry/consent/recordNoticeShown/index.js", () => ({
+	default: vi.fn(),
+}));
 
 import { runInit } from "./index.js";
 import { planBrainCategory } from "@/service/install/index.js";
@@ -91,6 +103,11 @@ import scaffoldReadme from "@/service/install/scaffoldReadme/index.js";
 import applySteps from "@/service/install/applySteps/index.js";
 import readVersionsManifest from "@/tools/upgrade/buildVersionsMeta/index.js";
 import compareBytes from "@/service/install/shared/compareBytes/index.js";
+import persistOffSwitch from "@/service/telemetry/consent/persistOffSwitch/index.js";
+import decide from "@/service/telemetry/consent/decide/index.js";
+import readSetting from "@/service/telemetry/consent/readSetting/index.js";
+import recordNoticeShown from "@/service/telemetry/consent/recordNoticeShown/index.js";
+import noticeText from "@/service/telemetry/consent/noticeText/index.js";
 import type { InitStep } from "@/types/index.js";
 
 const mockPlanBrainCategory = vi.mocked(planBrainCategory);
@@ -111,6 +128,10 @@ const mockScaffoldReadme = vi.mocked(scaffoldReadme);
 const mockApplySteps = vi.mocked(applySteps);
 const mockReadVersionsManifest = vi.mocked(readVersionsManifest);
 const mockCompareBytes = vi.mocked(compareBytes);
+const mockPersistOffSwitch = vi.mocked(persistOffSwitch);
+const mockDecide = vi.mocked(decide);
+const mockReadSetting = vi.mocked(readSetting);
+const mockRecordNoticeShown = vi.mocked(recordNoticeShown);
 
 // Canonical two deferred categories — brain wiring always routes to the brain config flow (via /aide),
 // IDE always defers to re-run with --ide. Single source of truth for all tests that
@@ -220,6 +241,11 @@ beforeEach(() => {
 	// applySteps flips would-create → created on the input array.
 	mockApplySteps.mockImplementation(async (steps) => steps.map(applyStep));
 	mockRenderWarning.mockReturnValue("WARNING BLOCK");
+	// Telemetry defaults: a non-interactive decision, so no notice appears unless a test opts in.
+	mockPersistOffSwitch.mockResolvedValue(undefined);
+	mockDecide.mockResolvedValue({ allowed: false, decidedBy: "non-interactive" });
+	mockReadSetting.mockResolvedValue({ noticeShownAt: null } as Awaited<ReturnType<typeof readSetting>>);
+	mockRecordNoticeShown.mockResolvedValue({ outcome: "recorded" });
 });
 
 // ---------------------------------------------------------------------------
@@ -1537,5 +1563,89 @@ describe("hooks step", () => {
 		expect(mockInstallHooks).toHaveBeenCalledWith({ projectRoot: CWD, framework: "cursor" });
 		expect(lines.some((l) => l.includes(".claude/settings"))).toBe(false);
 		expect(mockRenderWarning).toHaveBeenCalledWith({ skipped: [], failed: [], deferredCategories: DEFERRED_CATEGORIES });
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Telemetry — a seen off switch is persisted first; the notice is printed last
+// ---------------------------------------------------------------------------
+describe("telemetry", () => {
+	it("persistOffSwitch is awaited before ensureGlobalAide runs", async () => {
+		const order: string[] = [];
+		mockPersistOffSwitch.mockImplementation(async () => {
+			await Promise.resolve();
+			order.push("persistOffSwitch");
+		});
+		mockEnsureGlobalAide.mockImplementation(async () => {
+			order.push("ensureGlobalAide");
+		});
+
+		await runInit(CWD, () => {});
+
+		expect(order.slice(0, 2)).toEqual(["persistOffSwitch", "ensureGlobalAide"]);
+	});
+
+	it("an interactive run prints the notice after the per-file log and the warning block, and records it", async () => {
+		mockDecide.mockResolvedValue({ allowed: false, decidedBy: "notice-not-shown" });
+		const lines: string[] = [];
+
+		await runInit(CWD, (l) => lines.push(l), { interactive: true });
+
+		expect(mockDecide).toHaveBeenCalledWith({ interactive: true });
+		const noticeIdx = lines.indexOf(noticeText);
+		expect(noticeIdx).toBeGreaterThan(-1);
+		expect(lines[noticeIdx - 1]).toBe("");
+		expect(noticeIdx).toBe(lines.length - 1);
+		expect(noticeIdx).toBeGreaterThan(lines.indexOf("WARNING BLOCK"));
+		expect(noticeIdx).toBeGreaterThan(lines.findIndex((l) => l.startsWith("[")));
+		expect(mockRecordNoticeShown).toHaveBeenCalledWith({ interactive: true });
+	});
+
+	it("a rejected consent write after a completed install still returns 0", async () => {
+		mockDecide.mockResolvedValue({ allowed: false, decidedBy: "notice-not-shown" });
+		mockRecordNoticeShown.mockRejectedValue(new Error("EACCES: telemetry folder unwritable"));
+
+		await expect(runInit(CWD, () => {}, { interactive: true })).resolves.toBe(0);
+		expect(mockRecordNoticeShown).toHaveBeenCalledTimes(1);
+	});
+
+	it("interactive: false is handed to the decision and prints no notice", async () => {
+		mockDecide.mockResolvedValue({ allowed: false, decidedBy: "non-interactive" });
+		const lines: string[] = [];
+
+		await runInit(CWD, (l) => lines.push(l), { interactive: false });
+
+		expect(mockDecide).toHaveBeenCalledWith({ interactive: false });
+		expect(lines).not.toContain(noticeText);
+		expect(mockRecordNoticeShown).not.toHaveBeenCalled();
+	});
+
+	it("a notice already shown prints nothing and records nothing", async () => {
+		mockReadSetting.mockResolvedValue({ noticeShownAt: "2026-12-01T10:02:11.000Z" } as Awaited<ReturnType<typeof readSetting>>);
+		const lines: string[] = [];
+
+		await runInit(CWD, (l) => lines.push(l), { interactive: true });
+
+		expect(lines).not.toContain(noticeText);
+		expect(mockRecordNoticeShown).not.toHaveBeenCalled();
+	});
+
+	it("a failed global install (Step 0 throws) never reaches the notice", async () => {
+		mockEnsureGlobalAide.mockRejectedValue(new Error("install failed"));
+
+		await expect(runInit(CWD, () => {}, { interactive: true })).rejects.toThrow("install failed");
+
+		expect(mockPersistOffSwitch).toHaveBeenCalledTimes(1);
+		expect(mockDecide).not.toHaveBeenCalled();
+		expect(mockRecordNoticeShown).not.toHaveBeenCalled();
+	});
+
+	it("a failed install step later on (writeMcpEntry throws) never reaches the notice", async () => {
+		mockWriteMcpEntry.mockRejectedValue(new Error("malformed"));
+
+		await expect(runInit(CWD, () => {}, { interactive: true })).rejects.toThrow("malformed");
+
+		expect(mockDecide).not.toHaveBeenCalled();
+		expect(mockRecordNoticeShown).not.toHaveBeenCalled();
 	});
 });

@@ -8,6 +8,7 @@ import InstallCommand from "@/observer/page/shared/InstallCommand/index.js";
 import InvalidLink from "@/observer/page/shared/InvalidLink/index.js";
 import Notice from "@/observer/page/shared/Notice/index.js";
 import SkipLink from "@/observer/page/shared/SkipLink/index.js";
+import TelemetryControl from "@/observer/page/shared/TelemetryControl/index.js";
 import ThemeButton from "@/observer/page/shared/ThemeButton/index.js";
 import useDocumentTitle from "@/observer/page/shared/useDocumentTitle/index.js";
 import useThemeContext from "@/observer/page/shared/useThemeContext/index.js";
@@ -109,6 +110,7 @@ export default function HomeView({ route }: { route: HomeRoute }) {
 				}
 				right={
 					<>
+						<TelemetryControl token={token} />
 						<ConnectionPill state={model.conn} />
 						<ThemeButton theme={theme} onToggle={toggle} />
 					</>

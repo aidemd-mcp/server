@@ -22,6 +22,8 @@ import detectFramework from "@/service/install/detectFramework/index.js";
 import readVersionsManifest from "@/tools/upgrade/buildVersionsMeta/index.js";
 import compareBytes from "@/service/install/shared/compareBytes/index.js";
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
+import persistOffSwitch from "@/service/telemetry/consent/persistOffSwitch/index.js";
+import showTelemetryNotice from "./showTelemetryNotice/index.js";
 import type { InitStep, FrameworkConfig, HooksFollowUp } from "@/types/index.js";
 
 /**
@@ -154,6 +156,15 @@ function deferredCategories(followUp: HooksFollowUp | null): readonly string[] {
  *    `failed` array, and the `deferredCategories()` array (brain wiring and IDE,
  *    plus the hooks line when `reportHooks` held the category back).
  *
+ * 10. **Telemetry notice** — last, after the per-file log and the warning block,
+ *    `showTelemetryNotice` prints the usage-telemetry notice and records it as
+ *    shown when this is an interactive run and no notice was shown yet; it never
+ *    sends. A failed install never reaches it.
+ *
+ * **Telemetry off switch first:** `persistOffSwitch` is awaited before anything
+ * else, so a `DO_NOT_TRACK` or `AIDEMD_TELEMETRY_DISABLED` seen here is written
+ * down before this short-lived process exits. It cannot reject.
+ *
  * **Exit-code contract:** returns `0` unconditionally. The only non-zero exit
  * path is the top-level IIFE's `catch` block.
  *
@@ -168,14 +179,20 @@ function deferredCategories(followUp: HooksFollowUp | null): readonly string[] {
  * @param options - Optional. `brain` selects the bundled template (default
  *   `"obsidian"`). No `brainPath` parameter exists on this object under any
  *   rename — the install service accepts only the integration name, not a
- *   backend-specific datum.
+ *   backend-specific datum. `interactive` says whether a human reads the
+ *   terminal (default `process.stdout.isTTY === true`); the telemetry notice is
+ *   shown only when it is true.
  */
 export async function runInit(
 	cwd: string,
 	write: (line: string) => void = (line) => process.stdout.write(line + "\n"),
-	options: { brain?: string } = {},
+	options: { brain?: string; interactive?: boolean } = {},
 ): Promise<number> {
 	const integration = options.brain ?? "obsidian";
+	const interactive = options.interactive ?? process.stdout.isTTY === true;
+
+	// Step 0a — persist a seen telemetry off switch (brief commitment 24: awaited here).
+	await persistOffSwitch();
 
 	// Step 0 — global install: a failure throws before anything is written.
 	await ensureGlobalAide(cwd, write);
@@ -359,7 +376,10 @@ export async function runInit(
 		write("Already set up.");
 	}
 
-	// Step 11 — Always return 0. Non-zero exits happen only in the IIFE's catch.
+	// Step 11 — Telemetry notice: last on screen, only after a completed install.
+	await showTelemetryNotice({ write, interactive });
+
+	// Step 12 — Always return 0. Non-zero exits happen only in the IIFE's catch.
 	return 0;
 }
 

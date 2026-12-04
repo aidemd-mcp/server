@@ -928,3 +928,11 @@ export type SessionModel = {
 	tabs: TabModel[];
 	title: string;
 };
+
+/** What the telemetry control shows for one observer view: the state line, the switch position and, when the switch is forced, why it cannot be used. */
+export type TelemetryStateModel = {
+	line: string;
+	toggle: "on" | "off";
+	toggleDisabled: boolean;
+	disabledReason: string | null;
+};

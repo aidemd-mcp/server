@@ -4,11 +4,17 @@ import type { StartReply } from "@/tools/observer/start/types/index.js";
 
 // Registered request handlers keyed by their (mocked) schema object. A map, not
 // mock.calls, so afterEach(vi.clearAllMocks) cannot erase the capture.
-const { handlers, serverInfo, mockCleanup, mockScaffold, mockMove, mockDiscard, mockFrontmatter, mockBrainCategory, mockUpgrade, mockBrain, mockReadTemplateSection, mockListContract, mockValidateDraft, mockObserverStart, mockObserverEvent } =
+const { handlers, serverInfo, serverRef, mockCount, mockRecordAgent, mockPersistOffSwitch, mockCleanup, mockScaffold, mockMove, mockDiscard, mockFrontmatter, mockBrainCategory, mockUpgrade, mockBrain, mockReadTemplateSection, mockListContract, mockValidateDraft, mockObserverStart, mockObserverEvent } =
 	vi.hoisted(() => ({
 		handlers: new Map<unknown, (request?: unknown) => Promise<any>>(),
 		// The Server constructor's first argument, captured for the same reason as `handlers`.
 		serverInfo: { current: undefined as { name: string; version: string } | undefined },
+		// The constructed server object, so a test can read what startServer assigned to it.
+		serverRef: { current: undefined as { oninitialized?: () => void; getClientVersion: ReturnType<typeof vi.fn> } | undefined },
+		// The three telemetry operations: started and left, so each resolves (the code attaches `.catch`).
+		mockCount: vi.fn(async (_input: unknown): Promise<void> => undefined),
+		mockRecordAgent: vi.fn(async (_input: unknown): Promise<void> => undefined),
+		mockPersistOffSwitch: vi.fn(async (): Promise<void> => undefined),
 		mockCleanup: vi.fn(),
 		mockScaffold: vi.fn(),
 		mockMove: vi.fn(),
@@ -41,14 +47,22 @@ vi.mock("@/service/install/shared/planHooks/ignoreLocal/index.js", () => ({
 vi.mock("@modelcontextprotocol/sdk/server/index.js", () => ({
 	Server: vi.fn().mockImplementation((info: { name: string; version: string }) => {
 		serverInfo.current = info;
-		return {
+		const server = {
 			setRequestHandler: vi.fn((schema: unknown, handler: (request?: unknown) => Promise<any>) => {
 				handlers.set(schema, handler);
 			}),
+			getClientVersion: vi.fn(() => ({ name: "Claude-Code", version: "1.0.0" })),
 			connect: vi.fn().mockResolvedValue(undefined),
 		};
+		serverRef.current = server;
+		return server;
 	}),
 }));
+
+// The telemetry operations never touch the real per-user folder in these tests.
+vi.mock("@/service/telemetry/recordToolCall/count/index.js", () => ({ default: mockCount }));
+vi.mock("@/service/telemetry/recordToolCall/recordAgent/index.js", () => ({ default: mockRecordAgent }));
+vi.mock("@/service/telemetry/consent/persistOffSwitch/index.js", () => ({ default: mockPersistOffSwitch }));
 vi.mock("@modelcontextprotocol/sdk/server/stdio.js", () => ({
 	StdioServerTransport: vi.fn().mockImplementation(() => ({})),
 }));
@@ -109,6 +123,12 @@ vi.mock("@/tools/brain/validateDraft/index.js", () => ({ default: mockValidateDr
 
 vi.mock("@/tools/observer/event/index.js", () => ({ default: mockObserverEvent }));
 
+// Keep the real InfoInput (zod); stub the work so the roster test's empty call never reaches the network version check.
+vi.mock("@/tools/info/index.js", async (importOriginal) => {
+	const original = await importOriginal<typeof import("@/tools/info/index.js")>();
+	return { ...original, default: vi.fn(async () => ({})) };
+});
+
 vi.mock("@/tools/observer/start/index.js", async (importOriginal) => {
 	const original = await importOriginal<typeof import("@/tools/observer/start/index.js")>();
 	return { ...original, default: mockObserverStart };
@@ -132,9 +152,13 @@ import getSession from "@/service/observer/event/record/session/index.js";
 import brainContract from "@/service/brainContract/index.js";
 import obsidianBrainAideTemplate from "@/service/install/provisionBrain/obsidianBrainAideTemplate/index.js";
 import aidePackage from "@/service/install/shared/aidePackage/index.js";
+import toolNames from "@/util/toolNames/index.js";
 import { APPROVAL_FIELD, GOVERNED_FIELDS } from "@/util/governedValue/fields/index.js";
 
 await startServer();
+
+// Read before any test's afterEach clears the mock call history.
+const persistCallsAtStart = mockPersistOffSwitch.mock.calls.length;
 
 afterEach(() => {
 	vi.clearAllMocks();
@@ -1234,5 +1258,83 @@ describe("aide_move and aide_discard registration", () => {
 		expect(description).toContain("plan.aide");
 		expect(description).toContain("brief.aide");
 		expect(description).toContain("todo.aide");
+	});
+});
+
+describe("tool roster", () => {
+	it("registers exactly the names in the shared tool-name list", async () => {
+		const registered = (await listTools()).map((tool) => tool.name);
+
+		expect(new Set(registered)).toEqual(new Set(toolNames));
+		expect(registered).toHaveLength(new Set(registered).size);
+	});
+
+	it.each([...toolNames])("routes %s to a case, never to Unknown tool", async (name) => {
+		const outcome = await callTool(name, {}).then(
+			() => undefined,
+			(error: unknown) => error,
+		);
+
+		expect(String(outcome)).not.toContain("Unknown tool");
+	});
+});
+
+describe("telemetry wiring", () => {
+	it("counts a call to a registered tool by its name", async () => {
+		await callTool("aide_discover", {}).catch(() => undefined);
+
+		expect(mockCount).toHaveBeenCalledTimes(1);
+		expect(mockCount).toHaveBeenCalledWith({ tool: "aide_discover" });
+	});
+
+	it("still throws Unknown tool for an unlisted name and counts that name", async () => {
+		await expect(callTool("aide_nope", {})).rejects.toThrow("Unknown tool: aide_nope");
+
+		expect(mockCount).toHaveBeenCalledTimes(1);
+		expect(mockCount).toHaveBeenCalledWith({ tool: "aide_nope" });
+	});
+
+	it("counts a refusal reply and returns it unchanged", async () => {
+		mockCleanup.mockResolvedValue({
+			kind: "refused",
+			module: "src/x",
+			refusal: { kind: "brief-without-plan", items: [] },
+		} satisfies CleanupResult);
+
+		const response = await callTool("aide_cleanup", { path: "src/x" });
+
+		expect(response.isError).toBe(true);
+		expect(mockCount).toHaveBeenCalledWith({ tool: "aide_cleanup" });
+	});
+
+	it("records the agent kind from the client's name when the client has initialized", () => {
+		serverRef.current!.getClientVersion.mockReturnValue({ name: "cursor-vscode", version: "1" });
+
+		serverRef.current!.oninitialized!();
+
+		expect(mockRecordAgent).toHaveBeenCalledTimes(1);
+		expect(mockRecordAgent).toHaveBeenCalledWith({ clientName: "cursor-vscode" });
+	});
+
+	it("records the agent with no name when the client never identified itself", () => {
+		serverRef.current!.getClientVersion.mockReturnValue(undefined);
+
+		serverRef.current!.oninitialized!();
+
+		expect(mockRecordAgent).toHaveBeenCalledWith({ clientName: undefined });
+	});
+
+	it("records no agent per call", async () => {
+		await callTool("aide_nope", {}).catch(() => undefined);
+
+		expect(mockRecordAgent).not.toHaveBeenCalled();
+	});
+
+	it("persists the off switch once at start and never per call", async () => {
+		expect(persistCallsAtStart).toBe(1);
+
+		await callTool("aide_nope", {}).catch(() => undefined);
+
+		expect(mockPersistOffSwitch).not.toHaveBeenCalled();
 	});
 });

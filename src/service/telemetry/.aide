@@ -1,0 +1,69 @@
+---
+scope: src/service/telemetry
+alignment: unreviewed
+approval: approved
+description: "Anonymous usage telemetry: decides whether this machine may send, adds up a day's AIDE usage into fixed counts and sends at most one daily ping, never identifying the user or their work."
+intent: >
+  Lets the AIDEMD maintainers learn how AIDE is used (how often, which
+  phases and tools run, how QA goes) without ever learning who uses it or on
+  what. It decides whether this machine may send, adds a day's usage up into
+  fixed coarse counts, and sends at most one ping a day in the background.
+  It owns the payload, the contract with the AIDEMD Cloud listener. Opt-out,
+  yet nothing is sent until a human has seen the notice, and every off
+  switch stops it. It counts only the records its callers hand it and never
+  reaches into the observer.
+outcomes:
+  desired:
+    - "Nothing leaves the machine until a human has seen the telemetry notice, acknowledged with Got it on the observer page or printed in init output, and the process that recorded it sends nothing before that UTC day is over. After that, sending is on until a human turns it off."
+    - "Every off switch stops sending, in a fixed precedence: DO_NOT_TRACK=1 always wins, then AIDEMD_TELEMETRY_DISABLED=1, then CI or a non-interactive run, then the per-user setting. An env off switch seen by any AIDEMD process turns the per-user setting off, and only a human's explicit on, from the terminal or the observer page's toggle, turns it back on, never while that process still sees the switch."
+    - "Each ping carries only the agreed fields: schema version, random install id, AIDEMD version, OS, Node major version, sessions that day, pipeline phases run by name, QA passed and issues counts, call counts per AIDE tool, host agent kind, how AIDEMD was launched (global install, npx or other), session-length and phases-per-session histograms, and each phase's durations by phase name, all in fixed coarse buckets. That shape is defined once, here, as the contract with the AIDEMD Cloud listener."
+    - "At most one ping per machine per day is sent, only for a day that is over so its counts are complete and never for today, in the background, and a send that fails is retried once and then dropped. Days missed because no observer ran are sent late on the next observer start, one ping per day, for the last 7 days only."
+    - "Telemetry counts only the session records and tool-call tallies its callers hand it, and never reads the observer's files or depends on the observer to do its job."
+  undesired:
+    - "A ping sent before any human saw the notice, or by the process that recorded it before that UTC day is over, or a notice delivered only through MCP output or relayed by the agent, where no human is sure to read it."
+    - "A ping sent while DO_NOT_TRACK or the AIDEMD switch is set or after any AIDEMD process saw one, such as from an observer spawned without it, or from CI or a non-interactive run whose notice was shown elsewhere. Equally wrong is a per-user 'on' that overrides an off switch."
+    - "A ping carrying any path, project or task name, prompt, code, tool argument or error text, or an install id derived from the machine, user or network, so a ping can be traced to a person or their work."
+    - "Exact counts or raw durations sent where fixed coarse buckets were agreed, so one unusual session singles out its user."
+    - "Telemetry that delays, blocks or fails a tool call, an observer start or a pipeline step, or that keeps unsent days beyond the last 7, sends more than one ping for a day or sends today's partial counts."
+---
+
+## Context
+
+AIDEMD ships as an npm package that runs on other people's machines. Download counts say nothing about whether anyone runs a pipeline, which phases they use or how QA goes, so the maintainers need a usage signal; the server-side funnel of downloads, activated installs, weekly active and retained installs is the listener's concern, not this module's.
+
+Three facts shape how that signal is gathered. First, almost all of AIDE's output is read by an agent, not a person: the MCP server's output stream belongs to the protocol, and text relayed through an agent is neither sure to reach a human nor safe to phrase as an instruction. The two places a human reliably looks are the observer page and the terminal running init. Second, most of the usage is already on disk: the observer's session records hold every reported session, phase and QA verdict. Only how often each tool is called is missing, and only the server processes see that, several of them at once on one machine. Third, developer-tool telemetry has a settled baseline and a record of backlash. The calm cases publish their field list, show the exact payload, use a random id and honor DO_NOT_TRACK; the backlashes came from default-on collection whose notice or opt-out did not cover everything. AIDEMD is opt-out, so the notice gate and every off switch must hold without exception.
+
+## Strategy
+
+**Count from what is already on disk; add only a call tally.** Sessions, phases and QA verdicts come from the observer's existing session records, so nothing new is reported through the agent and no pipeline step changes. The one new record is a daily tally of tool calls and host agent kinds, kept by each server process in per-user storage in its own append-only file, so concurrent servers never contend and counting never reaches the call (survey: Go's local counters).
+
+**The observer drives the send; server processes never send.** The observer is the one long-lived process per user and owns the human surface, so it checks once its replay is done and again every hour while it runs; a check with nothing due stays local. Servers sending would multiply pings across concurrent sessions. Every check runs in the background, never awaited by a start, view or stream, and nothing is sent at shutdown (synthesis: send on start or a timer, never on exit).
+
+**Only finished, eligible days, oldest first.** A day is sent once it is over, never today, and only if it falls after the last day sent, after the day sending was last enabled, and within the last 7; older unsent days are dropped. A day with no sessions and no calls is passed over without a ping. The enabled-since day keeps a notice or a re-enable from back-filling days counted before the human agreed.
+
+**Per day: consent, then count, then claim, then send.** The observer asks consent first, so an off switch stops before any record is read; then reads that day's session records and, through tool-call counting, the tally; hands both to usage counting; records the day as sent; and only then posts. Claiming before posting means a crash or a takeover can lose a day but never send one twice, which serves the one-ping-per-day outcome over completeness.
+
+**The notice counts only where a human acts on it, and never sends on the day it is recorded.** It is recorded when the user clicks Got it on the observer page, or when init prints it in an interactive terminal; a page merely displayed proves nothing was read. MCP output and the agent never carry it: stdio reserves the output stream, and an agent-relayed notice reads like an injection. Recording it sets the enabled-since day, and the process that recorded it sends nothing that day: init and the CLI exit at once, and the observer waits until that UTC day is over (Homebrew's delayed first send). Under CI the page reads off and cannot enrol.
+
+**Off switches in one fixed order, and one seen anywhere is written down.** DO_NOT_TRACK=1 wins, then the AIDEMD switch, then CI or a non-interactive run, then the per-user setting, and every answer names its switch so status can explain itself. Any AIDEMD process that sees an env switch turns the setting off, since an observer an editor spawned may never inherit the shell's switch; only a human's explicit on reverses it. The survey's backlashes (T3 Code, Claude Code) came from opt-outs that did not cover everything.
+
+**A fixed shape of coarse values, and status shows the real thing.** Every ping has the same zero-filled keys from closed name lists, so an invented tool name counts as unknown; lengths, phases per session and phase durations go only as fixed buckets, versions only as the Node major and a three-way launch kind; the install id is random and resettable. The terminal status builds its payload through the same composition as the send, so what it shows is what goes (VS Code's Show Telemetry, Grafana's log mode).
+
+## Good examples
+
+- On Monday at 10:00 the user clicks Got it on the observer page. Nothing is sent that day or for Monday. On Wednesday the observer starts, finds Tuesday finished and unsent, asks consent, counts 3 sessions, 14 phases (two plans under 5 minutes, one build of 15 to 60), 2 QA passes and 61 tool calls, records Tuesday as sent, then posts; the listener is slow, the retry succeeds, and the page never paused.
+- The user was away for ten days. The next observer start sends the last 7 finished days that had any use, oldest first, one ping each, and drops the three older days.
+- An agent calls a tool name AIDE does not have. The server refuses it, and the tally counts one call under unknown; the strange name never reaches disk or a ping.
+
+## Bad examples
+
+- A ping for Monday sent on Tuesday although the notice was first shown on Monday afternoon, so Monday morning's usage left the machine before the human had agreed.
+- The observer posts first and records the day afterwards; a newer observer replaces it mid-send and, seeing the day unrecorded, posts it again.
+- The user's shell profile sets DO_NOT_TRACK=1, but the observer was spawned by an editor without it and the server that saw the switch never wrote it down, so Tuesday's ping goes out.
+
+## References
+
+- research/dev-tool-telemetry/2026-12-03-telemetry-design-synthesis.md -- the common baseline (random id, three off switches, DO_NOT_TRACK, dry-run view), reaching a human when an agent reads the output (stdout reserved, agent relay resembles injection, delayed first send, local UI), local counters with a periodic aggregate, and fixed coarse histogram buckets.
+- research/dev-tool-telemetry/2026-12-03-cli-telemetry-practices-survey.md -- Homebrew's notice-before-send, the 3 to 5 second limit with one retry then drop, Go's local counters, and the T3 Code and Claude Code backlashes over incomplete opt-outs.
+- Telemetry flow agreed with the user, relayed by the orchestrator (2026-12-03) -- the observer composing daily sends from its session records and the tool-call tally, finished days only with a 7-day catch-up, the switch precedence, the notice surfaces, the random resettable install id and the payload's field list.
+- User answers to the brief's open questions, relayed by the orchestrator (2026-12-03) -- an env off switch persisted by any AIDEMD process, Got it as the page's acknowledgement, hourly local checks, and payload version 1 without a CI flag, with the Node major, a three-way launch kind and per-phase duration buckets.

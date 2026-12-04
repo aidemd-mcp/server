@@ -7,6 +7,7 @@ import getEvents from "../../routes/getEvents/index.js";
 import getFile from "../../routes/getFile/index.js";
 import getIndex from "../../routes/getIndex/index.js";
 import getRoadmap from "../../routes/getRoadmap/index.js";
+import getTelemetry from "../../routes/getTelemetry/index.js";
 import getSprint from "../../routes/getSprint/index.js";
 import getStatus from "../../routes/getStatus/index.js";
 import getSessionPage from "../../routes/getSessionPage/index.js";
@@ -17,6 +18,8 @@ import listArchived from "../../routes/listArchived/index.js";
 import postEvent from "../../routes/postEvent/index.js";
 import postPresence from "../../routes/postPresence/index.js";
 import postShutdown from "../../routes/postShutdown/index.js";
+import postTelemetryNotice from "../../routes/postTelemetryNotice/index.js";
+import postTelemetrySetting from "../../routes/postTelemetrySetting/index.js";
 import restoreSession from "../../routes/restoreSession/index.js";
 import streamUpdates from "../../routes/streamUpdates/index.js";
 import routeTable from "../../shared/routeTable/index.js";
@@ -57,6 +60,9 @@ const HANDLERS: Record<(typeof routeTable)[number]["name"], RouteHandler> = {
 	listArchived,
 	restoreSession,
 	deleteSession,
+	getTelemetry,
+	postTelemetryNotice,
+	postTelemetrySetting,
 	postEvent,
 	postPresence,
 	postShutdown,

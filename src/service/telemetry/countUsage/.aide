@@ -1,0 +1,58 @@
+---
+scope: src/service/telemetry/countUsage
+alignment: unreviewed
+approval: approved
+description: Adds up one day's usage from recorded sessions and tool-call counts into fixed totals and coarse histogram buckets, carrying no path, name, prompt or text.
+intent: >
+  Turns one finished day's recorded sessions and tool-call tallies, handed
+  to it by the observer, into the fixed counts a ping carries: sessions that day,
+  pipeline phases run by name, QA passed and issues counts, calls per AIDE
+  tool, host agent kinds, and session-length, phases-per-session and
+  per-phase duration histograms in fixed coarse buckets. It carries no text from the records
+  into the counts, so nothing counted can name the user, a project or their
+  work.
+outcomes:
+  desired:
+    - "The same records for the same day always give the same counts."
+    - "It counts what the observer hands it: the day's session records together with the tool-call tally the observer read through tool-call counting, and only for a day that is over, never today."
+    - "Each session is counted once, for one day, however many events or logs it spans."
+    - "Session length, phases per session and each phase's duration, by phase name from its start and finish, fall into fixed coarse buckets that never change with the data, so no exact duration or count leaves the module."
+    - "Phases are counted by pipeline phase name and QA results as passed or issues counts, never by module, task or file."
+  undesired:
+    - "Any path, project or task name, prompt, code, argument or error text from a record carried into the counts, even as a label or bucket key."
+    - "Buckets sized from the day's own data, or exact values in place of buckets, so an unusual session stands out."
+    - "A session counted twice, or on two days, because its events were read from more than one place."
+    - "Counting that reads the observer's files itself instead of using the records it is handed."
+---
+
+## Context
+
+The session records it is handed were written for the observer, not for counting. They carry the user's prompts, task names, module paths, file paths and error messages beside the facts worth counting, and one session may run across midnight, be split across logs or sit in an archive. A day's usage on one machine is also small: a handful of sessions, so one unusual session in exact numbers would stand out in the listener's data.
+
+## Strategy
+
+**A session belongs to the day it started.** Each session is keyed by its id, so a session read from a live log and an archive is still one, and it is counted on the day of its first event, by the same calendar the sender uses. Its length runs from its first to its last recorded event. Splitting a session across two days would count it twice and make phases per session meaningless. A session still running when its day is sent counts only what was recorded by then; the claimed day never carries the rest.
+
+**Only the facts the ping names are read.** Phases are counted as phase runs started, by phase name; each run's duration from its start to the finish that closes it, and a run with no finish is left untimed rather than guessed; QA as verdicts passed or with issues; calls and host agent kinds from the summed tally. Every other field of a record, prompt, task, module, file, path, message, is never read into the counts, so no text can leak, even as a label or a key.
+
+**Buckets are declared once and never move.** Session length, phases per session and each phase's durations fall into a short list of fixed, coarse buckets, and every bucket and every name key is present in the result, zero or not. Buckets sized from the data, or keys present only when used, would let one rare session or an unusual mix single out its user (synthesis: Go's declared chart buckets).
+
+**Pure: the same input gives the same counts.** It reads no clock, no disk and no environment; the day and its records come from the caller. That keeps the send and the terminal status in agreement, since both hand it the same inputs, and makes every rule here testable from fixtures.
+
+## Good examples
+
+- A session starts at 23:40 and runs until 01:10. It is one session on its start day, length in the 1 to 3 hour bucket, and its phases after midnight count toward it.
+- A day had two sessions of 12 and 50 minutes with 3 and 9 phases. The result shows one each in the 5 to 15 minute and 15 to 60 minute buckets and in the 3 to 5 and 6 to 10 phase buckets, with every other bucket at zero.
+- A session's plan ran 4 minutes and its build 20, and a second build was still running when the day was sent. Plan's 1 to 5 minute bucket and build's 15 to 60 minute bucket each read one, and the unfinished build is counted as a phase run but not timed.
+
+## Bad examples
+
+- QA counted per module, so the counts carry one key per module path.
+- A bucket of over 9 hours added because one session ran that long, so that user is the only one with that key.
+- A session archived mid-day counted once from its archive and again from its live log.
+
+## References
+
+- research/dev-tool-telemetry/2026-12-03-telemetry-design-synthesis.md -- histograms as fixed, pre-declared coarse buckets, plain counters for everything else, and the rare-configuration re-identification risk.
+- Telemetry flow agreed with the user, relayed by the orchestrator (2026-12-03) -- counting is pure over handed-in records, the payload's count fields, and the session-length and phases-per-session histograms.
+- User answers to the brief's open questions, relayed by the orchestrator (2026-12-03) -- per-phase duration buckets from paired starts and finishes with unfinished phases untimed, and sessions still running when their day is sent counted partly.

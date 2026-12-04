@@ -1,0 +1,60 @@
+---
+scope: src/service/telemetry/recordToolCall
+alignment: unreviewed
+approval: approved
+description: Counts each AIDE tool call by tool name and host agent kind in per-user storage, keeping no arguments, never delaying or failing the call it counts.
+intent: >
+  Counts every AIDE tool call the MCP server answers, refusals included,
+  by tool name, into per-user tally storage outside every project, and
+  records the host agent kind (Claude Code, Cursor or other) once per
+  session. Several servers may run at once on one machine and every call
+  is still counted once. Counting is invisible to the call: it never
+  waits on, slows or fails it, and keeps nothing the agent sent. It is
+  the only reader of the tally, handing it to the observer, and prunes
+  days past the last 7 once sent or expired.
+outcomes:
+  desired:
+    - "Every AIDE tool call the server answers, refusals included, adds exactly one to that tool's count for its day, keeping only the tool name and the count."
+    - "Host agent kind is recorded once per session as claude-code, cursor or other, from the connecting client's identification."
+    - "Calls counted at the same moment by several servers on one machine all land, none lost and none counted twice."
+    - "The tally holds only tool names, counts, days and host agent kinds, and the observer reads it back only through this module, so reading it reveals nothing the agent sent."
+    - "A tally day older than 7 days is pruned once it has been sent or has expired, so the tally never grows without bound."
+  undesired:
+    - "A tool call that waits for, is slowed by or fails because of counting, including when the tally storage is unreadable or busy."
+    - "A refused call left uncounted, or tool arguments, results, refusal reasons, paths or error text kept in the tally in any form."
+    - "Counts lost or doubled when two servers write at once, or the tally kept inside a project."
+    - "A tally that keeps every day forever, or prunes a day still within the last 7 before it was sent."
+    - "Host agent kind counted once per call, so an agent's share grows with how many calls it makes rather than how many sessions it runs."
+---
+
+## Context
+
+Every agent session runs its own MCP server process, and a busy user has several open at once, all answering calls at the same moment. Only these processes see how often each tool is used; nothing about calls reaches the observer's session records. Counting sits in the path of every call an agent makes, so anything it does there is paid on every call. The names it sees are partly the agent's own words: a refused call can carry any tool name the agent made up, and the connecting client names itself in whatever form it likes.
+
+## Strategy
+
+**Count after the reply is settled, and never wait for the count.** The count is started once the call's answer is known, refused or not, and is left to finish on its own; a slow, busy or unreadable store is swallowed silently. A lost count costs one number in a daily total, while a delayed or failed call costs the user's pipeline, so counting always loses that trade (synthesis: never block the primary path).
+
+**Each process writes only its own append-only file for the day.** No process ever reads, rewrites or locks what another wrote, so two servers counting at once cannot overwrite or double each other, and a crash loses at most the line being written. Reading sums every process's file for a day. Rewriting one shared file would need a lock across processes, which Node does not give portably (survey: open-zk-kb keeps a local store and batches later).
+
+**Only closed names reach the tally.** A tool name is kept only when it is one of the server's own tools; anything else counts under unknown, so text the agent invented never lands on disk. The host agent kind is mapped once, at the handshake, to claude-code, cursor or other, and counted once per process, because each agent session runs its own server, so one process stands for one session.
+
+**The only reader prunes as it reads.** The observer gets the tally only through this module, which hands back one day's summed counts and removes every day already sent or older than the last 7. Pruning on the read that follows a send keeps the store bounded without a timer of its own, and a day inside the window survives until it has been sent.
+
+## Good examples
+
+- Three agent sessions are open and each server answers a call in the same millisecond. Each appends one line to its own file; that day's aide_read count goes up by exactly three.
+- A call arrives while the per-user folder is locked by a virus scanner. The reply goes out unchanged and on time; that one count is lost.
+- An agent asks for a tool that does not exist. The refusal goes back as usual and the day's unknown count goes up by one.
+
+## Bad examples
+
+- Every server reads the shared day file, adds one and writes it back; two calls at the same moment leave the count one short.
+- The refused call's tool name, which the agent built from a file path, is written to the tally as its own key.
+- The agent kind is counted on every call, so a session that calls 400 tools makes its agent look 400 times as common as one that calls one.
+
+## References
+
+- research/dev-tool-telemetry/2026-12-03-telemetry-design-synthesis.md -- local counters summed into a periodic aggregate, never blocking the primary path, and recording agent identity only as a coarse enum.
+- research/dev-tool-telemetry/2026-12-03-cli-telemetry-practices-survey.md -- Grafana's per-tool call counts without arguments, and open-zk-kb's local store sent later.
+- Telemetry flow agreed with the user, relayed by the orchestrator (2026-12-03) -- refusals counted, tool name and day only, host agent kind once per session from the client's identification, concurrent servers writing safely, and pruning past 7 days once sent or expired.

@@ -25,3 +25,12 @@ export const OBSERVER_RECORD_FILE = "observer.json";
  * legacy-root move deletes the old copy by this name.
  */
 export const OBSERVER_TOKEN_FILE = "observer-token";
+
+/** Name of the per-user telemetry setting file at the root of the per-user folder. */
+export const TELEMETRY_SETTING_FILE = "telemetry.json";
+
+/** Name of the folder at the root of the per-user folder that holds telemetry data. */
+export const TELEMETRY_FOLDER = "telemetry";
+
+/** Name of the folder inside the telemetry folder that holds the per-process tool-call tallies. */
+export const TALLY_FOLDER = "tally";

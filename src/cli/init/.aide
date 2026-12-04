@@ -1,6 +1,7 @@
 ---
 scope: src/cli/init
 alignment: unreviewed
+approval: approved
 description: "Cold-start npx entry point that drives the install service end-to-end from a plain terminal, before any agent session exists."
 intent: >
   cli/init is the install consumer for users at a fresh terminal who
@@ -10,18 +11,21 @@ intent: >
   the consumer must run later for any category the cold context cannot
   finish. Because no agent is present to interview the user, cli/init
   never prompts for backend-specific values; whatever the cold pass
-  cannot resolve is deferred, named, and routed onward.
+  cannot resolve is deferred, named, and routed onward. In an interactive
+  terminal it also shows the usage-telemetry notice.
 outcomes:
   desired:
     - A single npx invocation takes a cold project to AIDE-ready end-to-end with no Claude Code session involved. Its only input is the brain-integration selector.
     - Every category whose plan the cold context can apply is applied; categories that cannot finish without a live agent or backend-specific input are deferred without prompting. The consumer never invents answers the install service has not authorized.
     - The consumer installs the aide server globally and wires it by its bare command name; when the package under its former name still owns that command, it stops before installing, with nothing written, and names the former package and tells the user to force-install the current package, leaving the former one in place, then run init again. If any install fails, it names the real reason plainly and stops without writing an entry that cannot start.
     - On exit the consumer surfaces, per deferred or skipped category, the named follow-up surface the user must invoke next. The user finishes a cold install knowing exactly what command picks up where the terminal stopped.
+    - In an interactive terminal where no telemetry notice has been shown yet, init prints the notice in its output, naming the terminal command and the environment variable that turn telemetry off, and records it as shown; that run sends no usage.
     - When the only change to an existing file is adding the local-settings line to the project's git ignore file, init applies AIDE's hooks in the same run. That append is not an overwrite, so it never defers the hooks to a later upgrade.
   undesired:
     - The consumer prompts for backend-specific values (paths, tokens, connection URIs) at install time. Cold-terminal context has no agent to interview the user; any such prompt is a category that should have deferred.
     - A category the install service marked deferred is silently dropped instead of surfaced as a follow-up. The user finishes the install believing it completed and discovers later that an unfinished step was never named.
     - Wiring the aide entry before its global install succeeds, or pointing it at a package that is not installed. Writing a path specific to one machine into the launcher config is equally wrong.
     - A failed install blamed on permissions or network when the former package holds the aide command, or reported without naming the former package, so the user has no remedy; equally wrong is advising a remedy that breaks other projects on the machine, such as removing the former package while their hooks still use it. Blocking a machine that has both packages installed, where the current one is already found and no install is needed, is also wrong.
+    - Init showing the telemetry notice, recording it as shown or enrolling the machine in CI or a non-interactive run, or sending usage on the run that showed the notice.
     - The consumer mutates host files the install service did not return as a plan step — sneaking writes in to "save the user a command" rather than honoring the service's plan-as-contract.
 ---

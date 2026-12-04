@@ -1,31 +1,33 @@
 ---
 scope: src/observer
 alignment: unreviewed
+approval: approved
 description: "Local web page, one per user per machine, showing every project's AIDE sessions live from the user's own tools' events and hook presence pings, through a same-user endpoint."
 intent: >
-  The observer is where the user watches their AIDE pipelines. One runs per
-  user per machine, on the first free port of a short list, and records the
-  address it took. Started at every session start or from the terminal, it
-  opens on the caller's session; its home lists every project's sessions.
-  It replays recorded sessions once, then pushes new events and presence
-  pings live. Its one control deletes a past session. It writes nothing
-  into any project, and a crash it recovers from never stalls the pipeline.
-  Only the same user on the same machine can reach it.
+  The observer is where the user watches pipelines. One runs per user
+  per machine, on the first free port of a short list. Started from any
+  session or terminal, it opens on the caller's session; its home lists
+  every project's sessions. It replays recorded sessions, then streams
+  new events and presence pings. Its controls delete a past session and
+  set telemetry on or off; it hands usage counting its session records
+  and the tool-call tally. It writes nothing into any project, and a
+  recovered crash never stalls the pipeline. Only the same user on the
+  same machine can reach it.
 outcomes:
   desired:
     - At most one observer runs per user per machine; a start tries the user's port first if one is set, then a fixed list in order, takes the first free one and records it so tools and links find it. Starting it while one runs never starts a second and returns the link to the calling session's view.
     - A running observer older than the caller is replaced, never silently, by the caller's on the same port with no event lost, while a same or newer one is kept. A stopped observer can be brought back during a session without affecting the pipeline.
     - The home view lists every project with its live and past sessions, and opening one shows that session's tree, board, status and history. The view is rebuilt from that project's files at the root its newest session reported, its sessions' liveness and every kept log, archived ones included, on each event, presence ping and page load.
     - The browser shows every event exactly once and in order and every presence change live, whether the observer ran throughout or started late and replayed every session, including an event posted while the replay is still running. A malformed log line or a bad post is rejected without crashing the observer or losing the valid events around it.
-    - The page's one control deletes a past session and removes only that session's record. No other request changes any file, in any project or anywhere else, and the shutdown request is never a user control.
+    - The page's delete control removes only that past session's record, and acknowledging the telemetry notice with Got it or using its on/off toggle changes only the per-user telemetry setting, and the notice counts as seen only on that acknowledgement, never merely on display. No other request changes any file, in any project or anywhere else, and the shutdown request is never a user control.
     - Only the same user's tools on the same machine can post events or presence pings or ask the observer to shut down, and only that user's browser can read what it serves. A session's view reads files only from inside the project it belongs to.
   undesired:
     - A web page on another site, or another user on the same machine, forging events or presence, shutting the observer down or reading what it serves, including through a domain name pointed at the local address.
     - One project's view showing another project's files or board, or the observer serving any file from outside the project a view belongs to, however the requested path is written.
     - Two observers running for one user on one machine, a running observer replaced silently or a newer one replaced by an older caller, or a running observer moving to another port or tools and links pointing anywhere but the address it recorded, so the user loses track of which address is live.
     - An event shown twice or out of order because its post overlapped the startup replay, or missed after a restart.
-    - The observer writing anything into any project or deleting more than the one session the user chose, or a start that gives up while a port on its list is still free.
-    - A malformed log line or bad post crashing the observer or stalling the live stream for everything after it.
+    - The observer writing anything into any project, writing any per-user file other than its own record and token or the telemetry setting, removing tally days other than through tool-call counting's pruning, or deleting more than the one session the user chose, or a start that gives up while a port on its list is still free.
+    - A malformed log line or bad post crashing the observer or stalling the live stream for everything after it, or a telemetry send delaying the observer's start or its stream.
 ---
 
 ## Context
@@ -36,9 +38,7 @@ The address must be findable. Every session hands it out and open tabs hold it, 
 
 ## Strategy
 
-**A short port list, the port taken recorded.** A start tries the user's port if set, then a short fixed list in order, and binds the first free one; the per-user record names the port taken, and every tool, link and hook ping reads it from there rather than assuming the first. A running observer never moves, and a replacement reuses its predecessor's port when free so open tabs keep working. An exhausted list fails the start, naming each port.
-
-**Check the one per-user record before binding.** A start first reads the per-user record of the running observer and probes it with its token; if it answers, nothing new starts and the caller gets the link to its own session's view. The record is written only after the bind succeeds and removed on shutdown only if it still names this server, so a failed start neither strands a stale address nor erases a live one.
+**One per-user record, checked before binding, naming the port taken.** A start probes the observer the record names, with its token; if it answers, nothing starts and the caller gets its own session's link. Otherwise it binds the first free port of the user's port, then a short fixed list, failing with each port named when none is free. The record is written only after the bind, removed only if it still names this server, and every tool, link and hook ping reads the port from it. A running observer never moves; a replacement reuses its predecessor's port so open tabs keep working.
 
 **Newer replaces older; older never replaces newer.** The record carries the running version. A newer caller sends a token-protected shutdown request, waits for that process to exit, then starts on its port when free; a same or newer server is kept. One way only, so two versions never swap the server back and forth; an old server that will not exit is named, never killed. Every event is on disk, so the replay loses nothing. The shutdown is a tool handshake, never a page control.
 
@@ -48,7 +48,9 @@ The address must be findable. Every session hands it out and open tabs hold it, 
 
 **Home lists projects; a session view stays inside its project.** The home view lists every project with recorded sessions, live and past. A session's view is built from the root its project's newest session reported, since the shared server has no project of its own; its board is the kanban folder that project's brain config declares, under the kanban tag that session reported, and a terminal kanban-folder override applies only to the project it was run from. Every file read resolves inside that root and is refused outside it, however written.
 
-**Reads rebuild; one request changes anything.** Each view is recomputed on every event, presence ping and page load from its project's files, every kept session's events, archived included, each session's liveness as the recording side judges it, and the board, never by watching files. A ping carries no state; the observer rereads presence from disk. Posts are validated and held in memory; the recording side stays the only writer. The one write deletes an ended session, refused otherwise.
+**Reads rebuild; two requests write.** Each view is recomputed on every event, presence ping and page load from its project's files, every kept session's events, archived included, each session's liveness as the recording side judges it, and the board, never by watching files. A ping carries no state; the observer rereads presence from disk. Posts are validated and held in memory; the recording side stays the only writer. One write deletes an ended session, refused otherwise; the other records the user's Got it on the telemetry notice or their on/off choice in the per-user setting only.
+
+**The observer composes the daily send, beside its views and never in them.** It is the one long-lived per-user process with a human surface, so after its replay and every hour it reads each finished day's session records and, through tool-call counting, the tally, and hands them to telemetry in the background. An env off switch it sees is written to the setting first. No start, view or stream frame waits on that work, so a slow listener is never felt.
 
 ## Good examples
 
@@ -67,4 +69,6 @@ The address must be findable. Every session hands it out and open tabs hold it, 
 - User decisions on the port list with the taken port recorded, a replacement reusing the old port, hook presence pings, and rebuilding from liveness and every kept log, relayed by the orchestrator (2026-11-25) -- the port-list and rebuild decisions, and the presence-ping fact in Context
 - User decision on one observer per machine, relayed by the orchestrator (2026-11-23) -- the single instance found through one per-user record, newer-replaces-older over a token-protected shutdown with no event lost, the home view of every project, each session view confined to its project's reported root, and the kanban-folder override scoped to the project it was run from.
 - User-settled observer design, relayed by the orchestrator (2026-11-22) -- replay-then-live with dedupe on session and order, Host check, token on every request, file confinement, delete of past sessions only, and no file watching.
+- Telemetry flow agreed with the user, relayed by the orchestrator (2026-12-03) -- the observer writing the telemetry notice and on/off choice to the per-user setting and composing each finished day's send from its session records and the tool-call tally, in the background.
+- User answers to the telemetry brief's open questions, relayed by the orchestrator (2026-12-03) -- the notice recorded only on Got it, hourly checks, and every process persisting an env off switch it sees.
 - Observer feature parent spec and its event-log child spec (frontmatter) -- the recording side as the logs' only writer, file-first recording, and the rule that a live session cannot be deleted.

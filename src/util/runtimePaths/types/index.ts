@@ -48,3 +48,11 @@ export type LegacyMove =
 			superseded: number;
 			left: { path: string; reason: "diverged" | "changed" | "error"; detail?: string }[];
 	  };
+
+/** The per-user telemetry locations, shared by every project, under the app-data root. */
+export type TelemetryPaths = {
+	/** `<root>/telemetry.json`, the one per-user telemetry setting file. */
+	settingFile: string;
+	/** `<root>/telemetry/tally`, holding one folder per UTC day of tool-call tallies. */
+	tallyFolder: string;
+};

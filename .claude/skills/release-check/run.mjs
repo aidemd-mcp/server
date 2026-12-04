@@ -212,6 +212,8 @@ class McpClient {
 		this.buffer = "";
 		this.stderr = "";
 		this.transcript = [];
+		// Every stdout line that is not a JSON-RPC message: the MCP stdio contract allows none.
+		this.nonJson = [];
 	}
 	/** Launch the packed server exactly as the project's .mcp.json would, from the project dir. */
 	async start() {
@@ -246,6 +248,7 @@ class McpClient {
 			try {
 				msg = JSON.parse(line);
 			} catch {
+				this.nonJson.push(line);
 				continue;
 			}
 			this.transcript.push({ dir: "in", msg });
@@ -1500,6 +1503,109 @@ await check("13.seed", "aide_upgrade previews a seeded brain note read-only on t
 	} finally {
 		await client.stop();
 	}
+});
+
+// 14. Usage telemetry ------------------------------------------------------------
+// Each check uses its own AIDEMD_HOME under the temp root, so the setting and tally it
+// reads start empty and never mix with the other checks'. A TTY can't be faked here, so
+// only the non-interactive paths are asserted: no notice, no enrolment, switches persisted.
+console.log("\n[14] usage telemetry");
+const NOTICE_FRAGMENT = "AIDEMD sends one usage ping a day";
+const telemetryEnv = (name, extra = {}) => {
+	const home = join(ROOT, `telemetry-${name}`);
+	mkdirSync(home, { recursive: true });
+	const env = { ...ISO_ENV, AIDEMD_HOME: home, ...extra };
+	for (const key of ["DO_NOT_TRACK", "AIDEMD_TELEMETRY_DISABLED"]) if (!(key in extra)) delete env[key];
+	return { home, env, setting: join(home, "telemetry.json") };
+};
+await check("14.init", "non-interactive init shows no telemetry notice and enrols nothing", ["3.init"], async () => {
+	const out = readFileSync(join(ROOT, "init-1.txt"), "utf8");
+	assert(!out.includes(NOTICE_FRAGMENT), "init printed the telemetry notice in a non-interactive run");
+	const { env, setting } = telemetryEnv("init");
+	const dir = join(ROOT, "rc-project-telemetry");
+	seedProject(dir);
+	const r = await run("aidemd-mcp", ["init", "--brain", "obsidian"], { cwd: dir, env, label: "init-telemetry", timeout: 180_000 });
+	assert(r.code === 0, `init exited ${r.code}; see ${r.log}`);
+	assert(!(r.stdout + r.stderr).includes(NOTICE_FRAGMENT), "init printed the notice with stdout piped");
+	if (existsSync(setting)) {
+		const s = readJson(setting);
+		assert(s.noticeShownAt === null && s.enabled === false, `init enrolled: ${JSON.stringify(s)}`);
+	}
+	return `no notice; setting ${existsSync(setting) ? "present, not enrolled" : "not created"}`;
+});
+await check("14.status", "`aidemd-mcp telemetry status` explains itself, prints the next ping and writes nothing", ["2.resolve"], async () => {
+	const { home, env, setting } = telemetryEnv("status");
+	const before = snapshot(home);
+	const r = await run("aidemd-mcp", ["telemetry", "status"], { cwd: ROOT, env, label: "telemetry-status" });
+	assert(r.code === 0, `status exited ${r.code}: ${r.stdout}${r.stderr}`);
+	assert(/Would send: no/.test(r.stdout), `status does not say it would not send: ${r.stdout.slice(0, 300)}`);
+	assert(!existsSync(setting), "status created telemetry.json with no switch set");
+	assert(diffSnapshots(before, snapshot(home)).length === 0, "status changed files in the per-user folder");
+	const usage = await run("aidemd-mcp", ["telemetry", "start"], { cwd: ROOT, env, label: "telemetry-usage" });
+	assert(usage.code === 1, `\`telemetry start\` exited ${usage.code}, expected 1`);
+	return `exit 0, ${r.stdout.split(/\r?\n/).find((l) => l.startsWith("Would send:"))}; unknown subcommand exits 1`;
+});
+await check("14.offswitch", "an off switch seen by the CLI is saved as off", ["2.resolve"], async () => {
+	const results = [];
+	for (const [key, disabledBy] of [["DO_NOT_TRACK", "do-not-track"], ["AIDEMD_TELEMETRY_DISABLED", "aidemd-disabled"]]) {
+		const { env, setting } = telemetryEnv(`off-${disabledBy}`, { [key]: "1" });
+		const r = await run("aidemd-mcp", ["telemetry", "status"], { cwd: ROOT, env, label: `telemetry-${disabledBy}` });
+		assert(r.code === 0, `status with ${key}=1 exited ${r.code}`);
+		assert(existsSync(setting), `${key}=1 was not saved to telemetry.json`);
+		const s = readJson(setting);
+		assert(s.enabled === false && s.disabledBy === disabledBy, `${key}=1 saved ${JSON.stringify(s)}`);
+		assert(r.stdout.includes(key), `status output does not name ${key}`);
+		// Without the variable, a piped `on` is non-interactive: refused, and the saved off stays.
+		const saved = readFileSync(setting, "utf8");
+		const clean = { ...env };
+		delete clean[key];
+		const on = await run("aidemd-mcp", ["telemetry", "on"], { cwd: ROOT, env: clean, label: `telemetry-on-${disabledBy}` });
+		assert(on.code === 1, `\`telemetry on\` after ${key} exited ${on.code}, expected 1 (non-interactive)`);
+		assert(readFileSync(setting, "utf8") === saved, `\`telemetry on\` after ${key} changed telemetry.json`);
+		results.push(`${key} -> disabledBy ${disabledBy}, piped on refused`);
+	}
+	return results.join("; ");
+});
+await check("14.server", "MCP stdout stays pure JSON-RPC and the tally holds tool names only", ["2.resolve"], async () => {
+	const { home, env } = telemetryEnv("server");
+	const dir = join(ROOT, "telemetry-server-cwd");
+	mkdirSync(dir, { recursive: true });
+	const client = new McpClient("telemetry-server", dir, env);
+	try {
+		await client.start();
+		await client.call("aide_discover", {}, 90_000);
+		await client.call("aide_no_such_tool", {}, 30_000).catch(() => undefined);
+		await sleep(1000);
+		assert(client.nonJson.length === 0, `server wrote non-JSON-RPC lines to stdout: ${client.nonJson.slice(0, 3).join(" | ")}`);
+		const day = new Date().toISOString().slice(0, 10);
+		const dayDir = join(home, "telemetry", "tally", day);
+		assert(existsSync(dayDir), `no tally folder for ${day}`);
+		const tallyFiles = readdirSync(dayDir).filter((f) => f.endsWith(".jsonl"));
+		assert(tallyFiles.length === 1, `expected one tally file for this one server process, found ${tallyFiles.length}`);
+		const lines = tallyFiles.flatMap((f) => readFileSync(join(dayDir, f), "utf8").split(/\r?\n/).filter(Boolean));
+		const parsed = lines.map((l) => JSON.parse(l));
+		for (const p of parsed) {
+			const keys = Object.keys(p);
+			assert(keys.length === 1 && (keys[0] === "tool" || keys[0] === "agent"), `tally line has other fields: ${JSON.stringify(p)}`);
+			assert(!JSON.stringify(p).includes(dir.split(sep).pop()), `tally line carries the project path: ${JSON.stringify(p)}`);
+		}
+		assert(parsed.some((p) => p.tool === "aide_discover"), "aide_discover was not counted");
+		assert(parsed.some((p) => p.tool === "unknown") && !parsed.some((p) => p.tool === "aide_no_such_tool"), "an unknown tool name was written raw or not counted");
+		assert(parsed.some((p) => p.agent === "other"), "the agent kind was not recorded as other for this client");
+		return `${lines.length} tally lines, all {tool} or {agent}; stdout clean`;
+	} finally {
+		await client.stop();
+	}
+});
+await check("14.nosend", "the test observer's usage checks sent nothing: no notice recorded, no day handled", ["6s.session"], async () => {
+	// The observer started by the simulated session ran its usage pass against the shared temp root.
+	// No notice was ever recorded there, so no pass may reach the sender.
+	const setting = join(AIDE_ROOT, "telemetry.json");
+	if (!existsSync(setting)) return "no telemetry.json in the temp AIDE root: nothing recorded, nothing sent";
+	const s = readJson(setting);
+	assert(s.noticeShownAt === null, `a notice was recorded in a non-interactive run: ${JSON.stringify(s)}`);
+	assert(s.lastHandledDay === null, `a day was handled (claimed for sending): ${JSON.stringify(s)}`);
+	return `telemetry.json present, noticeShownAt and lastHandledDay both null`;
 });
 
 // ---------------------------------------------------------------------------

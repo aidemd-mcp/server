@@ -111,6 +111,7 @@ export default function SessionView({
 				<SessionHeader
 					header={model.header}
 					conn={model.conn}
+					token={token}
 					onPickSession={setPicked}
 				/>
 			</div>

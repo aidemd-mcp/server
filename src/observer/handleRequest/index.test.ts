@@ -179,6 +179,10 @@ describe("handleRequest — data routes need the token", () => {
 		["GET", "/api/stream"],
 		["POST", "/api/events"],
 		["POST", "/api/shutdown"],
+		["GET", "/api/telemetry"],
+		["POST", "/api/telemetry/notice"],
+		["POST", "/api/telemetry/setting/on"],
+		["POST", "/api/telemetry/setting/off"],
 	])("answers %s %s with 401 and no token, also when Accept lists text/html", async (method, path) => {
 		const bare = await request({ method, path, headers: { "x-aide-observer-token": "" } });
 		const asHtml = await request({ method, path, headers: { "x-aide-observer-token": "", Accept: "text/html" } });

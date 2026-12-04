@@ -80,4 +80,13 @@ describe("listProjectFolders", () => {
 
 		await expect(listProjectFolders()).rejects.toThrow();
 	});
+
+	it("skips the telemetry folder and setting file: the folder name is not a project key", async () => {
+		const { root } = resolveRoot();
+		await mkdir(path.join(root, "telemetry", "tally"), { recursive: true });
+		await mkdir(path.join(root, "alpha-3f9a2c"), { recursive: true });
+		await writeFile(path.join(root, "telemetry.json"), "{}");
+
+		expect((await listProjectFolders()).map((folder) => folder.projectKey)).toEqual(["alpha-3f9a2c"]);
+	});
 });

@@ -42,6 +42,20 @@ vi.mock("./bindServer/index.js", async (importOriginal) => {
 				: original.default(input),
 	};
 });
+// The background telemetry work is mocked: a start must never run a real send pass or write the setting.
+const usage = vi.hoisted(() => ({ started: 0, stopped: 0, persisted: 0, persistPending: false }));
+vi.mock("./startUsageChecks/index.js", () => ({
+	default: () => {
+		usage.started += 1;
+		return { stop: () => void (usage.stopped += 1) };
+	},
+}));
+vi.mock("@/service/telemetry/consent/persistOffSwitch/index.js", () => ({
+	default: () => {
+		usage.persisted += 1;
+		return usage.persistPending ? new Promise<void>(() => undefined) : Promise.resolve();
+	},
+}));
 vi.mock("./locatePageAssets/index.js", () => ({ default: () => pageAssets.folder }));
 vi.mock("@/util/readPackageVersion/index.js", () => ({ default: () => observerVersion.value }));
 
@@ -102,6 +116,10 @@ async function deadPid(): Promise<number> {
 }
 
 beforeEach(async () => {
+	usage.started = 0;
+	usage.stopped = 0;
+	usage.persisted = 0;
+	usage.persistPending = false;
 	projectRoot = await mkdtemp(join(tmpdir(), "aide-observer-project-"));
 	appData = await mkdtemp(join(tmpdir(), "aide-observer-appdata-"));
 	vi.stubEnv("AIDEMD_HOME", join(appData, "aidemd"));
@@ -1698,5 +1716,57 @@ describe("startObserver presence ping", () => {
 			const result = await starting.catch(() => null);
 			if (result && "stop" in result && !stops.includes(result.stop)) stops.push(result.stop);
 		}
+	});
+});
+
+describe("startObserver background usage checks", () => {
+	it("starts the usage checks once, only after the replay has finished", async () => {
+		let openGate: () => void = () => undefined;
+		replayGate.wait = () => new Promise<void>((done) => (openGate = done));
+		const starting = start({ port: await freePort() });
+		try {
+			await new Promise((done) => setTimeout(done, 100));
+			expect(usage.started).toBe(0);
+		} finally {
+			openGate();
+		}
+		const result = await starting;
+		expect(result.outcome).toBe("started");
+		expect(usage.started).toBe(1);
+	});
+
+	it("stops the usage checks when the observer stops", async () => {
+		const result = await start({ port: await freePort() });
+		if (result.outcome !== "started") throw new Error("expected a start");
+		expect(usage.stopped).toBe(0);
+		await result.stop();
+		await result.stopped;
+		await new Promise((done) => setImmediate(done));
+		expect(usage.stopped).toBe(1);
+	});
+
+	it("persists a seen off switch once per start, after the app-data root exists", async () => {
+		const result = await start({ port: await freePort() });
+		expect(result.outcome).toBe("started");
+		expect(usage.persisted).toBe(1);
+	});
+
+	it("starts the checks and persists nothing for a kept start", async () => {
+		const first = await start({ port: await freePort() });
+		if (first.outcome !== "started") throw new Error("expected a start");
+		expect(usage.started).toBe(1);
+		expect(usage.persisted).toBe(1);
+
+		const second = await start({ port: await freePort() });
+		expect(second.outcome).toBe("kept");
+		expect(usage.started).toBe(1);
+		expect(usage.persisted).toBe(1);
+	});
+
+	it("resolves started while the off-switch write is still pending: no start waits on telemetry", async () => {
+		usage.persistPending = true;
+		const result = await Promise.race([start({ port: await freePort() }), new Promise<string>((done) => setTimeout(() => done("timed out"), 5000))]);
+		expect(result).not.toBe("timed out");
+		expect((result as StartResult).outcome).toBe("started");
 	});
 });
