@@ -14,6 +14,10 @@ Bullets that change an AIDE file format start with `[migration]` and carry `Dete
 - `DO_NOT_TRACK=1` and `AIDEMD_TELEMETRY_DISABLED=1` turn telemetry off. Any AIDEMD process that sees either one saves "off" in your per-user setting, so an observer started without it stays off too; only `aidemd-mcp telemetry on` or the page's switch turns it back on.
 - Two new per-user files, outside every project: `telemetry.json` (the setting) and `telemetry/tally/` (one small file per server process per day, deleted after 7 days or once sent).
 
+### Changed
+
+- The `aide-orchestrator` skill now forbids starting a separate agent session in the project (a side, handed-off, background or cloud session). All delegated work runs in subagents inside the one session; when a fresh session is needed, the agent tells you and you open it.
+
 ## [0.25.1] - 2026-12-03
 
 ### Fixed
