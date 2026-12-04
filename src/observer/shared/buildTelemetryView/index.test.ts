@@ -8,12 +8,27 @@ import buildTelemetryView from "./index.js";
 
 let home: string;
 
+/** Every CI marker `detectCi` reads (its `CI_VARIABLES` is module-private), plus the off switches. */
+const AMBIENT_SWITCHES = [
+	"CI",
+	"DO_NOT_TRACK",
+	"AIDEMD_TELEMETRY_DISABLED",
+	"GITHUB_ACTIONS",
+	"GITLAB_CI",
+	"BUILDKITE",
+	"CIRCLECI",
+	"TF_BUILD",
+	"JENKINS_URL",
+	"TEAMCITY_VERSION",
+	"TRAVIS",
+	"BITBUCKET_BUILD_NUMBER",
+	"CODEBUILD_BUILD_ID",
+];
+
 beforeEach(async () => {
 	home = await mkdtemp(join(tmpdir(), "aide-telemetry-view-"));
 	vi.stubEnv("AIDEMD_HOME", home);
-	vi.stubEnv("CI", "");
-	vi.stubEnv("DO_NOT_TRACK", "");
-	vi.stubEnv("AIDEMD_TELEMETRY_DISABLED", "");
+	for (const name of AMBIENT_SWITCHES) vi.stubEnv(name, "");
 });
 
 afterEach(async () => {
