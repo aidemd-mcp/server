@@ -1,0 +1,50 @@
+name: Set MCP Registry status
+
+# Manual only. Changes the status of every version of one server under the
+# io.github.aidemd-mcp namespace, e.g. to deprecate an entry left behind by a
+# rename. Signs in the same way the publish workflow does (GitHub OIDC), so no
+# personal token or app install is needed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: "Server name, e.g. io.github.aidemd-mcp/aidemd"
+        required: true
+      status:
+        description: "New status for all versions"
+        required: true
+        type: choice
+        options: [deprecated, active, deleted]
+      message:
+        description: "Status message shown with the entry"
+        required: false
+        default: ""
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      SERVER: ${{ inputs.server }}
+      STATUS: ${{ inputs.status }}
+      MESSAGE: ${{ inputs.message }}
+    steps:
+      - name: Refuse names outside this namespace
+        run: |
+          case "$SERVER" in
+            io.github.aidemd-mcp/*) ;;
+            *) echo "Only io.github.aidemd-mcp/* servers can be changed here, not $SERVER" >&2; exit 1 ;;
+          esac
+
+      - name: Install mcp-publisher
+        run: |
+          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+
+      - name: Authenticate to MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Set the status of every version
+        run: ./mcp-publisher status --status "$STATUS" --all-versions -y --message "$MESSAGE" "$SERVER"

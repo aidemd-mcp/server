@@ -2,7 +2,7 @@
 [![CI](https://github.com/aidemd-mcp/aidemd-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/aidemd-mcp/aidemd-mcp/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/@aidemd-mcp/aidemd-mcp.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![aidemd-mcp/aidemd MCP server](https://glama.ai/mcp/servers/aidemd-mcp/aidemd/badges/score.svg)](https://glama.ai/mcp/servers/aidemd-mcp/aidemd)
+[![aidemd-mcp/aidemd-mcp MCP server](https://glama.ai/mcp/servers/aidemd-mcp/aidemd-mcp/badges/score.svg)](https://glama.ai/mcp/servers/aidemd-mcp/aidemd-mcp)
 [![npm downloads](https://img.shields.io/npm/dm/@aidemd-mcp/aidemd-mcp.svg)](https://www.npmjs.com/package/@aidemd-mcp/aidemd-mcp)
 [![TypeScript](https://img.shields.io/badge/TypeScript-blue?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Discord](https://img.shields.io/discord/1496212051377262692?label=Discord&logo=discord)](https://discord.gg/N4NqMXuvTR)
